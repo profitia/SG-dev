@@ -28,7 +28,7 @@
 >
 > **Przed zamknięciem BSDC przedstaw mi do akceptacji cały projekt rozwiązania wraz z pełną roadmapą i końcowym Business DoD.** Zapisz decyzję, zakres i dokładną rewizję/commit akceptacji obu części. Po akceptacji część projektowa i bazowy plan pozostają zamrożone; statusy, dowody i rejestr wykonania aktualizuj dalej, bez cichej zmiany zakresu lub DoD.\
 >
-> **Akceptacja rozwiązania i całej roadmapy nie uruchamia implementacji ani żadnego etapu. Nie implementuj, nie modyfikuj kodu produktu, nie twórz zasobów i nie wdrażaj bez odrębnego upoważnienia.** Właściciel osobno zleca konkretny etap, np. `URUCHOM ETAP E1`. Codex realizuje dopuszczone taski tylko tego etapu w **Full Autopilot**, aktualizuje rejestr w Karcie, przedstawia rozliczenie i **zatrzymuje wykonanie przed następnym etapem**. Nowy etap wymaga nowej, wyraźnej dyspozycji właściciela. Stosuj **Universal Project Execution v1.2** i **Full Autopilot v2.0**, z obowiązującym profilem, routingiem, continuity i szczególnymi uprawnieniami.
+> **Akceptacja rozwiązania i całej roadmapy nie uruchamia implementacji ani żadnego etapu. Nie implementuj, nie modyfikuj kodu produktu, nie twórz zasobów i nie wdrażaj bez odrębnego upoważnienia.** Właściciel osobno zleca konkretny etap, np. `URUCHOM ETAP E1`. Codex realizuje dopuszczone taski tylko tego etapu w **Full Autopilot**, aktualizuje rejestr w Karcie, przedstawia rozliczenie i **zatrzymuje wykonanie przed następnym etapem**. Nowy etap wymaga nowej, wyraźnej dyspozycji właściciela. Stosuj **Universal Project Execution v1.3** i **Full Autopilot v2.0**, z obowiązującym profilem, routingiem, continuity i szczególnymi uprawnieniami.
 
 ## 2. Wznowienie projektu — krótka komenda
 
@@ -54,7 +54,7 @@ Obowiązujące dokumenty instrukcyjne znajdują się na `main` repozytorium `pro
 
 - **BSDC Canon v1.1:** https://github.com/profitia/SG-dev/blob/main/Canon/v1.1-business-solution-design-and-canonization-canon.md — potwierdź aktywny wpis manifestu na aktualnym `main`.
 - **BUSINESS OUTCOME ENGINEERING v1.1:** https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/business-outcome-engineering-v1.1.md
-- **UNIVERSAL PROJECT EXECUTION v1.2 — ACTIVE:** https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/profitia-universal-project-execution-v1.2.md
+- **UNIVERSAL PROJECT EXECUTION v1.3 — ACTIVE:** https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/profitia-universal-project-execution-v1.3.md
 - **FULL AUTOPILOT v2.0:** https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/full-autopilot-v2.md
 - **UX/UI Design Canon / MagicPath** — stosuj warunkowo: https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/ux-ui-design-canon.md
 

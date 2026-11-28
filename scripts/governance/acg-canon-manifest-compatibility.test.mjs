@@ -12,7 +12,7 @@ const repositoryRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'
 // Actual reviewed Git objects and the actual origin/main ledger, not a
 // fabricated passing history. Deliberately corrupted readers below are
 // negative-only; the existing physical BSDC/Calendar regression is unchanged.
-import { editorialTrustedPredecessor, EDITORIAL_CANON_SOURCE_REVIEW, bsdcManifestContinuityTrustedCurrent, BSDC_MANIFEST_CONTINUITY, assertPrivateRecurringProvenance } from './controlled-package-ci.mjs'
+import { editorialTrustedPredecessor, EDITORIAL_CANON_SOURCE_REVIEW, bsdcManifestContinuityTrustedCurrent, BSDC_MANIFEST_CONTINUITY, assertPrivateRecurringProvenance, universalWrapperV13LegacyView } from './controlled-package-ci.mjs'
 
 const acgCanonSource='be51c2d0cdfba0504197898db4c981197202e918'
 const acgCanonPrevious='a03956b6752227a7a14e44887feabd50a0ad1054'
@@ -104,9 +104,30 @@ const acgHistoricalRead=p=>p===acgCanonManifest?acgCanonHistory(acgCanonPrevious
 assert.equal(acgDigest(acgHistoricalRead(acgCanonManifest)),'d8ddddd7b39b6b67ed7e4ca2b4407a47a4470497465f790a67be301ea4dcccd8')
 assert.equal(acgDigest(acgHistoricalRead(BSDC_MANIFEST_CONTINUITY.testPath)),BSDC_MANIFEST_CONTINUITY.testSha256)
 const acgAuthorityRef='refs/remotes/origin/main'
+const acgAuthorityRead=p=>acgCanonHistory(acgAuthorityRef,p)
+const assertAcgAuthority=()=>{
+ const read=universalWrapperV13LegacyView(acgAuthorityRead,acgCanonHistory)??acgAuthorityRead
+ assert.equal(acgDigest(read(acgCanonManifest)),acgCanonManifestHash)
+}
+
+test('Universal v1.3 verifies its documentation before reading the original ACG authority',()=>{
+ const live=p=>fs.readFileSync(path.join(repositoryRoot,p))
+ const historical=universalWrapperV13LegacyView(live,acgCanonHistory)
+ assert(historical,'the exact v1.3 transition must be recognised')
+ assert.equal(acgDigest(historical(acgCanonManifest)),acgCanonManifestHash)
+ assert.equal(JSON.parse(live(acgCanonManifest)).manifestVersion,'3.54.0')
+
+ const wrapper='docs/agent-instructions/profitia-universal-project-execution-v1.3.md'
+ const changed=p=>p===wrapper?Buffer.concat([live(p),Buffer.from('\nUNREVIEWED')]):live(p)
+ assert.throws(()=>universalWrapperV13LegacyView(changed,acgCanonHistory),/UNIVERSAL_WRAPPER_V13_DOCUMENT_BYTES_REJECTED/)
+ const brokenHistory=(ref,p)=>p===acgCanonManifest?Buffer.alloc(0):acgCanonHistory(ref,p)
+ assert.throws(()=>universalWrapperV13LegacyView(live,brokenHistory),/UNIVERSAL_WRAPPER_V13_PREDECESSOR_REJECTED/)
+ const changedManifest=p=>p===acgCanonManifest?Buffer.concat([live(p),Buffer.from('\n')]):live(p)
+ assert.equal(universalWrapperV13LegacyView(changedManifest,acgCanonHistory),null)
+})
 
 test('ACG published exact authority authenticates its predecessor before historical BSDC traversal',()=>{
- assert.equal(acgDigest(acgCanonHistory(acgAuthorityRef,acgCanonManifest)),acgCanonManifestHash)
+ assertAcgAuthority()
  const view=bsdcManifestContinuityTrustedCurrent(acgHistoricalRead,acgCanonHistory)
  assert.deepEqual(view(acgCanonManifest),acgCanonHistory(BSDC_MANIFEST_CONTINUITY.baseSha,acgCanonManifest))
 })
@@ -155,6 +176,6 @@ test('ACG historical traversal preserves the original historical document checks
 })
 
 test('ACG published authority authenticates the complete actual current physical source graph',()=>{
- assert.equal(acgDigest(acgCanonHistory(acgAuthorityRef,acgCanonManifest)),acgCanonManifestHash)
+ assertAcgAuthority()
  assert(assertPrivateRecurringProvenance(repositoryRoot))
 })
