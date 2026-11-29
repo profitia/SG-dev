@@ -9,7 +9,7 @@ import { buildForecastPortfolioPayload } from '../../lib/time-series-viewer/fore
 import type { TimeSeriesViewerPayload } from '../../lib/time-series-viewer/time-series-viewer-contract'
 
 const seriesFixtures = {
-  copper: { label: 'Miedź', actual: 100, current: 112 },
+  copper: { label: 'Miedź', actual: 100, current: 117 },
   aluminium: { label: 'Aluminium', actual: 80, current: 86 },
 } as const
 const models = { naive: 'Naive', damped_holt: 'Damped Holt' } as const
