@@ -11,7 +11,7 @@
 | Owner biznesowy | Właściciel Profitia |
 | Profile uczestniczące | ARCHITECTURE (prowadzący), SG2 (pilot i adopcja), SRM (przyszła możliwość adopcji, bez zadania w C01) |
 | Status | OWNER_APPROVED; projekt rozwiązania i roadmapa END-TO-END zaakceptowane 29.11.2026 (D-13); Karta opublikowana na `main` |
-| Cykl | C01 zamknięty w odebranym ograniczonym zakresie na mocy D-15. C02 — Real Market Data Integration, kwalifikacja wykonana, etap ZABLOKOWANY przed odczytem danych. |
+| Cykl | C01 zamknięty w odebranym ograniczonym zakresie na mocy D-15. C04 — Real Market Data Integration, kwalifikacja wykonana, etap ZABLOKOWANY przed odczytem danych. |
 | Budżet wykonawczy | 240 min elapsed od osobno autoryzowanego startu E1 do rozliczenia; pełny wynik warunkowy. Limit kosztów dodatkowych 50 USD, nie cel wydatków; reguły §5.1. Oddzielnie mierzyć pracę, oczekiwanie, czas Ownera i koszty. |
 | Authority | profitia/SG-dev / main |
 | Kanoniczna ścieżka PDR | `Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md` |
@@ -242,8 +242,8 @@ Stały plik wskazano w metryce. E1-T05 przygotowuje AS-BUILT v1.0 na podstawie r
 
 | Cykl | Wynik biznesowy | Formalny closeout | AS-BUILT / freeze | Punkt wznowienia |
 |---|---|---|---|---|
-| C01 | ODEBRANY OGRANICZONY ZAKRES — D-15, jawne odstępstwo FINAL-01 | ZAMKNIĘTY W ODEBRANYM ZAKRESIE | PUBLISHED_VERIFIED · [AS-BUILT v1.0](https://github.com/profitia/SG-dev/blob/e63760c9b7e93bee5d9d6720bda427c9dcf7242f/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129-as-built.md) · 29.11.2026 · commit `e63760c9b7e93bee5d9d6720bda427c9dcf7242f` | Kontynuacja w C02, §6.4. |
-| C02 | ZABLOKOWANY przed odczytem danych · brak odbioru | Rozliczono kwalifikację. Końcowy odbiór pozostaje otwarty. | Obowiązuje ostatni odebrany freeze C01. | Potwierdzić dopuszczenie serwerowego odczytu z Codespace oraz prawo Source do kalkulacji i prywatnego wyświetlenia. |
+| C01 | ODEBRANY OGRANICZONY ZAKRES — D-15, jawne odstępstwo FINAL-01 | ZAMKNIĘTY W ODEBRANYM ZAKRESIE | PUBLISHED_VERIFIED · [AS-BUILT v1.0](https://github.com/profitia/SG-dev/blob/e63760c9b7e93bee5d9d6720bda427c9dcf7242f/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129-as-built.md) · 29.11.2026 · commit `e63760c9b7e93bee5d9d6720bda427c9dcf7242f` | Kontynuacja w C04, §6.4. |
+| C04 | ZABLOKOWANY przed odczytem danych · brak odbioru | Rozliczono kwalifikację. Końcowy odbiór pozostaje otwarty. | Obowiązuje ostatni odebrany freeze C01. | Potwierdzić dopuszczenie serwerowego odczytu z Codespace oraz prawo Source do kalkulacji i prywatnego wyświetlenia. |
 
 #### Samodzielny dostęp, restart i odtworzenie
 
@@ -327,7 +327,7 @@ D-09–D-12 dokumentują wcześniejsze decyzje zakresowe. Formalna akceptacja pr
 
 **Delta v0.2 → v0.3:** obie recenzje skonsolidowane; kandydaci Forecasts/ZSRIR i uczciwy wariant częściowy PCI; kwalifikacja do 35 min, starty do 90 min; doprecyzowanie PMOS/bind/retencji/odtworzenia; samodzielna autoryzowana tożsamość; limit 50 USD bez wcześniejszych sublimitów; warunkowa estymacja i rezerwa closeout; aktualizacja checklisty i decyzji Ownera; następny krok trwały zapis i exact akceptacja. Bez rozszerzenia C01 i bez uruchomienia E1.
 
-### 6.4 C02 — Real Market Data Integration
+### 6.4 C04 — Real Market Data Integration
 
 **Zakres.** Jeden benchmark, jedna kadencja i jeden zapisany model Current. Preferowany Brent ICE / Naive tylko po kwalifikacji. W jednym istniejącym dedykowanym Codespace odczytać serwerowo historię Macrobond już dostępną przez SG2 Development oraz zapisaną prognozę z Neon przez istniejące API Runtime. Połączyć zgodny identyfikator serii, jednostkę i kadencję. Pokazać do 30 ostatnich zapisanych obserwacji, aktualną prognozę, ich daty i pochodzenie oraz różnicę procentową liczoną w lokalnym backendzie. Prywatne Preview udostępnić Ownerowi. Zmiana jednej reguły obliczenia na gałęzi pilota ma zmienić wynik w przeglądarce bez merge do `main` i wdrożenia Render. [Odczyt historii](../../../../apps/sg-runtime/app/api/benchmark/analytics-series/route.ts) · [Odczyt Current](../../../../apps/sg-runtime/app/api/benchmark/forecast/current/route.ts)
 
