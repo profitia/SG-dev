@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "794c4a5059a6f08a732bff310983053091578ad6",
+  "sourceSnapshotSha": "e6fb257836c88dd4b053d10be365f64226a47c2b",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -1702,7 +1702,7 @@
     "scripts/governance/controlled-package-ci.mjs": "9b6595f3f076a115ec8aeffaf321437778535a9adf6e7d61cdde9fba66c555fa",
     "scripts/governance/controlled-package-ci.test.mjs": "d802e905f674dfaee93a767e3309376f44f4156628802cde8325e2ddfb7a895b",
     "scripts/governance/development-execution.mjs": "9fd9a11c305b9169605e7343cdfe90f6e55c886c912aca0781d7ff0a87cb7a0c",
-    "scripts/governance/governance.test.mjs": "ef28078504fda6d844f63b5dd3d7687465f37b3d16064dff581ae392765909da",
+    "scripts/governance/governance.test.mjs": "6c5db28602878ee9d01a72c0b7529d126b3f55fdc83335ecbe78d74c775a120a",
     "scripts/governance/platform-source-hub-foundation.test.mjs": "0c4dbbc6747b40486ae2a96ea74d1b737b3575c96ac095615f26454f6ae09aea",
     "apps/sg-runtime/tests/registration-finder-hold.test.mjs": "0a8acfc21ca9292e581de0990367f87ef350739cc3b3f2874e4012552a752cd4",
     "apps/identity-runtime/test/account-onboarding-binding.test.mjs": "1330fb54436e50ff3c36f41d136b48fe40b39cbb5f58a9e87f2cf770ef5d7e3d",
