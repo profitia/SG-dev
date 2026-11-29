@@ -50,8 +50,8 @@ export const categories=[
  {id:'steel',name:'Konstrukcje stalowe',ready:true,revision:'CB-021 · r1',components:cloneComponents(sourceComponents.filter(c=>c.id!=='pvc').map(c=>({...c,name:c.id==='copper'?'Stal':c.name,benchmark:c.id==='copper'?'Steel price series':c.benchmark,seriesId:c.id==='copper'?'DEMO-STEEL':c.seriesId,id:c.id==='copper'?'steel':c.id,weight:c.id==='copper'?65:c.id==='labor'?20:c.id==='energy'?10:5})))},
  {id:'pack',name:'Materiały opakowaniowe',ready:false,revision:'CB-033 · szkic',components:cloneComponents(sourceComponents.slice(0,2).map((c,i)=>({...c,weight:i===0?40:25,seriesId:i===1?'':c.seriesId,benchmark:i===1?'Nie przypisano benchmarku':c.benchmark})))}
 ];
-export const defaultPurchase=():Purchase=>({price:'1000',currency:'PLN',unit:'mb',month:DEMO_ANCHOR_MONTH,tax:'netto',delivery:'z dostawą',terms:'Dostawa do magazynu · ta sama specyfikacja produktu'});
-export const defaultOffer=():Offer=>({price:'1120',currency:'PLN',unit:'mb',month:DEMO_OFFER_MONTH,tax:'netto',delivery:'z dostawą',supplier:'Dostawca A',converted:false,termsConfirmed:true});
+export const defaultPurchase=():Purchase=>({price:'1020',currency:'PLN',unit:'mb',month:DEMO_ANCHOR_MONTH,tax:'netto',delivery:'z dostawą',terms:'Dostawa do magazynu · ta sama specyfikacja produktu'});
+export const defaultOffer=():Offer=>({price:'1100',currency:'PLN',unit:'mb',month:DEMO_OFFER_MONTH,tax:'netto',delivery:'z dostawą',supplier:'Dostawca A',converted:false,termsConfirmed:true});
 export const seedAnalysis=():Analysis=>({id:'CA-DEMO-001',name:'Kabel miedziany 3 × 2,5 mm²',categoryId:'cable',components:cloneComponents(sourceComponents),purchase:defaultPurchase(),version:1,dataRevision:'DEMO-SYNTHETIC-2026-09'});
 export const snapshot=(a:Analysis):Analysis=>({...a,components:cloneComponents(a.components),purchase:{...a.purchase}});
 export const isStructureReady=(cs:Component[])=>cs.length>=2&&Math.abs(cs.reduce((s,c)=>s+c.weight,0)-100)<.00001&&cs.every(c=>c.weight>0&&c.name.trim()&&c.seriesId);
