@@ -1,24 +1,24 @@
 # Karta Projektu BSDC — SpendGuru Parallel Development & Environment Isolation
 ## v0.3 · C01 Minimal Parallel Development · 29.11.2026
 
-**Wydanie skonsolidowane v0.3 — do trwałej publikacji i formalnej akceptacji Ownera.** Uwzględnia v0.1–v0.2, obie recenzje Codex, niezależne odczyty ChatGPT oraz decyzję zakresową Ownera z 29.11.2026: pełny Business DoD, dopuszczona warunkowa ścieżka częściowa, samodzielny dostęp przez autoryzowaną tożsamość właściciela Codespaces, limit kosztów 50 USD. Nie jest jeszcze zatwierdzoną exact rewizją ani mandatem wykonawczym.
+**Wydanie skonsolidowane v0.3 — projekt rozwiązania i roadmapa END-TO-END formalnie zaakceptowane przez Ownera.** Uwzględnia v0.1–v0.2, obie recenzje Codex, niezależne odczyty ChatGPT oraz decyzję zakresową Ownera z 29.11.2026: pełny Business DoD, dopuszczona warunkowa ścieżka częściowa, samodzielny dostęp przez autoryzowaną tożsamość właściciela Codespaces, limit kosztów 50 USD. Dokładną zaakceptowaną rewizję wskazują metryka i D-13. E1 oczekuje na osobny mandat wykonawczy.
 
 **Wariant docelowy C01:** jeden trwały, nazwany Codespace na długoterminowy projekt biznesowy BSDC; krótkie branche zadaniowe, opcjonalne worktrees w projekcie; wspólny `main` i istniejące profile. Dwa niezależne projekty SG2 i dwa prywatne Preview jako pełny cel. Jeden E1 / 240 min elapsed, z warunkową kwalifikacją w T01 do 35. minuty. Wykonalność pełnego wyniku w tym czasie pozostaje niepotwierdzona. Nie prowadzić kolejnej ogólnej rundy discovery przed publikacją.
 
 | Pole | Wartość |
 |---|---|
-| projectKey / initiativeId | ARCHITECTURE / ARCH-PARALLEL-DEVELOPMENT-20261129 (proponowany) |
+| projectKey / initiativeId | ARCHITECTURE / ARCH-PARALLEL-DEVELOPMENT-20261129 |
 | Owner biznesowy | Właściciel Profitia |
 | Profile uczestniczące | ARCHITECTURE (prowadzący), SG2 (pilot i adopcja), SRM (przyszła możliwość adopcji, bez zadania w C01) |
-| Status | WORKING / NOT_ACCEPTED; lokalna rewizja skonsolidowana do publikacji, formalny Launcher i trwały zapis NIEURUCHOMIONE. Nie nadawać PERSISTENCE_BLOCKED przed faktyczną nieudaną próbą zapisu w dopuszczonej procedurze |
+| Status | OWNER_APPROVED; projekt rozwiązania i roadmapa END-TO-END zaakceptowane 29.11.2026 (D-13); Karta opublikowana na `main` |
 | Cykl | C01; jeden etap wykonawczy E1; NIE_ROZPOCZĘTY |
 | Budżet wykonawczy | 240 min elapsed od osobno autoryzowanego startu E1 do rozliczenia; pełny wynik warunkowy. Limit kosztów dodatkowych 50 USD, nie cel wydatków; reguły §5.1. Oddzielnie mierzyć pracę, oczekiwanie, czas Ownera i koszty. |
 | Authority | profitia/SG-dev / main |
-| Proponowana ścieżka PDR | `Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md` — resolver read-only: RESOLVED / ALLOWED wg handoffu Codex; exact preflight i publikacja nadal wymagane |
+| Kanoniczna ścieżka PDR | `Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md` |
 | Proponowana stała ścieżka AS-BUILT | `Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129-as-built.md` — resolver read-only: RESOLVED / ALLOWED wg handoffu Codex; exact preflight i publikacja nadal wymagane |
 | AS_BUILT_STATUS | PLANNED; brak poprzedniego AS-BUILT tej inicjatywy; wcześniejszy AS-BUILT optymalizacji jest źródłem, nie dokumentem tego projektu |
-| Rewizja Git / akceptacja | Brak — dokument lokalny, nieprzyjęty; nie nadawać fikcyjnego SHA |
-| Mandat bieżący | PREPARED FOR PUBLICATION / WORKING / NOT_ACCEPTED; bieżące przygotowanie lokalne, brak wykonania publikacji i brak mandatu E1. |
+| Zaakceptowana rewizja Git / decyzja | [Karta v0.3](https://github.com/profitia/SG-dev/blob/dd9d353d96acae49a0eef1c57c0924236e6acf54/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md), commit `dd9d353d96acae49a0eef1c57c0924236e6acf54`, blob `46a93f67496489b83f7e981adfd3782a9a7f9577`; decyzja D-13 z 29.11.2026 obejmuje projekt i kompletną roadmapę END-TO-END |
+| Mandat bieżący | Zapis formalnej decyzji Ownera. E1: `NIE_ROZPOCZĘTY`, oczekuje na odrębne `URUCHOM ETAP E1`. |
 | Baseline recenzji Codex | `7e3f25c99854076512fae6f3bfa3698915079b06` (main w czasie recenzji); nie jest SHA tej Karty |
 
 ## 1. A — potrzeba i wynik biznesowy
@@ -256,8 +256,9 @@ Stały plik wskazano w metryce. E1-T05 przygotowuje AS-BUILT v1.0 na podstawie r
 | D-10 | **OWNER DIRECTION — 29.11.2026** | „Samodzielny dostęp przez autoryzowaną tożsamość właściciela Codespaces.” §3.3; brak zgody na Live Share jako substytut. |
 | D-11 | **OWNER DIRECTION — 29.11.2026** | Limit 50 USD, nie cel wydatkowy; bez niskich sztucznych sublimitów. Interpretacja okresu kosztowego w §5.1 do akceptacji z Kartą. |
 | D-12 | **OWNER DIRECTION — 29.11.2026** | Przygotować finalną Kartę v0.3 do akceptacji i publikacji. Bez uruchamiania E1. |
+| D-13 | **OWNER_APPROVED — 29.11.2026** | Owner formalnie zaakceptował projekt rozwiązania i kompletną roadmapę END-TO-END z [dokładnej rewizji Karty v0.3](https://github.com/profitia/SG-dev/blob/dd9d353d96acae49a0eef1c57c0924236e6acf54/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md), commit `dd9d353d96acae49a0eef1c57c0924236e6acf54`, blob `46a93f67496489b83f7e981adfd3782a9a7f9577`. Akceptacja obejmuje wszystkie założenia, ograniczenia, pełny Business DoD, warunkową ścieżkę częściową, timebox 240 min oraz limit 50 USD z interpretacją okresu rozliczeniowego w §5.1. E1 wymaga osobnej dyspozycji `URUCHOM ETAP E1`. |
 
-D-09–D-12 zapisują rzeczywiste decyzje z rozmowy, nie formalne F3 dla nieopublikowanej exact rewizji. Nie pytać ponownie o zaakceptowany kierunek, wariant częściowy, dostęp ani sam limit 50 USD. Brak wykonawczego potwierdzenia A/B jest ryzykiem do T01, a nie powodem do niekończącej się konsultacji.
+D-09–D-12 dokumentują wcześniejsze decyzje zakresowe. Formalna akceptacja projektu i roadmapy jest zapisana w D-13. Wykonawcze potwierdzenie A/B pozostaje w T01.
 
 ### 6.2 Pełna checklista BSDC v1.2 — 29 kryteriów
 
@@ -286,22 +287,20 @@ D-09–D-12 zapisują rzeczywiste decyzje z rozmowy, nie formalne F3 dla nieopub
 | E2 | USTALONE | Wynik etapowy i komponenty, §5.2 |
 | E3 | USTALONE | Profile, zależności i mandaty, §5.2–3; szczegółowe granty wymagają weryfikacji |
 | E4 | USTALONE | Testy, przypadki negatywne, dowody, §5.5 |
-| E5 | W_TRAKCIE | Limit 240 min i 50 USD ustalone; wykonalność i rzeczywiste koszty do T01, interpretacja okresu §5.1 |
-| E6 | USTALONE | Zintegrowana roadmapa, DoD całego E1, rejestr z ownerem i kolejnym krokiem, powiązania scenariusz–task–FINAL i FINAL-AS-BUILT; propozycja niezaakceptowana |
+| E5 | W_TRAKCIE | Limity 240 min i 50 USD wraz z interpretacją okresu §5.1 zaakceptowane w D-13; wykonalność i rzeczywiste koszty do T01 |
+| E6 | USTALONE | Zaakceptowana w D-13 zintegrowana roadmapa, DoD całego E1, rejestr z ownerem i kolejnym krokiem, powiązania scenariusz–task–FINAL i FINAL-AS-BUILT |
 | F1 | USTALONE | Wymagania, propozycje i kwestie otwarte, §6.1 |
 | F2 | USTALONE | Obie recenzje i niezależne odczyty; materialna delta rozliczona warunkowym planem i decyzjami Ownera, bez trzeciej rundy |
-| F3 | DO_USTALENIA | Brak decyzji Ownera względem dokładnej rewizji |
-| F4 | W_TRAKCIE | Model wykonawczy i punkt wznowienia opisane; trwały zapis i exact akceptacja pozostają do wykonania |
+| F3 | USTALONE | OWNER_APPROVED dla projektu rozwiązania i kompletnej roadmapy END-TO-END; D-13 oraz metryka wskazują dokładny commit i blob |
+| F4 | W_TRAKCIE | Model wykonawczy i punkt wznowienia opisane w trwałej Karcie; osobny mandat E1 pozostaje do wydania |
 
-**Stan checklisty v0.3 (projektowy, nie PASS wykonawczy):** 29 kryteriów; 19 USTALONE, 8 W_TRAKCIE, 1 NIE_DOTYCZY, 1 DO_USTALENIA. Otwarte kryteria mają jawny następny krok; nie oznaczać ich jako wykonanych przed dowodem.
+**Stan checklisty v0.3 po formalnej akceptacji projektu i roadmapy:** 29 kryteriów; 20 USTALONE, 8 W_TRAKCIE, 1 NIE_DOTYCZY. Osiem otwartych kryteriów zachowuje dotychczasowy status.
 
-### 6.3 Punkt wznowienia — publikacja i formalna akceptacja
+### 6.3 Punkt wznowienia — oczekiwanie na osobny mandat E1
 
-**READY FOR PUBLICATION PREPARATION / WORKING / NOT_ACCEPTED.** Konsultacje merytoryczne zakończone na poziomie projektu warunkowego. Nie przeprowadzono zarządzanego preflightu, publikacji, E1 ani AS-BUILT. Nie nadawać PERSISTENCE_BLOCKED przed rzeczywistą nieudaną próbą trwałego zapisu.
+**OWNER_APPROVED / E1 NIE_ROZPOCZĘTY.** Kartę v0.3 opublikowano na `main` przez [PR #1352](https://github.com/profitia/SG-dev/pull/1352). D-13 utrwala późniejszą formalną akceptację dokładnej rewizji projektu i roadmapy END-TO-END.
 
-Po przekazaniu tej Karty z dyspozycją publikacji Codex powinien użyć aktywnego BSDC Launcher i dopuszczonego workflow ARCHITECTURE: sprawdzić aktualne authority/manifest oraz istnienie równoważnej Karty, wykonać wymagany routing/preflight i zapisać jeden dokument we wskazanej ścieżce (lub wznowić rzeczywisty odpowiednik). Zachować `WORKING / NOT_ACCEPTED`; nie wymagać kolejnego pełnego discovery ani zmieniać decyzji Ownera. Zwrócić zweryfikowany link, exact commit i blob, readback zgodności treści, status A–F i punkt wznowienia. Jeśli materialna sprzeczność formalna uniemożliwia zapis, wskazać konkretny blocker i minimalne działanie. Nie ogłaszać F3 bez formalnej akceptacji dokładnej opublikowanej rewizji projektu i roadmapy.
-
-Po publikacji Owner może zaakceptować exact rewizję zgodnie z BSDC. Akceptacja nie jest uruchomieniem E1. Do odrębnego `URUCHOM ETAP E1` nie tworzyć ani nie uruchamiać Codespaces, nie zmieniać retencji, nie instalować zależności pilota, nie uruchamiać Preview, nie wykonywać testów wykonawczych, nie zmieniać produktu ani zasobów, nie inicjować wydatków pilota. Mandat publikacyjny dotyczy dokumentacji, nie implementacji. AS-BUILT pozostaje PLANNED.
+Następny krok to odrębna dyspozycja Ownera `URUCHOM ETAP E1` dla tej inicjatywy według zaakceptowanej rewizji. Do tego momentu E1 pozostaje bez mandatu wykonawczego, a `AS_BUILT_STATUS` pozostaje `PLANNED`.
 
 **Delta v0.2 → v0.3:** obie recenzje skonsolidowane; kandydaci Forecasts/ZSRIR i uczciwy wariant częściowy PCI; kwalifikacja do 35 min, starty do 90 min; doprecyzowanie PMOS/bind/retencji/odtworzenia; samodzielna autoryzowana tożsamość; limit 50 USD bez wcześniejszych sublimitów; warunkowa estymacja i rezerwa closeout; aktualizacja checklisty i decyzji Ownera; następny krok trwały zapis i exact akceptacja. Bez rozszerzenia C01 i bez uruchomienia E1.
 
