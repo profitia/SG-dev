@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0",
-  "manifestVersion": "3.54.0",
+  "manifestVersion": "3.55.0",
   "owner": "Profitia Governance",
   "entrypoint": "AGENTS.md",
   "preflight": "scripts/governance/governance-preflight.mjs",
@@ -135,8 +135,8 @@
     },
     {
       "id": "business-solution-design-and-canonization-canon",
-      "version": "1.1",
-      "path": "Canon/v1.1-business-solution-design-and-canonization-canon.md",
+      "version": "1.2",
+      "path": "Canon/v1.2-business-solution-design-and-canonization-canon.md",
       "status": "ACTIVE",
       "loadOrder": 571,
       "owner": "Governance Source Layer",
@@ -155,9 +155,31 @@
       ]
     },
     {
-      "id": "business-solution-design-and-canonization-launcher",
+      "id": "business-solution-design-and-canonization-canon-v1.1",
       "version": "1.1",
-      "path": "docs/agent-instructions/bsdc-launcher-v1.1.md",
+      "path": "Canon/v1.1-business-solution-design-and-canonization-canon.md",
+      "status": "SUPERSEDED",
+      "loadOrder": null,
+      "owner": "Governance Source Layer",
+      "appliesTo": [
+        "SG2",
+        "SRM",
+        "ARCHITECTURE"
+      ],
+      "dependsOn": [
+        "agent-execution-canon",
+        "repository-routing",
+        "architecture-baseline",
+        "business-outcome-engineering",
+        "universal-project-execution-wrapper",
+        "full-autopilot-outcome-first"
+      ],
+      "supersededBy": "business-solution-design-and-canonization-canon"
+    },
+    {
+      "id": "business-solution-design-and-canonization-launcher",
+      "version": "1.2",
+      "path": "docs/agent-instructions/bsdc-launcher-v1.2.md",
       "status": "ACTIVE",
       "loadOrder": 572,
       "owner": "Governance Source Layer",
@@ -172,6 +194,26 @@
         "universal-project-execution-wrapper",
         "full-autopilot-outcome-first"
       ]
+    },
+    {
+      "id": "business-solution-design-and-canonization-launcher-v1.1",
+      "version": "1.1",
+      "path": "docs/agent-instructions/bsdc-launcher-v1.1.md",
+      "status": "SUPERSEDED",
+      "loadOrder": null,
+      "owner": "Governance Source Layer",
+      "appliesTo": [
+        "SG2",
+        "SRM",
+        "ARCHITECTURE"
+      ],
+      "dependsOn": [
+        "business-solution-design-and-canonization-canon-v1.1",
+        "business-outcome-engineering",
+        "universal-project-execution-wrapper",
+        "full-autopilot-outcome-first"
+      ],
+      "supersededBy": "business-solution-design-and-canonization-launcher"
     },
     {
       "id": "newsfeed-business-and-architecture-canon",
