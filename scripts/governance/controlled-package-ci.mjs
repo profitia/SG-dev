@@ -7543,11 +7543,51 @@ function trustedManifestSuccessorAdmission(current,historical,cfg,receipt,actual
  return {grant,previousManifest:Buffer.from(before)}
 }
 
+// Exact documentation transition only. This reader is for the historical
+// ACG/BSDC source graph, never for Source admission or manifest activation.
+const UNIVERSAL_WRAPPER_V13_BASE = '7c91623e4710e17e5da075a32ba04a8501a4f0f5'
+const UNIVERSAL_WRAPPER_V13_DOCUMENTS = Object.freeze({
+ 'Canon/registries/governance-manifest-v2.json': ['a9c3746dcad97acca504354c3a0a10d02409be65f28f435cb034d1ca5b8fd96d', 'ff648533b950a8c0877cd336c339b428d6e780a10234a1ba232cb8a06b45b0a7'],
+ 'Canon/v1.1-business-solution-design-and-canonization-canon.md': ['1e396b688b9565d0d5478867f15a6830e3392e6783422c3b337e2644d269ae9b', '74a053d4821981d3f97458df1c2d27f5067f1351f0a31446658b31d147747c59'],
+ 'apps/architecture-lab/market-calendar-source.mjs': ['cbb9b7860bd9b8d821e2ebf532e1cec1e02647453a17d8a1d637fd696523132b', '4057279bcaf9c446a51427ce0f54d8182456a12b1cb364c17bd9b6a14fc74c0e'],
+ 'docs/agent-instructions/bsdc-launcher-v1.1.md': ['eaf1e7a814e184f63d1b9d3079a8f1b0783f349cc81cafc3f672c5696713c739', 'c896bf768d11e949f54d7e60cce36a801d9c488a72bffbfa1b76d8cd4348a19a'],
+ 'docs/agent-instructions/profitia-universal-project-execution-v1.2.md': [null, '4bfceb8d50fc4c4a3e54709b31ae276eea2e3b6f8afa3193917b6561beb3b3c9'],
+ 'docs/agent-instructions/profitia-universal-project-execution-v1.3.md': [null, '97ac14532b8e90aa830879dcf9f5089ab760680e46c4b3ffe14d163cb85ac2af'],
+})
+
+export function universalWrapperV13LegacyView(current, historical) {
+ const manifestPath = BSDC_MANIFEST_CONTINUITY.manifestPath
+ const manifest = Buffer.from(current(manifestPath))
+ if (calendarHash(manifest) !== UNIVERSAL_WRAPPER_V13_DOCUMENTS[manifestPath][1]) return null
+
+ const predecessor = new Map()
+ for (const [name, [previousDigest, currentDigest]] of Object.entries(UNIVERSAL_WRAPPER_V13_DOCUMENTS)) {
+  if (calendarHash(name === manifestPath ? manifest : current(name)) !== currentDigest) fail('UNIVERSAL_WRAPPER_V13_DOCUMENT_BYTES_REJECTED')
+  if (previousDigest === null) continue
+  const previous = Buffer.from(historical(UNIVERSAL_WRAPPER_V13_BASE, name))
+  if (calendarHash(previous) !== previousDigest) fail('UNIVERSAL_WRAPPER_V13_PREDECESSOR_REJECTED')
+  predecessor.set(name, previous)
+ }
+ return name => predecessor.has(name) ? Buffer.from(predecessor.get(name)) : current(name)
+}
+
+export function legacyManifestContinuityViews(current, historical) {
+ const prior = universalWrapperV13LegacyView(current, historical) ?? current
+ let authority
+ return [prior, (ref, name) => {
+  if (ref !== TRUSTED_MANIFEST_MAIN || !Object.hasOwn(UNIVERSAL_WRAPPER_V13_DOCUMENTS, name)) return historical(ref, name)
+  const authorityRead = p => historical(ref, p)
+  authority ??= universalWrapperV13LegacyView(authorityRead, historical) ?? authorityRead
+  return authority(name)
+ }]
+}
+
 // Owner-approved compatibility for the exact PR1196 ACG/CIC 3.53.0 record.
 // Authenticate current authority, reviewed document and the complete immutable
 // predecessor chain before exposing only its manifest to Editorial's old pins.
 // No other or future manifest inherits this projection.
-function editorialAcgManifestTrustedCurrent(current,historical){
+function editorialAcgManifestTrustedCurrent(read,history){
+ const [current,historical]=legacyManifestContinuityViews(read,history)
  const cfg=BSDC_MANIFEST_CONTINUITY,actual=calendarHash(current(cfg.manifestPath))
  if(actual!=='a9c3746dcad97acca504354c3a0a10d02409be65f28f435cb034d1ca5b8fd96d')return current
  const receipt=current(cfg.recordPath)
@@ -7557,13 +7597,14 @@ function editorialAcgManifestTrustedCurrent(current,historical){
  return p=>p===cfg.manifestPath?Buffer.from(admitted.previousManifest):current(p)
 }
 
-export function bsdcManifestContinuityTrustedCurrent(current,historical){
+export function bsdcManifestContinuityTrustedCurrent(read,history){
  const cfg=BSDC_MANIFEST_CONTINUITY;let bytes
- try{bytes=current(cfg.recordPath)}catch(e){
-  if(e?.code==='ENOENT'||e?.status===128&&["' does not exist in ","' exists on disk, but not in "].some(s=>String(e.stderr??e.message??'').includes("'"+cfg.recordPath+s)))return current
+ try{bytes=read(cfg.recordPath)}catch(e){
+  if(e?.code==='ENOENT'||e?.status===128&&["' does not exist in ","' exists on disk, but not in "].some(s=>String(e.stderr??e.message??'').includes("'"+cfg.recordPath+s)))return read
   throw e
  }
  if(calendarHash(bytes)!==cfg.recordSha256)fail('BSDC_MANIFEST_EVIDENCE_REJECTED')
+ const [current,historical]=legacyManifestContinuityViews(read,history)
  const a=JSON.parse(bytes)
  if(a.scope!=='BSDC_V11_DOCUMENTATION_MANIFEST_CONTINUITY'||a.previousSourceSha!==cfg.baseSha||a.priorReceiptsChanged!==false||a.productRuntimeChanged!==false||a.accessOrDeploymentAuthorized!==false)fail('BSDC_MANIFEST_SCOPE_REJECTED')
  // The closed historical BSDC/Calendar graph used the earlier exact helper.

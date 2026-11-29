@@ -11,6 +11,7 @@
       "name": "Active instruction library — approved exact documents",
       "pathPatterns": [
         "docs/agent-instructions/profitia-universal-project-execution-v1.2.md",
+        "docs/agent-instructions/profitia-universal-project-execution-v1.3.md",
         "docs/agent-instructions/business-outcome-engineering-v1.1.md",
         "docs/agent-instructions/full-autopilot-v2.md",
         "docs/agent-instructions/ux-ui-design-canon.md",
