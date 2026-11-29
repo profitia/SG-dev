@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "40645988a4c6b81fc8902fc549025fe138d78f2a",
+  "sourceSnapshotSha": "357e1896bc3b864cf7f8a9e3a078be4c936c9031",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -361,9 +361,9 @@
     "apps/sg-runtime/components/auth/account-landing.tsx": "5eaa05197b883853af8d644e610f756c18e364e1d5a28121c2d53ce45f93adea",
     "apps/sg-runtime/components/auth/clerk-sign-up.tsx": "5b0fdc94541c246a951a1a65a0a2d872b7adb14250cfb7c3775d6f24a31837a7",
     "apps/sg-runtime/components/auth/session-boundary.tsx": "8f54ce9fff7994f5ffc6e40951b01eaabfd8b550f98c6e80e8db40abcffb2a66",
-    "apps/sg-runtime/components/benchmark-finder/benchmark-finder-client.tsx": "afe18dda9b28942c2524b8f3c79a6b6aec692b278341072f6bafe2bde03f5afc",
+    "apps/sg-runtime/components/benchmark-finder/benchmark-finder-client.tsx": "146e42486ddfe4ce57b4d7200a3d43acf69382609adc9d69cd31bc589d41aaae",
     "apps/sg-runtime/components/benchmark-finder/benchmark-finder-visual.css": "86447cef1c76d03c8b0a5f2d3b12de052738bde3f17e15311f41c87648d08367",
-    "apps/sg-runtime/components/benchmark-finder/benchmark-request.ts": "7c304513877750b148f6279d6fbed30518e87fef3436d513a20afb4af969db8a",
+    "apps/sg-runtime/components/benchmark-finder/benchmark-request.ts": "4e4be293d57076f63b2121b506a7212b9932f3df004576481668b273b78963d0",
     "apps/sg-runtime/components/benchmark-finder/discovery-request.ts": "6cc1fd3e6373c213f6e80b85b97a69da85292cd9cf34323fccde1b8428554628",
     "apps/sg-runtime/components/benchmark-finder/metadata-prefetch.ts": "2dd7b993e4a63f37cc14bdfabbaa9426b75dd38b875fa16992fc39d60ecfd5dc",
     "apps/sg-runtime/components/benchmark-finder/native-analytics-embed.tsx": "66f1a911bdbc53b1f8e4c281d223d89e6484961f32fa4a6f077f4227b66ffb9a",
@@ -632,7 +632,7 @@
     "apps/sg-runtime/tests/assistant-widget.test.tsx": "2842d923544add9fd8e0b650f51cb38915bc0a3eca739e96d323ba4ef338512d",
     "apps/sg-runtime/tests/benchmark-discovery-http.integration.test.mjs": "1a8477a7e4cc6a3c0c7dfa4855cc74a5d5aa593a0994d0be8edec656dec3d4ab",
     "apps/sg-runtime/tests/benchmark-discovery-http.test.ts": "1f72df25a7ed72752e42655e43a241e3bb5a447f3b9dcd56849750163f14daf3",
-    "apps/sg-runtime/tests/benchmark-discovery-request.test.ts": "4ed9c4a3d197769c7dd43471675dfdaee66f9ef40406845c621c55f8c596ca8c",
+    "apps/sg-runtime/tests/benchmark-discovery-request.test.ts": "8c29899aeeedc2e6900fff89432291011635df480f1c1d07f57530db92bd9ae6",
     "apps/sg-runtime/tests/benchmark-discovery-unmetered-private.integration.test.mjs": "0a38afd4b93924ec61dbd3d819d3d1d1eec408473a478512457902f93910c2bc",
     "apps/sg-runtime/tests/benchmark-discovery-unmetered.integration.test.mjs": "9916c67b72f7ce5ba69a88fc5746a7a720b4ab25effff3a602ed34ae59e84ea0",
     "apps/sg-runtime/tests/benchmark-metadata-prefetch.test.ts": "d325f3148d9599e263624a65365424eb990a29ad59705a511aac5d49b1843560",
@@ -1699,16 +1699,17 @@
     "packages/srm-xray/src/workflow.ts": "67cd3c601d32b17d86865b62459d073013698d40d5840ae0ae5bee18a08336d2",
     "packages/srm-xray/tsconfig.json": "11849720cf7010564984d2489e26ba1ba98cc4c263edb5e019a01ca81aadb4d9",
     "scripts/governance/controlled-package-ci-path-coverage.test.mjs": "73ef688cd5a0a29bc617ece99d95ef9c8005322d7d2d43bd64f8e4acbacf978a",
-    "scripts/governance/controlled-package-ci.mjs": "5c5b22f3a7bfa350096d3101e6d65e87d691a903e37fd0c01063e51310e5a32e",
+    "scripts/governance/controlled-package-ci.mjs": "984b30a59c2e063b8ae60f40a3c14daf11751e13a01c1968d0f0e3b8139f6248",
     "scripts/governance/controlled-package-ci.test.mjs": "d802e905f674dfaee93a767e3309376f44f4156628802cde8325e2ddfb7a895b",
     "scripts/governance/development-execution.mjs": "9fd9a11c305b9169605e7343cdfe90f6e55c886c912aca0781d7ff0a87cb7a0c",
-    "scripts/governance/governance.test.mjs": "ef28078504fda6d844f63b5dd3d7687465f37b3d16064dff581ae392765909da",
+    "scripts/governance/governance.test.mjs": "6c5db28602878ee9d01a72c0b7529d126b3f55fdc83335ecbe78d74c775a120a",
     "scripts/governance/platform-source-hub-foundation.test.mjs": "0c4dbbc6747b40486ae2a96ea74d1b737b3575c96ac095615f26454f6ae09aea",
     "apps/sg-runtime/tests/registration-finder-hold.test.mjs": "0a8acfc21ca9292e581de0990367f87ef350739cc3b3f2874e4012552a752cd4",
     "apps/identity-runtime/test/account-onboarding-binding.test.mjs": "1330fb54436e50ff3c36f41d136b48fe40b39cbb5f58a9e87f2cf770ef5d7e3d",
     "apps/sg-runtime/tests/runtime-build-contract.test.mjs": "a3aea30ab72257aa9873de44f5222785e93f9dedbc4048105bddc943a91d7db8",
     "apps/identity-runtime/test/account-page.test.mjs": "28cef9f172c2324ccf6948a4eec53d3e865cac788d18bb83a9357e821f9d1bbc",
-    "apps/identity-runtime/test/account-transaction-diagnostics.test.mjs": "ea86a69e7170a3ab8a44e665bd9700b124096391ef310218513472baee3ae110"
+    "apps/identity-runtime/test/account-transaction-diagnostics.test.mjs": "ea86a69e7170a3ab8a44e665bd9700b124096391ef310218513472baee3ae110",
+    "apps/sg-runtime/tests/private-runtime.test.ts": "cb4c9fbe70ba8d2e354f56c116701bb1d5e6f4ed7cb0b4e91868033d8a43d119"
   },
   "baselines": {
     "acceptedmain": {
@@ -1737,6 +1738,9 @@
     },
     "identitysdk": {
       "sha": "1d2858fa77f40d584190f50a814550433c734c27"
+    },
+    "c04base": {
+      "sha": "08f6310600530eb65d3ae288872cb080cebfa077"
     }
   },
   "coverageRecords": [
@@ -1779,6 +1783,11 @@
       "baseline": "identitysdk",
       "path": "apps/architecture-lab/current-sdk-source.json",
       "sha256": "4b6ea7bbac9cde6b204b20ce9bb32913d49758c88595eb7b29b663af39647bb2"
+    },
+    {
+      "baseline": "c04base",
+      "path": "apps/architecture-lab/current-sdk-source.json",
+      "sha256": "a1b9bf9a909399a8bff756b8cdcf0c1102785acace3b1d5bda6f421f1cea1e39"
     }
   ],
   "retainedReceipts": {
@@ -2217,12 +2226,21 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "1f22cc7fed6986e574606866fe2a403dc1a4b734",
-    "baseAbsences": [],
+    "sourceSnapshotSha": "bcef3b72dad512d926cb797439251fe3d81a405b",
+    "baseAbsences": [
+      "apps/sg-runtime/lib/platform/preview-peer-read.ts",
+      "apps/sg-runtime/scripts/run-codespace-market-preview.mjs",
+      "apps/sg-runtime/tests/codespace-market-preview.test.mjs"
+    ],
     "inputs": {
-      "apps/sg-runtime/components/benchmark-finder/benchmark-finder-client.tsx": "146e42486ddfe4ce57b4d7200a3d43acf69382609adc9d69cd31bc589d41aaae",
-      "apps/sg-runtime/components/benchmark-finder/benchmark-request.ts": "4e4be293d57076f63b2121b506a7212b9932f3df004576481668b273b78963d0",
-      "apps/sg-runtime/tests/benchmark-discovery-request.test.ts": "8c29899aeeedc2e6900fff89432291011635df480f1c1d07f57530db92bd9ae6"
+      "apps/sg-runtime/lib/platform/organisation-context.ts": "518330b701f11b53442f3049039a31792a790ac6694286143dc340c01e6e475b",
+      "apps/sg-runtime/lib/platform/preview-peer-read.ts": "e6a0d6eb3dc3bc0c74cfc5bddcd9aaacc1915a38f6756150aa70a22b9d9f3587",
+      "apps/sg-runtime/lib/platform/private-host.ts": "610f91a174c3aa2fdf842cf5a1b4ed242b65473848181c029814408f6496f657",
+      "apps/sg-runtime/lib/platform/private-runtime.ts": "75ec3ef16264964e9c6150c2549ae13a4d6cb5cfc3f41600c71d484acf605c3b",
+      "apps/sg-runtime/scripts/run-codespace-market-preview.mjs": "6e8b2c447b13579d2410eac61672cdf3c944219a1dc00a5c2550bac7b55cbaa7",
+      "apps/sg-runtime/tests/codespace-market-preview.test.mjs": "14b1ce986b1bd168d2a249a1bef61632cb1fc82a6f6833232d12f44a91ff98a5",
+      "apps/sg-runtime/tests/identity-runtime.test.ts": "d5721a952e336fc5b1fc8e66f0eb68cfcc3b062f3690d5271473de3802e5695f",
+      "apps/sg-runtime/tests/private-runtime.test.ts": "8fe6c1e610cacc97dbed1f0375d546dc5479e76340db317bcac550c9d6a00df2"
     }
   }
 }
