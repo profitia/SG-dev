@@ -797,7 +797,24 @@ test('Insights G1 preserves pre-onboarding owner rows, frozen metadata and all s
   assert.ok(resolveBaselinePaths({ registry: original, inputPaths: insightsTargets, repoRoot: repositoryRoot }).every((entry) => entry.resolutionStatus === 'NO_MATCH'))
   const tracked = git(['ls-tree', '-r', '--name-only', insightsReference]).trim().split('\n')
   assert.equal(tracked.length, 3652)
-  assert.deepEqual(resolveBaselinePaths({ registry: current, inputPaths: tracked, repoRoot: repositoryRoot }), resolveBaselinePaths({ registry: original, inputPaths: tracked, repoRoot: repositoryRoot }))
+  const expected = resolveBaselinePaths({ registry: original, inputPaths: tracked, repoRoot: repositoryRoot })
+  const classifierPath = 'scripts/architecture-classify.mjs'
+  const classifierIndex = tracked.indexOf(classifierPath)
+  assert.notEqual(classifierIndex, -1)
+  assert.equal(expected[classifierIndex].resolutionStatus, 'NO_MATCH')
+  assert.deepEqual(current.surfaces.find((entry) => entry.id === 'ARCH-BASE-005').allowedProjectKeys, ['ARCHITECTURE'])
+  expected[classifierIndex] = {
+    ...expected[classifierIndex],
+    resolutionStatus: 'RESOLVED',
+    matchedSurfaceId: 'ARCH-BASE-005',
+    matchedPattern: classifierPath,
+    baselineClassification: 'ALIGNED',
+    currentOwner: 'Governance Source Layer',
+    currentResponsibility: 'Read-only classification of registered architecture routing paths and ownership.',
+    matchCount: 1,
+    highestSpecificityMatchCount: 1,
+  }
+  assert.deepEqual(resolveBaselinePaths({ registry: current, inputPaths: tracked, repoRoot: repositoryRoot }), expected)
 })
 
 
