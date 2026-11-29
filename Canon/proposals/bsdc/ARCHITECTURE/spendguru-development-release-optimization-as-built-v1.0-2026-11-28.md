@@ -1,0 +1,478 @@
+# SpendGuru — Development & Release Optimization
+## Aneks AS-BUILT v1.0 | Zamrożony stan rozwiązania na 28.11.2026
+
+| Metryka dokumentu | Wartość |
+| --- | --- |
+| Identyfikator inicjatywy | `ARCH-DEV-RELEASE-OPT-20261121` |
+| Właściciel merytoryczny | ARCHITECTURE / Profitia; współwłaściciele wdrożeń SG2 i SRM według routingu |
+| Charakter | Dokument referencyjny AS-BUILT / technical handover; **nie jest nowym kanonem normatywnym, mandatem wykonawczym ani nowym backlogiem** |
+| Punkt zamrożenia repozytorium | `profitia/SG-dev`, `main` = `7c91623e4710e17e5da075a32ba04a8501a4f0f5` (PR #1346) |
+| Decyzja biznesowa | DEC-24 — `CLOSED_IN_ACCEPTED_REDUCED_SCOPE`; development przywrócony pod dotychczasową ochroną |
+| Karta nadrzędna | [Karta v0.7, exact revision][CARD] |
+| Dokument projektowy | [Projekt kanonu v0.3][CANON]; opis architektury docelowej, **NOT_ACTIVE jako samodzielny dokument** |
+| Rejestr zamknięcia | [PHR DEC-24][CLOSEOUT], commit `d85627a33f6ab1827b67ca9fea329e86774236ec` |
+| Sugerowana ścieżka publikacji | `Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md`, po potwierdzeniu aktualnego routingu |
+
+> **Najważniejsza zasada interpretacji:** stan AS-BUILT to rzeczywiste wdrożenia, konfiguracja i granice operacyjne w chwili zamknięcia. Rozwiązania prototypowe, jednorazowo dopuszczone i odroczone są opisane osobno. Ten aneks nie aktywuje ich i nie uznaje historycznego dowodu za aktualny mandat.
+
+## 1. Streszczenie biznesowe
+
+Przed rozpoczęciem inicjatywy koszt dostarczenia poprawki w SpendGuru wynikał nie tylko z implementacji i niezbędnych testów, lecz także z koordynowania kilku niezależnych mechanizmów dopuszczania źródła, CI, governance i release. Nawet drobna zmiana prezentacyjna mogła wymagać dodatkowego PR-u polityki, ręcznej synchronizacji producenta dowodu z weryfikatorem, ponownego CI na tym samym źródle i decyzji technicznej Ownera. Etap integracji nie gwarantował sprawnego wydania, a wydanie nie gwarantowało odbioru funkcjonalnego.
+
+Projekt nie miał zmniejszać bezpieczeństwa, lecz odróżnić wymagania rzeczywiście proporcjonalne do ryzyka od nadmiarowej obsługi procesu. Zmieniono wspólny kontrakt pracy agentów, dopracowano przenoszenie i ponowne użycie dowodów, zweryfikowano niezależne taski w worktrees, zbudowano zaufany mechanizm Source/GV-01b, wdrożono elementy automatycznej kwalifikacji GV-02 dla bardzo wąskiego R1 oraz rzeczywisty gate build/start dla Dashboard Development. Na dwóch kolejnych pilotach wykazano techniczną możliwość chronionego merge i wydania oraz autonomicznego uzyskania dowodu bez ingerencji Ownera od Draft do checka.
+
+W toku realizacji pojawiła się granica opłacalności: globalne, trwałe egzekwowanie nowego checka dla wszystkich rodzin zmian wymagało dalszej pracy nad pokryciem dowodów i atomowością ochrony w chwili merge. Dalsze wstrzymywanie rozwoju produktu w celu rozwiązania tego problemu przestało być uzasadnione biznesowo. DEC-24 jawnie ograniczyła zakres odbioru: aktywne usprawnienia pozostają, zwykły chroniony development jest dostępny, a niedokończone elementy nie stanowią globalnej zależności.
+
+Oczekiwany efekt operacyjny to większa przepustowość i płynność: mniej powrotów Ownera do już rozstrzygniętych spraw, mniej powielania dokumentacji i dowodów, izolacja problemów do właściwego projektu oraz lepsze rozpoznanie błędu na etapie build/start. Zmniejszenie czasu całego cyklu nie zostało jeszcze zmierzone na reprezentatywnej populacji po zmianie. Nie należy obiecywać procentowej oszczędności ani utożsamiać wyniku pilota z gwarancją czasu dowolnego wdrożenia.
+
+## 2. AS-IS → AS-BUILT: co zmieniło się dla biznesu
+
+### 2.1 Stan bazowy i sposób pomiaru
+
+Zamrożona diagnoza obejmowała okres 24.10–21.11.2026. Karta v0.7 §2 podaje medianę od gotowości do Development dla SG2 **1 h 6 min** (54 potwierdzone przypadki), p90 **9 h 40 min**, a dla SRM **27 min** (61 przypadków), p90 **10 h 9 min**. Od merge do Development mediana wynosiła odpowiednio **36 min** i **20 min**, p90 **9 h 40 min** i **9 h 47 min**. W 126/169 PR-ach odnotowano ponowienia CI na tym samym HEAD; 179 dodatkowych wykonań to 174 próby i 5 dodatkowych run IDs. Dla 19 źródłowych PR-ów potwierdzono co najmniej 23 powiązane PR-y polityki. 47 opisów PR zawierało decyzję lub zgodę Ownera, co nie jest liczbą unikalnych decyzji.
+
+Jednostką porównania w AS-IS była gotowość określona jako najpóźniejszy z dostępnych sygnałów otwarcia PR-u, końcowego commita i Ready; koniec to pierwsze potwierdzone skuteczne wydanie właściwej usługi. Odbiór funkcjonalny jest osobnym zdarzeniem. Ponowienia obejmują wszystkie przyczyny, także uzasadnione; nie są automatycznie oszczędnością do odzyskania. Przypadek #730 (CSS) miał 15 min 5 s od otwarcia do live i 1 min 48 s merge→live, ale weryfikator wystartował przed dostarczeniem dowodu. #1081/#1082 (ikona i graf dopuszczenia) wymagał dodatkowej polityki, rzeczywistych napraw i ponowień; od Ready do pierwszego live minęło ok. 2 h 10 min. Szczegóły i przyczyny są w [Karcie §8.1][CARD].
+
+Źródłem liczb jest Karta v0.7 przywołująca zamrożony [ASIS-REF-01][ASIS] (SHA-256 `5ee32757fe85896ab14089bd936f41a8c0fd283db67b672a60d8427a49e40683`). Bezpośredni ponowny odczyt tego prywatnego pliku podczas sporządzania aneksu zwrócił 404; nie deklaruje się ponownego przeliczenia jego sumy ani niezależnej rekonstrukcji populacji.
+
+### 2.2 Zmiana sposobu pracy
+
+| Obszar | Przed | Stan po DEC-24 | Korzyść i granica |
+| --- | --- | --- | --- |
+| Mandat Ownera | Powtórne wyjaśnianie zakresu, powielane checklisty i zgody | Ważny mandat jest używany w kolejnych krokach; odróżniono kontroler, warunek mandatu, zależność i rekomendację | Mniej przerwań pracy; chronione operacje nadal wymagają właściwego dopuszczenia |
+| CI i dowody | Brak exact proof bywał traktowany jak błąd kodu; ryzyko przedwczesnych rerunów | Rozpoznaje się stan oczekiwania i zachowuje wyniki; wąska ścieżka GV-02 automatycznie reaguje na Ready / ukończenie Platform CI | Mniej ręcznej koordynacji w zakwalifikowanym R1; ogólny CI-01 E2 nie jest aktywnym usprawnieniem |
+| Source | W części zmian konieczny osobny PR polityki; złożone granice zaufania | Zaimplementowano i scalono obserwacyjne mechanizmy GV-01b; zakwalifikowano wąską ścieżkę exact R1 | Gotowe elementy do ponownego użycia; nie zniesiono zwykłego dopuszczenia Source dla wszystkich zmian |
+| Merge | Ręczna koordynacja i osobne decyzje | Chroniony merge przez odrębną App zademonstrowany w pilotach; w codziennej pracy zwykły chroniony PR | Wykonalność techniczna potwierdzona, lecz trwały auto-merge nie jest aktywny |
+| Release | Koszt ponownego buildu/uruchomienia i późnego wykrywania błędu; różne zależności usług | Dashboard Development sprawdza realny build i jego tożsamość przy starcie; release nadal osobno kwalifikowany | Wcześniejsze wykrywanie błędów, mniej ryzyka niezgodnego artefaktu; brak ogólnej automatyzacji wszystkich usług |
+| Równoległość | Ryzyko kolizji checkoutów, dowodów i globalnych blokad | Zweryfikowane izolowane worktrees/PMOS/PHR; stop dotyczy konkretnej zależnej operacji | Praca nad SG2, SRM i ARCHITECTURE może trwać równolegle; rzeczywiste kolizje wymagają rozstrzygnięcia |
+| Ciągłość pracy | Wiedza rozproszona po rozmowach i lokalnych pakietach | Wspólna mapa identyfikatorów PR, SHA, artefaktów, deploymentów i rejestrów; decyzja DEC-24 w PHR | Szybsze wznowienie i mniej ponownego odkrywania stanu; snapshoty pozostają niezmienne |
+
+### 2.3 Zmierzone rezultaty, nie prognozy
+
+| Próba | Zaobserwowany wynik | Interpretacja |
+| --- | --- | --- |
+| E3 [#1319][PR1319] | Commit naprawy→live 6 h 35 min 26 s; Ready→merge 51 s; merge→live 5 h 1 min 54 s; producent SG2 4 h 35 min 10 s | Pozytywny odbiór funkcjonalny; koszt dodatkowych PR-ów #1320/#1322 i decyzji Source/release pozostał |
+| E4 [#1337][PR1337] | Około 5 h 06 min do live; chroniony merge i seal/start PASS | Odbiór UI zależny od Runtime; zachowane odmowy starej ścieżki |
+| E4 [#1339][PR1339] | Otwarcie→live 41 h 44 min 17 s; pierwszy CI finalnego HEAD→live 53 min 36 s; pierwsze Ready finalnego HEAD→merge 19 min 15 s; udane recovery Ready→merge 1 min 51 s; merge→live 6 min 45 s; trigger Render→live 2 min 1 s | Dowód technicznego merge i release, ale nie autonomii całej operacji; dwa okna Ownera na finalnym HEAD i wcześniejsze czynności; UI nieodebrane |
+| E4 [#1345][PR1345] | Ready→check 35 min 46 s; do zakończenia Platform CI 33 min 35 s; dalsza kwalifikacja 2 min 11 s; od Draft do checka 0 technicznych interwencji Ownera; bez ręcznych dispatchów i ponowień | Dowód autonomii kwalifikacji R1. Dwa przygotowawcze kroki Ownera przed Draft; brak merge i release |
+| E5 [#1326][PR1326] | Wydanie z seal/verify, identyczny odcisk 143 plików, smoke 4/4; negatywna próba zmienionego Build ID i odbiór UI PASS | Zmniejszenie ryzyka późnego wykrycia uszkodzonego buildu; nie jest pomiarem oszczędności dla wszystkich usług |
+
+Te odcinki mają różne punkty początkowe i końcowe. Nie należy dzielić 5 h 1 min 54 s przez 6 min 45 s i przedstawiać wyniku jako ogólnego przyspieszenia platformy. Prawie 94% czasu #1345 pochłonęło oczekiwanie na Platform CI, dlatego dalsze skrócenie samego weryfikatora nie rozwiązałoby większości czasu tej próby. Miara docelowa pozostaje: od gotowej implementacji do faktycznie działającego i funkcjonalnie odebranego Development, z rozbiciem na przyczyny opóźnień, liczbę decyzji i usługi. Używać realnych zdarzeń, a medianę/p90 raportować dopiero dla porównywalnej populacji.
+
+## 3. Architektura AS-BUILT: trzy odrębne poziomy
+
+Rozwiązanie nie jest nową aplikacją ani osobną bazą. Wykorzystuje istniejące repozytorium, rejestry, GitHub Actions, GitHub Apps, Render i PMOS/PHR. Rozdziela autoryzację i dowód źródła, integrację oraz wydanie. Odbiór użytkownika następuje po release i nie jest tożsamy z jego statusem technicznym.
+
+```mermaid
+flowchart TD
+    A[Mandat i routing projektu] --> B[PMOS / preflight, jeśli wymagane]
+    B --> C[PR na aktualnej bazie]
+    C --> D[Baseline: dokładna kompozycja Git]
+    D --> E[Source i wymagane kontrole projektu]
+    E --> F[Zwykły chroniony merge]
+    F --> G[Kontrole wynikowego main]
+    G --> H[Osobna kwalifikacja wydania względem LKG]
+    H --> I[Render Dashboard: build i seal]
+    I --> J[Verify przed startem]
+    J --> K[Odbiór funkcjonalny]
+    C -. wyłącznie wąski R1 .-> L[Koordynator + dowód R1]
+    D -. baseline .-> L
+    E -. dowód Dashboard .-> L
+    L --> M[Chroniony v5 verify / admission]
+    M --> N[Check App 5937392: dowód pomocniczy]
+    N -. nie zastępuje zwykłych bramek .-> E
+```
+
+Na dzień zamrożenia `sgdev-gv02-pr-baseline` jest wspólnym wymaganym checkiem. `sgdev-gv02-adequate-evidence` jest dowodem pomocniczym dla określonego R1; **nie jest globalnym obowiązkowym checkiem i nie włącza samoczynnie merge.** Ścieżka strzałek przerywanych jest warunkowa, a graf nie daje dodatkowych uprawnień. Pozostałe testy, dopuszczenia i kontrakty właściwe dla zmiany zachowują moc, nawet jeżeli ich check nie znajduje się na liście jednego wspólnego rulesetu.
+
+### 3.1 Stan wdrożenia według strumieni
+
+| Strumień | Status na 28.11.2026 | Gdzie szukać |
+| --- | --- | --- |
+| E1 QW-01–04 | ACTIVE / OWNER_ACCEPTED | Karta §8.1–8.4, PR #1273, Universal v1.2 |
+| E2-T04 QW-05 | ZWERYFIKOWANY TECHNICZNIE | Karta §8.6, izolowane worktrees i PHR A/B |
+| E2-T01 | Przygotowany technicznie | Karta §8.5–8.6 |
+| E2-T02/T03 | DEFERRED / PARTIAL | #1277 Draft/HOLD; bez integracji nowego oczekiwania w pełnym CI |
+| E3 | OWNER_ACCEPTED, funkcjonalny PASS | #1319, Dashboard Development |
+| E4-T01 i T02 GV-01b | Projekt przyjęty, exact kod scalony i obserwacja PASS | #1325; moduły `source-admission` |
+| E4-T03 GV-02 v5 | Kod na `main`, chroniony host, tryb dowodowy przyjęty | #1340/#1342, frozen v5, #1345 |
+| E4 auto-merge | PILOT PROVEN, trwała aktywacja HOLD | #1337/#1339; osobna App i okna Ownera |
+| Adapter pełnych dowodów | LOCAL QUALIFIED / NOT DEPLOYED | Archiwalny pakiet adaptera; platformowy publikator niedokończony |
+| E5-T01 | ACTIVE, Dashboard Development | #1326; `verify-built-release.mjs` i konfiguracja Render |
+| E5-T02–04 | CONDITIONAL / NOT IMPLEMENTED W TYM PROJEKCIE | Karta: deduplikacja suite, sprzężenia release i wielousługowe wydania |
+
+## 4. E1 — kontrakt pracy i ciągłość
+
+### 4.1 Zmiana instrukcyjna Universal v1.2
+
+W [PR #1273][PR1273] przyjęto minimalną deltę `docs/agent-instructions/profitia-universal-project-execution-v1.2.md`. W §11 doprecyzowano reakcję na brak dowodu exact SHA: zachować oryginalny wynik, ustalić, czy właściwy producent nadal pracuje, i dopiero po gotowości wykonać dopuszczone wznowienie weryfikacji. Błąd testu, awaria infrastruktury, Source i brak autoryzacji pozostają różnymi przyczynami. Aneks A zastępuje powtórzone 11 punktów dwoma akapitami odsyłającymi do obowiązujących sekcji, wymagając ponownego użycia ważnego mandatu i odświeżenia dowodów po zmianie wejść.
+
+Nie usunięto żadnego mechanizmu bezpieczeństwa. Usunięto powtórzenie instrukcji i możliwość interpretowania rekomendacji jako nowego GO. W aktualnym kodzie [Universal v1.2][UNIVERSAL] istotne miejsca to linie 259 i 330–334. BOE, Full Autopilot i aktywny Canon pozostają odrębnymi, obowiązującymi źródłami. Autopilot nie przyznaje dodatkowych praw.
+
+### 4.2 Kontrakt dowodowy i punkt wznowienia
+
+| Encja | Minimalne powiązanie przy wznowieniu |
+| --- | --- |
+| Mandat i PMOS | `projectKey`, `taskId`, środowisko, host conversation, zakres, termin i exact SHA, jeżeli wymagany |
+| Source | repozytorium, PR, aktualny trusted main, HEAD, merge base, komplet ścieżek/trybów/blobów/ownerów |
+| CI | workflow ID i blob, run/attempt, oryginalny artifact ID i digest, `candidateSha/controlSha`, obowiązująca polityka |
+| Integracja | test-merge, rodzice i tree; po merge rzeczywisty SHA i readback |
+| Release | docelowa usługa, SHA, deploy ID, LKG, warunki wydania, runtime i odbiór |
+| PMOS/PHR | identyfikatory zadania, rejestracji, artefaktu i publikacji oraz potwierdzony commit/bundle; przy recovery zachować historię |
+
+Przy przejęciu zadania nie rozpoczyna się całego procesu od nowa. Odczytuje się aktualny stan, wskazuje pierwszą brakującą czynność i wykonuje ją w ważnym zakresie. Dowód może być powtórnie użyty tylko po potwierdzeniu stosowalności do wszystkich istotnych wejść i właściwej authority. Jeżeli wejścia zmieniły się materialnie, odświeża się dowody zależne od zmiany, nie automatycznie wszystkie historyczne kontrole.
+
+### 4.3 Izolacja równoległych prac — E2-T04
+
+Zweryfikowano dwa jednocześnie działające zadania w jednym Codespace, każde z własnym worktree, branch, mandatem i PMOS/PHR. Dwa rozłączne diffy dały poprawne drzewo integracji, kontrola ownera ścieżki odmówiła obcej zmiany, celowy konflikt Git został rozpoznany, a zamknięcie A nie zakończyło B. Referencje: [PHR A][QW05A], [PHR B][QW05B]. To rezultat operacyjny, nie mechanizm automatycznego merge queue. Nie wolno współdzielić stanu zadania przez reset cudzego checkoutu, podmianę rejestracji lub wymuszone użycie dowodu innego HEAD. Dopuszczalne jest również osobne Codespace dla odrębnego projektu, jeżeli odpowiada aktywnemu profilowi i routingowi.
+
+## 5. E2 — co przygotowano, czego nie wdrożono
+
+Dotychczasowy `Platform contract integration` nadal zawiera ścieżkę zaufanego producenta SG2 (push albo dopuszczony dispatch `validate-sg2`) i niezależnego weryfikatora. Artefakt `sg2-controlled-operation-proof/proof.json` jest związany z dokładnym kandydatem, control SHA i polityką. Własny test operacyjny SRM oraz Architecture contract and lab pozostają oddzielne. Wynik `AUTHORITY_MAIN_VALIDATION` potwierdza daną wersję main, a nie dowolnego PR-a.
+
+Przygotowana zmiana E2-T02 w [#1277][PR1277] miała wprowadzić odczyt stanu właściwego producenta przed niezależną weryfikacją. Historyczny projekt zakłada budżet do 25 minut, odczyt co 15 s i maksymalnie 30 s na widoczność artefaktu w tym budżecie; nie wysyła dispatchu i nie ustanawia nowej autoryzacji. Rozpoznaje dokładny workflow, repo, aktora, numer PR, HEAD i próbę, odmawia przy konflikcie, błędzie, timeout lub niezgodności. Kontrolowane odtworzenia #730 i #1082 wykazały zmianę z dwóch prób na jedną i gotowość producenta odpowiednio po 223 s i 853 s. To symulacje kolejności, nie pomiar pełnego CI po wdrożeniu. Poprawiony YAML przeszedł 14/14 prób i 8/8 regresji; rzeczywiste exact dopuszczenie i dodatni pomiar E2-T03 pozostają otwarte. Frozen HEAD #1277 `58f5e56bbe0289ecaf0cef95c863af558f651b72` nie jest nową authority. Nie wznawiać bez odrębnego mandatu.
+
+Niniejszy aneks nie przenosi logiki E2 na wszystkie workflow. Automatyzacja koordynacji R1 w E4 jest inną, wąską implementacją, której skuteczność potwierdzono w #1345. Odroczenie E2 nie wymaga blokowania zwykłych PR-ów.
+
+## 6. E4 — Source Governance i kwalifikacja R1
+
+### 6.1 Granice ryzyka i zaufania
+
+Ocena ryzyka jest niezależna od wpływu prac na development. R1 to udowodniona prezentacja, R2 zwykła funkcja, R3 współdzielone kontrakty/build/runtime, R4 Identity, dane/tenant, uprawnienia, sekrety, Source i governance. A/B/C określa zakres zatrzymania, a nie bezpieczeństwo kodu. Nieustalony wpływ kieruje na pełną ścieżkę. R1 PR nie oznacza automatycznie R1 release: kwalifikowana jest cała delta od LKG właściwej usługi, wraz z zależnościami i konfiguracją.
+
+[GV-01b, PR #1325][PR1325] scalił cztery pliki `scripts/governance/source-admission/{source,gate,observe,observe.test}.mjs`. Obserwator sprawdza rzeczywistą kompozycję i routing na zaufanej authority oraz oryginalne dowody. Dodatni dual-run i podpisana obserwacja na SG-dev zostały przyjęte dla exact pakietu. Implementacja obserwacyjna nie jest samodzielnym integratorem ani zamiennikiem aktywnego `controlled-package-ci.mjs`.
+
+- [`source.mjs`][SOURCE] (`inspectSource`, `readGitHubSnapshot`, `gitReader`) odczytuje repozytorium, PR, main, merge base, test-merge oraz rzeczywiste zmienione ścieżki, bloby i tryby. Potwierdza repo/owner ID, routing `ALIGNED` i aktualnych ownerów. Wymaga zgodności lokalnego Git z GitHub, rodziców test-merge `[main, head]` oraz zgodności delty integracji z deltą PR. Oblicza SHA-256 kanonicznie uporządkowanego opisu źródła. Chronione ścieżki dają R4; brak pełnego wpływu R1 daje `CONTROLLED`.
+- [`gate.mjs`][GATE] definiuje protokół `sg-governance-observation/v1`, podpisy Ed25519 oraz niezależne role owner / producer / verifier. `bindSource` wiąże source, `policyDigest`, `appVersion`, `trustDigest`, operację `SOURCE_R4`. Decyzja Ownera ma exact binding, okno `validFrom/validUntil`, stan active i unused oraz zgodny digest. `produce` podpisuje attestację dopuszczonego przebiegu; `verifyProof` weryfikuje podpis, stan grantu, oryginalny run/bytes i ponowny odczyt źródła. Rozdzielenie tożsamości i odcisków kluczy jest warunkiem, nie tylko konwencją.
+- [`observe.mjs`][OBSERVE] pobiera oryginalny run/attempt i ZIP `source-admission-evidence` z `evidence.json`, potwierdza repo, workflow/path, control SHA/branch, aktora, SUCCESS, digest i rozmiar; ponownie odczytuje run i artifact. Odczyt obowiązuje dla zatwierdzonej konfiguracji trust, bez sekretów kandydata. Zwraca `mode: observation, mergeAuthority: false` także przy odmowie. [Oryginalny Source][SOURCEPROOF], [obserwacja podpisana][OBSERVATION].
+
+Wszystkie te mechanizmy działają w granicach właściwego mandatu. Nie przyznają kandydatowi prawa do modyfikowania własnej reguły kwalifikacji. `EXACT_SOURCE_VALIDATION`, `EXACT_PROTECTED_SOURCE_VALIDATION` i inne scope istniejącej polityki rozlicza się zgodnie z aktualnym `controlled-package-ci.mjs` i ledgerem `Canon/registries/controlled-source-admissions-v1.json`; podobna nazwa checka nie jest dowodem równości scope.
+
+### 6.2 GV-02: komponenty i przepływ runtime
+
+Implementacja rozłożona jest między [#1340][PR1340], [#1342][PR1342] oraz wcześniej przyjęte komponenty. Poniższa mapa odnosi się do exact commita zamknięcia; kody i warunki w kolejnych wersjach mogą się zmienić.
+
+| Plik | Odpowiedzialność | Git blob w zamrożonym main |
+| --- | --- | --- |
+| [`.github/workflows/governance-preflight.yml`][GOVWF] | `gv02-baseline`, `gv02-coordinate`; zwykłe kontrole Governance zależne od ścieżek | `bbf12b5d24873fb95101a701019289d79e805398` |
+| [`.github/workflows/platform-contracts-ci.yml`][PLATWF] | Oryginalny dowód Dashboard, pełne ścieżki SG2/SRM, producent `gv02-r1-proof`, chronione `verify/admission/merge` i kontrola wynikowego main | `5402708a1839f5cff0b220924b96bb3c12d39cae` |
+| [`scripts/governance/publish-gv02-r1-proof.mjs`][PUBLISHER] | Wąska klasyfikacja semantyczna, koordynacja przebiegów, powiązanie dowodów, zapis proof | `e2980a0514f145d9402ac4fd4e3639da9851c27f` |
+| [`scripts/governance/source-admission/gv02-executor.mjs`][EXECUTOR] | Niezależne odczytanie oryginałów, check App, warunkowy chroniony merge i readback | `ac77360666141b598772a97d1a6ac36b7f72a5d5` |
+| [`scripts/governance/controlled-package-ci.mjs`][CONTROL] | Obowiązująca pełna polityka dopuszczenia i walidacji; niezależna od przyjęcia pomocniczego dowodu R1 | Odczytać bieżący blob przy wznowieniu |
+
+**Krok 1: baseline.** Workflow Governance (`362561378`) w zdarzeniu `pull_request` potwierdza bieżący ref main, HEAD, test-merge oraz rodziców i tree. Generuje `gv02-pr-baseline.json`, oryginalny artifact `gv02-pr-baseline`. Check `sgdev-gv02-pr-baseline` jest wystawiany przez GitHub Actions App `15368`. Brak kompletnej listy ścieżek nie skraca kontroli Governance. Wartość `base.sha` w metadanych PR nie zawsze jest aktualną podstawą; baseline odczytuje ref main i faktyczny test merge. To kontrola kompozycji, nie samodzielny dowód wszystkich testów ani zgoda biznesowa.
+
+**Krok 2: koordynator.** `gv02-coordinate` działa na zaufanym `main` w `pull_request_target` dla Ready oraz `workflow_run` po zakończeniu `Platform contract integration` dla PR. `coordinate` / `requestR1Proof` / `completeR1Handoff` w publisherze wiążą kandydata i aktualny dowód Dashboard, identyfikują dokładny run i producenta, czekają na jego oryginał, następnie przekazują identyfikator chronionemu executorowi. Produkcja jest `workflow_dispatch` z automatyczną tożsamością `github-actions[bot]` (ID `41898282`); nazwa runu zawiera PR, HEAD i base. Chroniona kwalifikacja nie pobiera i nie wykonuje kodu kandydata z poświadczeniami App.
+
+**Krok 3: klasyfikacja wąskiego R1.** `assertRoutineDelta` wymaga jednego zmodyfikowanego pliku `apps/dashboard-preview/components/raw-data-view/magicpath/CanonChartTimePresets.tsx`, zgodnego ownera i trybu `100644` przed i po. Funkcja `withoutDisplayLabels` uznaje jedynie wartości istniejącego bloku `englishRangeLabels` (klucze 1M, 3M, 6M, 1Y, 3Y, 5Y, All), o ograniczonej postaci tekstu. Po normalizacji bloku reszta pliku musi być identyczna i mieć zaufany shape digest; musi istnieć rzeczywista zmiana. `impactInputsDigest` sprawdza zgodność zależnych wejść osadzenia między base i test-merge. Zmiana logiki, innego pliku, trybu, grafu wpływu albo niejednoznaczna kompozycja nie jest kwalifikowanym R1 tej implementacji. Nie rozszerzać na dowolne UI, CSS, SRM czy nowe komponenty bez kwalifikacji.
+
+**Krok 4: producent.** Workflow `383640662` (`platform-contracts-ci.yml`) publikuje `gv02-r1-proof.json` w `gv02-r1-proof`. Zawiera potwierdzone wyniki Dashboard, osadzenia, typecheck i build, powiązanie oryginalnego `sg2-dashboard-source-proof`, dokładne wejścia oraz deklarację `PRESENTATION_ONLY` popartą kontrolą. Producer pracuje na właściwej kompozycji; przed wydaniem proof ponownie weryfikuje base, HEAD, test-merge i czystość checkoutu kandydata.
+
+**Krok 5: niezależny wykonawca.** `gv02-routine-verify` uruchamia zaufany kod z zamrożonego refu v5. `verify` ponownie odczytuje GitHub, rzeczywisty PR Ready, mergeable i dokładny test merge, weryfikuje bezpośredniego rodzica HEAD jako current main, zaufane bloby workflow i odpowiednią politykę. Oryginalne artefakty są sprawdzane na podstawie run, attempt, job, pochodzenia, zawartości ZIP i digest. Ponownie potwierdzany jest dowód Dashboard oraz wpływ zależności. Dla niejednoznaczności, błędnej kompozycji lub starego dowodu nie ma PASS.
+
+**Krok 6: admission.** Job `gv02-routine-admission` korzysta z Environment `gv02-r1-check-development`, w którym klucz jest oddzielony od kodu kandydata. App `5937392`, instalacja `186141285`, ma wąskie role Checks write / Metadata read. Wystawia `sgdev-gv02-adequate-evidence` na dokładnym HEAD. `external_id` to digest kanonicznego obiektu obejmującego schema, control, binding i dowody. Nie jest to check od producenta, autora PR-a ani App scalającej. Funkcja `assertHeadCheckFallback` wymaga potwierdzonego braku innych statusów/checków na test-merge przed poleganiem na checku HEAD w ścieżce v5. Zgodność semantyki required checks zależy od rzeczywistego commita ocenianego przez GitHub.
+
+**Krok 7: merge (wyłącznie historyczny mechanizm i przyszła możliwość).** Job `gv02-routine-merge` ma osobny Environment `gv02-r1-merge-development`, App `5871947` (instalacja `184592814`). Wymaga m.in. pozytywnego admission, właściwych flag, obu wymaganych checków z przypiętymi App ID, strict i zgodności skutecznych rulesetów. Ponownie odczytuje aktualny HEAD/main/tree, oryginalne runy i niewygasłe artifacts, sprawdza niezależny check. Po merge powstaje `gv02-merge-receipt` i następuje readback rodziców, drzewa, autora scalenia i SHA; wynikowy main ma własną kwalifikację. Mechanizm był użyty w #1339 podczas ograniczonego okna Ownera. **Nie jest obecnie stałą drogą scalenia.**
+
+### 6.3 Schematy i tożsamości kontraktów
+
+Poniższe pola stanowią mapę nawigacyjną, a nie zastępczą definicję do ręcznego generowania dowodu. Jedynym źródłem pełnej walidacji jest exact kod.
+
+| Kontrakt | Kluczowe pola / binding | Konsument |
+| --- | --- | --- |
+| `gv02-pr-baseline.json` | `repositoryId`, `pr`, `base`, `head`, `testMerge`, `tree`, `run`, `attempt` | producer/executor, wspólny baseline |
+| `sg2-dashboard-source-proof` | `dashboard-source-proof.json`, powiązanie exact HEAD, run i rezultaty Dashboard/embedded/typecheck/build | publisher + executor |
+| `sg-gv-02/executor/v2` | `producer: {workflowId, path, blob, job}` | przypięta polityka executora |
+| `sg-gv-02/r1-evidence/v2` | `run`, `attempt`, `binding: {repository, pr, main, head, tree, sourceDigest, policyDigest}`, `scope`, `complete`, `protectedInputsUnchanged`, `inputsDigest`, `dashboard`, `checks` | niezależny verifier |
+| `sg-gv-02/head-admission/v1` | kanoniczne `{schema, control, binding, evidence}`, SHA-256 jako `external_id` | dopasowanie rzeczywistego check run |
+| `sg-gv-02/merge-receipt/v1` | dokładna kompozycja, dowody i admission, merge App, wynik `MERGED`, resulting SHA | resulting-main verifier |
+| `sg-gv-01b-observation/v1` / `sg-governance-observation/v1` | policy bytes/digest, zaufane role i podpisane envelope, binding dokładnego źródła, oryginalny run i verdict | obserwacja Source R4; bez merge authority |
+
+### 6.4 Konfiguracja zamrożona i stan faktyczny
+
+| Element | Stan / wartość |
+| --- | --- |
+| Repo / identity | `profitia/SG-dev`, repo ID `1247665550`, owner ID `275643368` |
+| `main` | `7c91623e4710e17e5da075a32ba04a8501a4f0f5` |
+| Frozen v5 | `governance/gv02-control-v5` → `ea6dcc183325ee5ce2b73abb53060be5c8fa05ef` |
+| [Ruleset 28281472][FROZENRULE] | aktywny, ochrona aktualizacji/usunięcia/force push, zero bypass |
+| [Ruleset 23304085][RULE] | aktywny, PR obowiązkowy, strict, zero bypass, `sgdev-gv02-pr-baseline` od App 15368 |
+| `GV02_ROUTINE_CONTROL_SHA` | oczekiwany frozen SHA v5; host potwierdzony odczytem refu |
+| `GV02_ROUTINE_ENABLED` | `true` w potwierdzonym pilocie 3M; Karta utrzymuje tryb dowodowy |
+| `GV02_SHADOW_PR` | pusty w pilocie #1345 |
+| `GV02_ROUTINE_MERGE_ENABLED` | false/unset w pilocie; automatyczny merge pozostaje HOLD |
+| `GV02_ROUTINE_POLICY` | exact polityka producenta wg `expectedR1Settings`, odczytać aktualne ustawienie przed wznowieniem |
+
+Zmiennych administracyjnych i konfiguracji Environment nie odczytano ponownie niezależnie po DEC-24; stan pilota wynika z odczytu Ownera i logów v5. Nie zamraża się wartości sekretów ani kluczy prywatnych. Dokumentacja tożsamości App/instalacji służy identyfikacji uprawnień i przyszłej adaptacji, nie jest poświadczeniem. Chroniona gałąź musi pozostać odrębna od zwykłego źródła kandydata.
+
+### 6.5 Dowody rzeczywistych przebiegów
+
+- #1337: [producent][R1337PROD], [merge][R1337MERGE], [Render][D1337]. Historyczny wynik `UNTRUSTED_EXECUTION` i `CONTROLLED_VALIDATION_REQUIRED_FOR_EXACT_SHA` na starej ścieżce nie został wymazany; odbiór UI był zablokowany przez Runtime.
+- #1339: finalny HEAD `956b5e380c61375e0b47e8f2223b3f7166b07e21`, base `6e78652794051709a2e6d763aa0df5eb871df63a`. Pierwszy koordynator [46153787300][R1339ERR] odmówił `ERR_ASSERTION` po dispatchu; [producent 46153815841][R1339PROD] faktycznie ukończył pracę. Użyto artefaktu `15267360122` bez ponownego dispatchu w jednym dopuszczonym oknie recovery. [Executor 46155321933][R1339EXEC], receipt `15267735669`; resulting main `677ace580c307be8d4ea280a22a7ee490af78912`, tree `90b31ff8e5df7cbe69b05fb177a852d76d9d9a24`; [CI main][R1339MAIN] SUCCESS. [Deploy][D1339] live. Odbiór funkcjonalny etykiet 1M/1Y nie nastąpił (komunikat `Full analytics is unavailable for this benchmark.` przed renderem; równoważne wyszukiwanie i samodzielny Dashboard również niedostępne).
+- #1345: jednoplikowy diff wartości 3M, HEAD `b4b3c21c71766d529122bbd33e53fbd59f111d96`, base `677ace580c307be8d4ea280a22a7ee490af78912`, test merge `01eee7042e4b756e7762daccffd7da7613ee53dc`, tree `6de75a4207508150889c4d71bf0bd575f46dee26`. [Baseline][R1345BASE] artifact `15271438276` (digest `1246e843e06514cad8e98e01880fac16980f8bcd0fff32a4d9675dec24d80f56`); [Platform CI][R1345PLAT] zachował FAIL SG2 `CONTROLLED_VALIDATION_REQUIRED_FOR_EXACT_SHA`, dowód Dashboard `15271328051` (digest `bebc4f47ab30c759f94138bee2b7ace4c9ecdf85935eec61c9f837cbfabdb3f9`). [Producent][R1345PROD] attempt 1, artifact `15273307341` (digest `dbbf7514ad21b238a54f92330488adc4ab128e72fe237dac22630071fd4c2a11`); [executor][R1345EXEC] attempt 1, `verify` i `admission` SUCCESS, merge SKIPPED. [Check 141055897959][R1345CHECK] od App 5937392, exact HEAD, SUCCESS. W chwili odbioru #1345 pozostał Ready, niescalony i niewydany; po #1346 baza main jest już inna. Historycznego dowodu nie wolno stosować jako automatycznej zgody na nową kompozycję.
+- #1333: izolowana próba wykazała HTTP 405 przy próbie merge bez nowego checka mimo zielonego baseline. Regułę izolowaną przywrócono do `disabled`. To dowód odmowy przy braku checka, nie dowód atomowej odmowy po jego wygaśnięciu na wszystkich drogach merge.
+
+## 7. E5-T01 — rzeczywista bramka build/start w Render
+
+### 7.1 Architektura i zakres
+
+W [PR #1326][PR1326] dodano [`apps/dashboard-preview/scripts/verify-built-release.mjs`][BUILDGATE]. Mechanizm jest aktywny **wyłącznie dla SG2 Dashboard Development** (`srv-dapa3ujm8hqs73a9t2og`). Kod sprawdza tożsamość `RENDER_GIT_COMMIT` jako pełnego SHA, `RENDER_SERVICE_ID` i `RENDER_GIT_REPO_SLUG`. Nie należy uruchamiać go w innej usłudze, deklarując fikcyjną tożsamość. Root directory `apps/dashboard-preview`, branch `main`, Auto-Deploy off — odczyt rzeczywistego Render po zamknięciu. Aktywne komendy:
+
+```sh
+# Build Command (Render)
+npm install && npm run build && node scripts/verify-built-release.mjs seal
+
+# Start Command (Render)
+node scripts/verify-built-release.mjs verify && exec node node_modules/next/dist/bin/next start --hostname 0.0.0.0 --port "${PORT:-3002}"
+```
+
+`seal` oblicza deterministyczny SHA-256 listy ścieżek i hashy regularnych plików w `.next` (wyłączone na najwyższym poziomie: `cache`, `trace`, własne pokwitowanie). Wymaga `BUILD_ID`, plików server build i odczytu `package-lock.json`. Następnie uruchamia rzeczywisty produkcyjny `next start` na losowym wolnym porcie loopback, z ograniczoną konfiguracją środowiska bez poświadczeń aplikacji. Odmawia, jeśli występują lokalne pliki `.env`, `.env.production`, `.env.local` albo `.env.production.local` w tym teście. Sprawdza cztery trasy `/en`, `/pl`, `/api/records`, `/api/series`. Oczekiwane są bezpieczne odpowiedzi HTTP 503 w tym izolowanym teście, `Cache-Control: private, no-store`, `Vary` obejmujące cookie i authorization, brak Location. Te 503 nie oznaczają awarii rzeczywistego Runtime — stanowią sprawdzenie fail-closed bez poświadczeń. Po smoke porównuje snapshot, zapisuje `.next/sg2-release-build.json` z flagą wyłącznego utworzenia i kończy izolowany proces Next.
+
+`verify` ponownie odczytuje i przelicza dokładnie ten sam artefakt przed startem procesu przyjmującego ruch. Pokwitowanie o schemacie `sg2-dashboard-release-build/v1` zawiera `source`, `service`, `artifactSha256`, `files`, `buildIdSha256`, `lockfileSha256`, `smoke: PASS`, `routes: 4`. Główne sygnały: `SG2_RELEASE_BUILD_SEALED`, `SG2_RELEASE_BUILD_VERIFIED`, `SG2_RELEASE_BUILD_REJECTED`; niezgodność receipt/snapshot daje `ARTIFACT_HANDOFF_MISMATCH`, brak pliku `BUILD_INPUT_MISSING`, a proces kończy się z kodem błędu. Dzięki `&&` Render nie uruchamia właściwego Next po odmowie verify.
+
+### 7.2 Dowód i operacje wydaniowe
+
+Pierwszy przyjęty release E5 użył SHA `97b66d13f5db23c6db700ff65992b002fed846fc` o drzewie identycznym ze scalonym `b55cd1d70a35d1243ffd6c6e050256829a67f00b`. [Deploy E5][D1326] i [PHR E5][PHRE5] dokumentują 143 pliki, zgodny digest `19fa7794c75ed949ad5413907021740749779923a2831092edc41d14c195c4d8`, smoke i odmowę po uszkodzeniu Build ID. Liczba 143 jest wynikiem konkretnego buildu, nie stałą wymaganej liczby plików. W chwili zamrożenia Render wskazał [#1339][D1339] jako live (`677ace58…`, 28.11 o 15:42:08 CET). `main` zawiera już późniejsze rozliczenie #1346; **main SHA i deployed SHA nie muszą być identyczne**. Poprzedni #1337 i E5 release mają status deactivated w odczycie po #1339; status historyczny sam nie gwarantuje możliwości rollbacku w przyszłości.
+
+Developer przygotowujący kolejne wydanie odczytuje docelową usługę, aktualny deploy, całą deltę od LKG, konfigurację oraz wymagane dopuszczenie dokładnego SHA. Nie wybiera automatycznie najnowszego main ani nie zakłada gotowości Runtime na podstawie PASS Dashboardu. Po wydaniu sprawdza zgodne seal/start, rzeczywisty runtime i reprezentatywny zalogowany scenariusz UI. Przy odmowie zachować log, rozpoznać błąd artefaktu/konfiguracji/źródła, użyć odrębnie dopuszczonego rollbacku zgodnego z LKG. Nie wyłączać bramki tylko w celu uzyskania `live`. Nie wdrażać do SG Runtime, SRM, Staging, Production ani nie zmieniać bindingów Neon na podstawie niniejszego aneksu.
+
+## 8. Świadomie pozostawiony backlog i zasady przyszłego wznowienia
+
+### 8.1 Adapter istniejących dowodów R2/R3/R4 — kwalifikacja lokalna, nie wdrożenie
+
+Przygotowany moduł `scripts/governance/source-admission/gv02-existing-evidence.mjs` i test o tej samej nazwie z `.test.mjs` są w archiwum `E4-T03-GV02-final-owner-execution.zip`, **nie w aktywnym runtime v5**. `obligations` wyznacza stosowne obowiązki na podstawie rzeczywistej delty, `nativeReader` sprawdza natywne przebiegi i oryginalne artefakty, a `qualifyExistingEvidence` zwraca `ISOLATED_EVIDENCE_VERIFIED` oraz **propozycję** checka. Werdykt obejmuje composition, sourceDigest, controlDigest, adapterDigest, dowody i `validUntil` wyznaczone jako najwcześniejsza istotna ważność; `externalId` powstaje z `sg-gv-02/existing-evidence/v1`. `existingDispatch` odczytuje pasujący, autentyczny istniejący run po niepewnym dispatchu, nie wysyła kolejnego. Brak wydawcy rzeczywistego checka dla tego adaptera jest istotną granicą.
+
+Pakiet zawiera 23/23 pozytywne wyniki prób jednostkowych (w tym odmowa dla dowodu wygasłego w trakcie odczytu, innego App, brakującego baseline, zmienionego workflow, niezgodnego tree, zastąpionego attempt i wieloznacznego dispatchu) oraz 6/6 prób lokalnego planu rollbacku. Odczytano wszystkie 18 definicji workflow w ówczesnej bazie: 17 reaguje na PR, cztery mają w adapterze nazwane podzbiory (`governance-preflight`, `platform-contracts-ci`, `identity-runtime-ci`, `srm-ci`). Przykładowa delta współdzielonego SDK uruchamia siedem workflow i nie jest pokryta; nie wszystkie triggery są obowiązkowymi dowodami dopuszczenia. Historyczne trzy pełne proofy SG2 wiążą wcześniejszą authority i nie dowodzą aktualnego PR. Historyczny dokumentacyjny #1290 miał Governance PASS bez oryginału baseline. Kontrolowane przypadki pozytywne dokumentacji i Identity nie zastępują rzeczywistego wystawienia checka przez App 5937392.
+
+### 8.2 Dlaczego nie włączono globalnego checka i auto-merge
+
+Natywne required checks GitHuba dotyczą wszystkich PR-ów do chronionej gałęzi. Wymaganie globalnie `sgdev-gv02-adequate-evidence` w obecnym zakresie uniemożliwiłoby merge prawidłowych zmian spoza pokrycia. Drugi problem to ważność: GitHub może nadal uznawać wcześniej wystawiony SUCCESS na niezmienionym SHA po wygaśnięciu lub cofnięciu dowodu. Executor v5 odczytuje ponownie run i artifact przed własnym merge, ale samo późniejsze unieważnianie checka przez App nie zapewnia atomowej blokady wyścigu z bezpośrednim merge w UI/API. To konkretna luka przed trwałą aktywacją, nie powód do zatrzymania zwykłej chronionej ścieżki.
+
+Wznowienie adaptera wyłącznie przy realnej potrzebie: w pierwszej kolejności sprawdzić istniejące kwalifikowane dowody danej rodziny i exact kompozycję, dopiero potem dopuścić brakujący fragment publikatora oraz niezależny test rzeczywistej egzekucji. Nie powtarzać zaliczonych testów na niezmienionych wejściach, nie nakładać nowego checka zanim będzie wykazane pokrycie i odmowa w chwili utraty ważności, nie publikować neutral/skipped jako zastępstwa PASS. Oddzielić warunki adaptera, automatycznego merge i release. Nie trzeba wznowić żadnego z tych zadań, żeby normalnie rozwijać produkt.
+
+Rollback ewentualnego przełączenia ma usunąć wyłącznie nowy dodatek po porównaniu świeżego rulesetu z exact snapshotem sprzed zmiany, zachowując baseline, strict i zero bypass. Plan lokalny `ruleset_plan.py` nie wykonuje mutacji, zwraca m.in. `NO_OP` przy baseline-only i odmawia przy nieznanej równoległej zmianie. Na dzień zamrożenia globalny check nie został dodany, więc rollback tej aktywacji nie jest wymagany.
+
+### 8.3 Rejestr odroczeń (odsyłacz do jedynej Karty, nie drugi backlog)
+
+| Pozycja Karty | Punkt wznowienia / kryterium biznesowe |
+| --- | --- |
+| CI-01 / E2-T02–03 | #1277, ważna kwalifikacja Source, rzeczywisty pozytywny przebieg bez przedwczesnego rerunu i pomiar według DEC-05 |
+| GV-02, pełne ścieżki | Dwa lokalne pliki adaptera, exact źródła i testy, autentyczny publikator i adekwatność wymaganych dowodów |
+| GV-02, ważność i auto-merge | Skuteczna odmowa na wszystkich dopuszczonych drogach merge po utracie ważności, bez blokowania poprawnych PR; późniejsza osobna decyzja aktywacyjna |
+| #1339 UI | Na działającym benchmarku korzystającym z `CanonChartTimePresets` potwierdzić na odpowiednim wydaniu etykiety i rzeczywistą zmianę zakresów 1M/1Y; awaria analityki ma własnego ownera |
+| E5-T02–04 | Deduplikacja testów, rozdzielanie zależności release i wydania wielousługowe tylko po rozpoznaniu rzeczywistej potrzeby i korzyści; bez automatycznej autoryzacji |
+| Migracja GitHub do organizacji | Odrębny projekt, `NEEDS_ADAPTER`; dostosowanie tożsamości repo/owner, App/instalacji, trust, rulesetów, Environments i Render. Nie jest zadaniem E1–E5 |
+
+## 9. Runbook dla developera: codzienna praca po zamknięciu
+
+### 9.1 Ścieżka standardowa
+
+1. Rozpoznaj potrzebę biznesową, profil SG2/SRM/ARCHITECTURE i dokładne target paths. Z bieżącego main odczytaj `AGENTS.md`, rejestr projektów, manifest oraz aktywne dokumenty danego profilu w zadeklarowanej kolejności. Nie zakładaj, że archiwalna ścieżka lub historyczny profil jest nadal właściwy.
+2. Ustal ważny mandat i `TARGET_ENVIRONMENT`. Przejdź manifest i preflight; gdy continuity jest wymagana, wykonaj właściwy `pmos:begin` i preflight `--require-begin`. Nie kopiuj rejestracji innego zadania. Istniejące zadanie wznowić z własnej aktywnej rejestracji; closed task nie otwiera się ponownie dla nowej funkcjonalności.
+3. Z aktualnego main utwórz izolowaną gałąź/worktree w granicach mandatu. Wykonaj implementację, adekwatne testy i zwykły PR; nie zmieniaj innych checkoutów. Zachowaj routing i odrębne granice SDK/Source/Identity/tenant.
+4. Po Ready potwierdź baseline i właściwe dowody projektu. Wąska zmiana R1 może skorzystać z istniejącej kwalifikacji v5, ale check pomocniczy nie zastępuje obowiązujących kontroli. Jeżeli Source wymaga osobnego dopuszczenia, użyj właściwego kontraktu zamiast przełączać ryzyko.
+5. Scal zwykłą chronioną drogą po aktualnym readbacku SHA, mandatu i wymaganych kontroli. Kontrola wynikowego main i kwalifikacja release są osobne. Nie włączaj globalnego auto-merge na podstawie tego dokumentu.
+6. Wydaj dokładne dopuszczone SHA na właściwą usługę, z uwzględnieniem LKG i pełnej delty wydania. Dashboard Development korzysta z E5-T01. Sprawdź runtime i działanie funkcjonalne, zamknij własny PMOS/PHR według profilu.
+
+SG2 i SRM nie czekają na odroczone E4/E2. ARCHITECTURE/GSL oraz zmiany wspólne i chronione pozostają pod własnym dopuszczeniem. #1344 utracił wyłącznie koordynacyjny HOLD (DEC-24); własna aktualizacja base, kontrole, decyzje Procurement Insights i warunki E1 pozostają. Nie mylić odblokowania projektu z jego automatyczną zgodą na merge/deploy.
+
+### 9.2 Pierwsza reakcja na typowe blokady
+
+| Objaw | Działanie minimalne | Czego nie robić |
+| --- | --- | --- |
+| `CONTROLLED_VALIDATION_REQUIRED_FOR_EXACT_SHA` | Odczytaj czy właściwy producent jest uruchomiony, aktualne SHA, wymagany scope i artefakt; gdy gotowy, wznowienie właściwego weryfikatora w dopuszczonym trybie | Nie zakładaj błędu produktu ani nie oznaczaj FAIL jako PASS; nie ponawiaj całego CI bez rozpoznania przyczyny |
+| `ERR_ASSERTION` po dispatchu | Najpierw niezależny odczyt faktycznego runu, repo, workflow, actor, branch, exact SHA i attempt; odczytaj istniejący artefakt i executor | Nie wysyłaj w ciemno drugiego dispatchu. W #1339 producent istniał pomimo odmowy koordynatora; przyczyna konkretnej odpowiedzi HTTP nie została jednoznacznie ustalona |
+| `R1_PRESENTATION_DELTA_REJECTED`, `R1_EMBEDDED_INPUT_CHANGED`, `DIRECT_CURRENT_MAIN_PARENT_REQUIRED` | Właściwa pełna ścieżka, albo odświeżenie exact kompozycji i ponowne sprawdzenie zależnych dowodów | Nie edytuj predykatu, by wymusić R1, nie przenoś starego checka |
+| `ARTIFACT_HANDOFF_MISMATCH` | Odczyt SHA/usługi i receipt oraz logu seal/verify, właściwa naprawa lub dopuszczony rollback | Nie startuj procesu bez verify, nie kopiuj receiptu innego buildu |
+| `live` bez działającego widoku | Oddziel techniczny release od funkcjonalnego odbioru; sprawdź zależny runtime i ownera | Nie deklaruj business outcome PASS wyłącznie z CI lub live |
+| Problem z PMOS/PHR | Odczytaj pending, rzeczywistą rejestrację, publication commit i bundle, korzystaj z właściwego recovery | Nie nadpisuj immutable snapshotu, nie usuwaj oryginalnych dowodów, nie resetuj obcej rejestracji |
+
+### 9.3 Minimalne odczyty diagnostyczne
+
+Przykłady poniżej są odczytowe, uruchamiane w autoryzowanej sesji. Nie stanowią kompletnego preflightu ani instrukcji aktywacyjnej. Refy historyczne służą do odnalezienia źródła, a nie do przypinania przyszłych PR bez aktualizacji.
+
+```bash
+# Lokalny checkout właściwego tasku
+ git status --short
+ git rev-parse HEAD
+ git worktree list
+
+# Bieżąca authority i ochrona (właściwe uprawnienia odczytu)
+ gh api repos/profitia/SG-dev/git/ref/heads/main --jq .object.sha
+ gh api repos/profitia/SG-dev/rulesets/23304085
+ gh api repos/profitia/SG-dev/git/ref/heads/governance/gv02-control-v5 --jq .object.sha
+
+# Dokładny PR i artefakty; podstawić własne identyfikatory
+ gh pr view 1345 --repo profitia/SG-dev --json state,isDraft,headRefOid,baseRefOid,mergeStateStatus
+ gh run view 46169796002 --repo profitia/SG-dev
+ gh api repos/profitia/SG-dev/actions/runs/46169796002/artifacts
+```
+
+Nie logować wartości zmiennych wrażliwych, nie eksportować kluczy App ani `.env.local`. Gdy brakuje uprawnień, wykorzystać istniejącą właściwą sesję, a nie rozszerzać token wykonawcy w celu pominięcia gate. Przed zapisem obowiązują aktualny routing, manifest i preflight wynikające z [AGENTS.md][AGENTS], nie ta lista poleceń.
+
+## 10. Zamknięcie historii i przenośność
+
+Karta v0.7 została scalona przez [#1346][PR1346], commit `7c91623e4710e17e5da075a32ba04a8501a4f0f5`, CI wynikowego main [46191987193][CICLOSE] SUCCESS. PHR zawiera pierwotny snapshot z 24.11.2026 (status tamtego etapu `PARTIAL_SUCCESS`) i późniejszy, osobny suplement DEC-24. Nie należy zmieniać starego statusu na SUCCESS, ponieważ reprezentuje wcześniejszy moment historii.
+
+Rejestracja ARCHITECTURE `cmwuzb07z0000rly745wpu88f` i task `ARCH-DEV-RELEASE-OPT-20261121-E4-E5-PLATFORM-QUALIFICATION` mają istniejący artefakt `pmos-task-v2:537811129567d3fdfc419e6c080d171d6540bcef015cc5c6a2166a693ad7002f`. Pierwotny save końcowy odmówił `Immutable flightRecordJson violation`; mechanizm zachował oryginał. Po rozpoznaniu prawdziwej lokalizacji snapshotu wykorzystano recovery opublikowanego zadania z oryginalnym publication commit `3bd9e6301b3e092143cb1fbded1c80c15818c703`. Odrzucona próba została zachowana jako dowód naprawy. Następnie zapisano osobne zdarzenie PMOS DEC-24 `e3a1d5b6-e5c0-4679-856b-68045669116b` i raport PHR w commicie `d85627a33f6ab1827b67ca9fea329e86774236ec`. Terminal Ownera zwrócił `CLOSEOUT_COMPLETE` i pozytywny runtime verify z pustym pending slot i clear lock. [Oryginalny PHR][PHRORIGINAL], [Suplement DEC-24][CLOSEOUT]. Stan samej bazy PMOS nie był ponownie odczytywany w tym aneksie; podstawą jest rzeczywisty log wykonania i opublikowany PHR.
+
+W przyszłej migracji do organizacji GitHub historia commitów nie powinna być traktowana jako automatyczne przeniesienie zaufania. Odczytane moduły zawierają przypięte `repository`, repo/owner ID, App/installation ID i docelową usługę Render. Wymagają jawnej adaptacji konfiguracji, reguł hostów, Environments, praw i identyfikatorów usługi. Zachować dowody historyczne z ich oryginalną tożsamością. Wykorzystać `NFR-GITHUB-PORTABILITY` z Karty §6; migracja nie była realizowana w projekcie optymalizacji.
+
+## 11. Model dalszego doskonalenia: Development First
+
+Zamrożenie jest punktem odniesienia, nie zakazem dalszej pracy. Przyszły developer najpierw prowadzi zadanie produktowe. Gdy realna przeszkoda utrudnia kolejne dostarczenie, rozpoznaje jej przyczynę (mandat, kolejność, Source, CI, release, Runtime), określa obszar wpływu i naprawia najmniejszy niezbędny fragment w ramach właściwego mandatu. Utrwala poprawkę w istniejącym kanonie/kodzie/rejestrze odpowiednio do jej charakteru, tak aby kolejne zadania mogły z niej skorzystać. Nie tworzy nowego globalnego projektu optymalizacyjnego do każdego problemu.
+
+Miarą wartości jest czas i płynność dostarczenia działającego produktu. Jeżeli usprawnienie nie jest konieczne do bieżącego wyniku, pozostaje w istniejącym backlogu. Eskalacja Ownera powinna dotyczyć rzeczywistej decyzji biznesowej, nowej autoryzacji lub chronionej operacji, a nie powtórnej zgody na ten sam ważny mandat. Żadna optymalizacja nie może pomijać rzeczywistych kontroli bezpieczeństwa, własnych ograniczeń projektu ani zamieniać historycznego FAIL w PASS. Stosować **Development First, Minimum Safe Completion, Fix Once / Reuse Everywhere**, z zachowaniem DEC-24 i aktywnych instrukcji.
+
+## 12. Rejestr źródeł, wersji i materiału wznowieniowego
+
+### 12.1 Źródła autorytatywne i zakres sprawdzenia
+
+- Karta v0.7 jest jedynym rejestrem statusów, decyzji i backlogu. [Projekt kanonu v0.3][CANON] opisuje pierwotną wizję; DEC-24 jawnie ogranicza jej wykonanie. Niniejszy dokument opisuje stan faktyczny i nie edytuje aktywnych przepisów.
+- Przy przygotowaniu aneksu odczytano pinned Kartę, wybrane moduły Source/GV-02, workflow, Universal i skrypt build/start, aktywne rulesety i frozen ref, Render (konfigurację oraz listę deployów), wskazane metadane GitHub Actions, checki i PHR. Nie uruchamiano nowych CI, deployów ani testów bezpieczeństwa. Wartości historyczne, wyniki lokalne i odbiór UI pochodzą z Karty/dowodów wcześniejszego wykonania; nie wszystkie artefakty ZIP GitHuba pobrano ponownie, a ich ważność z upływem czasu może ulec zmianie.
+- Istotne PR-y: [#1273][PR1273] E1, [#1277][PR1277] odroczone E2, [#1319][PR1319] E3, [#1325][PR1325] GV-01b, [#1326][PR1326] E5-T01, [#1337][PR1337] i [#1339][PR1339] techniczne piloty E4, [#1340][PR1340] i [#1342][PR1342] koordynator/host, [#1345][PR1345] kwalifikacja dowodowa, [#1346][PR1346] końcowy odbiór. Równoległe zmiany innych projektów, np. [#1283](https://github.com/profitia/SG-dev/pull/1283) i [#1343](https://github.com/profitia/SG-dev/pull/1343), stanowią kontekst authority; nie są deklarowane w całości jako własne rezultaty niniejszego projektu.
+
+### 12.2 Zachowany pakiet niewdrożonego adaptera
+
+Pakiet źródłowy przekazany przez Ownera: `E4-T03-GV02-final-owner-execution.zip`, SHA-256 `120b9506deebf7b99da1589e8c95abba74050f1db0ed2d80597a2e02c13f23bf`. Integralność ZIP i wszystkie 17 wpisów w `SHA256SUMS` sprawdzono ponownie. Raporty testów 23/23 i 6/6 odczytano, nie uruchamiano testów ponownie. Pakiet jest materiałem historycznym sprzed pilota #1345 i DEC-24; nie stosować jego poleceń aktywacyjnych bez nowego mandatu. Do trwałego odtworzenia implementacji zalecane jest utrwalenie oryginalnych plików adaptera/testów i raportów w istniejącym archiwum PHR, jeżeli nie zostały już tam zapisane; nie kopiować ich do aktywnych ścieżek wykonawczych. Poniższa tabela umożliwia identyfikację exact źródeł.
+
+| Człon ZIP | SHA-256 |
+| --- | --- |
+| `adapter.patch` | `63b8869285091bb748b9d94c9057987c0572596ad7bb5f6c303d93d40d8b6888` |
+| `adapter/scripts/governance/source-admission/gv02-existing-evidence.mjs` | `1bc5e64fb733a19c45d10dee9376734dc1202b0875faa1197a39d5d8740b752e` |
+| `adapter/scripts/governance/source-admission/gv02-existing-evidence.test.mjs` | `0b3c14982b27f7e02c303bd2ff5f8c6fd3224e8d36476bb4f0f954c46fe41323` |
+| `coverage.json` | `e148cdaf01231ee684ecf550f81cd41fc67f6db876c3542a53e682838217f817` |
+| `adapter-test-results.txt` | `4d2c5db8c215fd6441bd7299f2671ec3a40f5ed34748c57d8e98f92e4b3824a9` |
+| `ruleset_plan.py` | `ad5011f0145aa123f366b84ae5d01328283b3ce8edc4f9914375f2af3984fddc` |
+| `test_ruleset_plan.py` | `7bc27ae27731efeac4c45f54edb16ff3f08d23f04f4cc76896df0e490834b0ca` |
+| `ruleset-test-results.txt` | `2e60a3c14cdf8c26fcf04edb243ccb1fa01ca80168fe9c3d3918ae18e575ef4c` |
+
+Historyczna baza adaptera: `677ace580c307be8d4ea280a22a7ee490af78912`, proponowane tree dwóch plików `c03856f5e73941a4538d056834b164c1f04cafc3`. Nie jest to commit wdrożony. Nie potwierdzono trwałej publikacji pakietu w PHR na podstawie samego suplementu DEC-24; suplement zawiera decyzję i backlog, nie cały kod prototypu.
+
+### 12.3 Obsługa dokumentu
+
+Wersja v1.0 zamraża 28.11.2026. Aktualizacje w przyszłości mają być kolejnymi wersjami/aneksami albo jawnie datowanymi uzupełnieniami, bez retroaktywnego zmieniania historii. Niniejszy aneks nie wymaga nowego wpisu aktywnego manifestu governance: jego charakter jest referencyjny. Publikacja powinna nastąpić zwykłą ścieżką dokumentacyjną ARCHITECTURE po potwierdzeniu exact target, routingu, PMOS i preflightu. Nie rozszerzać publikacji o zmiany workflow, rulesetów, sekretów, środowisk i release. Dołączenie odsyłacza do Karty jest opcjonalne, jeśli zwykła ścieżka dokumentacyjna pozwala na taki zakres; nie zmienia DEC-24.
+
+## 13. Obserwacje po zamknięciu projektu — 29.11.2026 | Pierwszy przypadek Development First: publikacja Universal Wrapper v1.3
+
+**Status: POST-CLOSEOUT OBSERVATION / NOT A NEW MANDATE.** Uzupełnienie sporządzono przed pierwszą publikacją niniejszego aneksu. Dotyczy zdarzeń po punkcie zamrożenia z 28.11.2026; nie zmienia stanu AS-BUILT w §1–12, decyzji DEC-24, Karty v0.7 ani statusów odroczonych prac. Nie jest nowym backlogiem, aktywną polityką ani upoważnieniem do zmian. Jest materiałem empirycznym do przyszłego punktowego doskonalenia.
+
+### 13.1 Rzeczywisty przypadek i jego wynik
+
+Celem była publikacja i aktywacja Universal Project Execution Wrapper v1.3 dla SG2, ARCHITECTURE i SRM, z zachowaniem bajtów historycznej v1.2. Przypadek ujawnił dwie odrębne przeszkody: dostęp agenta do własnej ścieżki wykonawczej PMOS/PHR oraz dopuszczenie chronionej zmiany governance i jej zależności testowych.
+
+- [PR #1347](https://github.com/profitia/SG-dev/pull/1347): HEAD `8112e3c6d47e55a323f1d956bd80100dc23d4fac`, merge `cf781cac4373dc67624be269256005dbb91bba20`. Otwarcie 07:27:41, scalenie 07:58:55 CET. Dziewięć plików obejmowało nową wersję instrukcji, manifest, routing/odsyłacze, metadane integralności SDK, mechanizmy historycznego odczytu Calendar/ACG/BSDC i kontroler. Była to zmiana governance (R4), nie zwykły dokument prezentacyjny R1. Natywna odmowa `ARCHITECTURE_PATH_REJECTED` wymagała jednorazowego, niezależnego rozstrzygnięcia GSL zatwierdzonego przez Ownera dla exact pakietu. Zgoda nie zmieniła natywnego FAIL ani nie rozszerzyła się na przyszłe PR-y.
+- Na resulting main po #1347 test Calendar porównywał surowy manifest odczytany przez ruchomy `origin/main` z historycznym odciskiem poprzedniej aktywnej wersji. [Rzeczywisty job Architecture](https://github.com/profitia/SG-dev/actions/runs/46235885537/job/141261712561) zakończył się FAIL o 08:09:46 CET. Była to regresja testu ciągłości źródłowej, a nie potwierdzona awaria aplikacji.
+- [PR #1348](https://github.com/profitia/SG-dev/pull/1348): HEAD `62642e3f3de91e1e030b7e178d1926051f49bd5c`, merge `52dad4858253b78e9edb343a8f15fa8415f86e4e`. Otwarcie 08:35:35, scalenie 09:00:31 CET. Zmieniono wyłącznie `apps/architecture-lab/test/market-calendar-source.test.mjs` oraz `apps/architecture-lab/current-sdk-source.json`. Test wykorzystuje istniejący uwierzytelniony widok historyczny (`legacyManifestContinuityViews`); metadane wiążą nowe migawki. Według opisu PR zachowano 1698 ścieżek i 61 historycznych potwierdzeń. Nie zmieniono kodu produkcyjnego aplikacji, lockfile, manifestu, workflow ani ochrony GitHub. Owner dopuścił odrębną, jednorazową kwalifikację GSL dokładnego pakietu po odmowach `ARCHITECTURE_PATH_REJECTED` i `CURRENT_SDK_SOURCE_METADATA_REJECTED`.
+- Oryginalne dowody [pełnego SG2](https://github.com/profitia/SG-dev/actions/runs/46128232444/artifacts/15262229308) oraz [późniejszej delty Dashboard R1](https://github.com/profitia/SG-dev/actions/runs/46153815841/artifacts/15267360122) wykorzystano w granicach udokumentowanej alternatywnej kwalifikacji. Opis #1348 potwierdza porównanie fizycznych wejść aplikacyjnych. Natywny check SG2 dla PR zwrócił `CONTROLLED_VALIDATION_REQUIRED_FOR_EXACT_SHA`; nie jest to PASS pełnych testów dla nowego SHA. Oryginalny FAIL zachowano, nie wykonywano ręcznego rerunu. Architecture i SRM dla PR #1348 oraz Architecture i kontrole adopcji kontraktów na resulting main uzyskały PASS.
+
+Na dzień odczytu v1.3 jest aktywna, naprawa Calendar scalona, a pełne automatyczne przebiegi SG2 po obu merge pozostają odrębnymi zdarzeniami. Nie był to release produktu ani odbiór funkcjonalny UI.
+
+### 13.2 Zmierzony koszt integracji
+
+Czasy z metadanych jobów GitHub Actions; godziny lokalne CET (UTC+1). Nie są to estymacje pracy agenta ani czas od pierwszego polecenia Ownera.
+
+| Przebieg `Platform contract integration` | Architecture contract and lab | SRM operation integration | SG2 operation integration |
+| --- | --- | --- | --- |
+| [PR #1347 — 46233577793](https://github.com/profitia/SG-dev/actions/runs/46233577793) | 19 min 45 s, PASS | 30 min 10 s, PASS | 1 min 23 s, FAIL (brak proof) |
+| [Main po #1347 — 46235885537](https://github.com/profitia/SG-dev/actions/runs/46235885537) | 10 min 45 s, FAIL | — | Pełny kontrolowany przebieg, start 07:59:02 |
+| [PR #1348 — 46238714213](https://github.com/profitia/SG-dev/actions/runs/46238714213) | 18 min 10 s, PASS | 23 min 13 s, PASS | 1 min 39 s, FAIL (brak proof) |
+| [Main po #1348 — 46240556006](https://github.com/profitia/SG-dev/actions/runs/46240556006) | 22 min 44 s, PASS | — | Pełny kontrolowany przebieg, start 09:00:38 |
+
+Od otwarcia #1347 do końcowego PASS Architecture po #1348 (09:23:20) upłynęło **1 h 55 min 39 s**. Łączny czas wykonania czterech jobów Architecture wyniósł **71 min 24 s**, dwóch jobów SRM **53 min 23 s**. W odczycie około 09:25 oba pełne joby SG2 nadal trwały; do 09:25:00 upłynęło odpowiednio 85 min 58 s i 24 min 22 s od ich startu. Sumaryczne obciążenie tych ośmiu jobów wynosiło już **3 h 55 min 07 s**; nie obejmuje dwóch krótkich odmów SG2 na PR, pozostałych jobów, czasu lokalnego, kwalifikacji GSL, PMOS ani zaangażowania Ownera. Joby działały częściowo równolegle; suma nie jest czasem oczekiwania ani dokładnym kosztem finansowym. To konserwatywna obserwacja w trakcie wykonania, nie końcowy czas CI.
+
+W końcowym jobie Architecture sam test kontraktów w izolowanym PostgreSQL zajmował 12 min 19 s, a routing i izolacja workspace 9 min 47 s. Oba pełne joby SG2 wykonywały lifecycle, real API tests, typecheck i build. Odczyt wskazuje na istotny koszt szerokiej walidacji, ale nie dowodzi, że każdy z tych testów był zbędny. Zmieniły się źródło, polityka i historyczne zależności testów; kwalifikacja powtórnego użycia musi uwzględniać cały ich rzeczywisty wpływ.
+
+### 13.3 Składowe kosztu i odsyłacze do istniejących prac
+
+| Składowa | Obserwacja / kierunek ewentualnej korekty | Istniejący punkt odniesienia |
+| --- | --- | --- |
+| Zakres CI | Pełne zestawy wieloprojektowe również przy delcie testu i metadanych; ocenić rzeczywiste zależności i potrzebę każdego zestawu | E5-T02 / CI-03, §8.3 |
+| Powtórzenia | Lokalne sprawdzenia, PR i resulting main oraz kolejne SHA; rozdzielić niezbędną kwalifikację integracji od możliwych powtórzeń na równoważnych wejściach | E5-T02 / CI-03, QW-03, §4.2 |
+| Dodatkowe dopuszczenia | Dwa exact rozstrzygnięcia GSL; w tym przypadku drugi PR naprawiał regresję, nie był wyłącznie PR-em polityki | GV-01, §6.1 |
+| Sprzężenie dokumentu i kodu | Aktywacja następcy Wrappera zmieniła manifest, metadane SDK i historyczne odczyty; regresja Calendar ujawniła zależność od ruchomego refu | GV-01, QW-02/03, §4 i §6 |
+| Kwalifikacja dowodów | Weryfikacja oryginalnych artefaktów, migawek, 1698 ścieżek i 61 historycznych potwierdzeń; chronić pochodzenie, oddzielając zakres aplikacyjny od zmienionej polityki | QW-03, GV-02, §4.2 i §8.1 |
+| Kolejność producent/weryfikator | Brak natywnego exact proof jest innym stanem niż błąd testu; w tym przypadku wystąpiła odmowa Source, nie udowodniono przedwczesnego startu jako przyczyny | E2 / CI-01, §5 i §9.2 |
+| Obsługa przez agenta i Ownera | Handoffy, rozstrzygnięcia GSL, dostęp do PMOS; ograniczyć czynności techniczne Ownera, nie jego rzeczywiste decyzje autoryzacyjne | QW-02/03/05, §9 i §11 |
+
+Nie sumować tych kategorii jako rozłącznych kosztów; mogą dotyczyć tej samej czynności. Nie jest to nowa klasyfikacja ryzyka ani osobny rejestr zadań.
+
+### 13.4 Ciągłość PMOS/PHR — oddzielny wynik operacyjny
+
+Początkowo agent zaproponował ręczny transport ZIP-a do Codespace przez Ownera. Istniejąca architektura dopuszcza lokalny autoryzowany workspace oraz `development-bridge.mjs`, z odrębnym checkoutem, konfiguracją właściwego profilu i własnym PHR. Zob. [Parallel Development Workspaces](https://github.com/profitia/SG-dev/blob/52dad4858253b78e9edb343a8f15fa8415f86e4e/Canon/runbooks/parallel-development-workspaces-v1.md) oraz [Architecture Development Bridge](https://github.com/profitia/SG-dev/blob/52dad4858253b78e9edb343a8f15fa8415f86e4e/Canon/runbooks/parallel-development-startup-and-architecture-bridge-v1.md). Odtwarzanie dostępu wykonawczego nie wymaga samo w sobie nowej implementacji PMOS.
+
+W repozytorium PHR potwierdzono cztery opublikowane manifesty `SUCCESS / CLOSEOUT_COMPLETE`:
+
+| Profil / task | Publikacja CET |
+| --- | --- |
+| [SRM — Wrapper v1.3](https://github.com/profitia/project-history-repository/blob/b2e261f567717551874b56a4dc8bd316f0d3953b/history/2026/11/29/2026-11-29-08-25-42Z__srm-srm-wrapper-v13-pmos-phr-20261129/manifest.json) | 09:25:42 |
+| [ARCHITECTURE — Wrapper v1.3](https://github.com/profitia/project-history-repository/blob/b2e261f567717551874b56a4dc8bd316f0d3953b/history/2026/11/29/2026-11-29-08-26-10Z__architecture-arch-universal-wrapper-v13-20261128/manifest.json) | 09:26:10 |
+| [ARCHITECTURE — Calendar CI](https://github.com/profitia/project-history-repository/blob/b2e261f567717551874b56a4dc8bd316f0d3953b/history/2026/11/29/2026-11-29-08-26-19Z__architecture-arch-universal-wrapper-v13-calendar-ci-20261129/manifest.json) | 09:26:19 |
+| [SG2 — Wrapper v1.3](https://github.com/profitia/project-history-repository/blob/b2e261f567717551874b56a4dc8bd316f0d3953b/history/2026/11/29/2026-11-29-08-26-50Z__sg2-sg2-wrapper-v13-pmos-phr-20261129/manifest.json) | 09:26:50 |
+
+To potwierdza wykonanie cyklu zapisu i publikacji dla trzech profili w konkretnych zadaniach. Nie jest jeszcze dowodem trwałej autonomii dla każdej kolejnej sesji agenta: nie odczytywano niezależnie lokalnych workspace, poświadczeń, stanu lock/pending ani bazy Neon. Nie ustalono również, że odłączenie Codexa było jedyną przyczyną utraty ciągłości. Celem operacyjnym pozostaje powtarzalny preflight, begin, save i PHR bez ręcznego transportu pakietów przez Ownera, w granicach istniejących ról i mandatów.
+
+### 13.5 Wniosek dla przyszłego punktowego doskonalenia
+
+Przypadek stanowi konkretną przesłankę biznesową do rozważenia **E5-T02 / CI-03 — Risk-Based CI & Test Deduplication**, z wykorzystaniem QW-03 i istniejących komponentów GV-01b/GV-02 tam, gdzie są stosowalne. Nie rozstrzyga sam o rozpoczęciu prac. Priorytetem jest kwalifikacja rzeczywistego wpływu zmiany, a nie redukcja czasu testów za wszelką cenę.
+
+Przy przyszłym mandacie w pierwszej kolejności zbadać wąską rodzinę zmian analogicznych do #1348 (test i metadane integralności bez delty produktu), oddzielając kwalifikację chronionego źródła R4 od zakresu testów aplikacyjnych. Zidentyfikować pełny zbiór wejść każdego dowodu, w tym workflow, politykę, kod/testy, zależności, konfigurację i kompozycję integracji. Ponowne użycie tylko z niezależnym potwierdzeniem stosowalności, ważności, pochodzenia i dokładnego wiązania do nowej operacji; przy nieustalonym wpływie pełna ścieżka. Zachować oryginalne wyniki, testy negatywne, strict, zero bypass oraz brak samodopuszczenia kandydata. Nie klasyfikować dokumentu zmieniającego governance jako R1 z powodu rozszerzenia `.md`. Nie stosować zwykłego cache ani skipped/neutral jako zastępstwa wymaganej kwalifikacji.
+
+Kryterium oceny ewentualnej optymalizacji: porównywalny przypadek prowadzi zwykłą chronioną drogą do właściwego odbioru z mniejszą liczbą nieuzasadnionych pełnych przebiegów i mniejszym kosztem ręcznej obsługi, przy zachowaniu odmowy dla zmienionych lub nieważnych wejść. Raportować czas na ścieżce krytycznej, sumę czasów jobów, liczbę dodatkowych PR-ów, powtórzeń i decyzji Ownera oddzielnie. Nie deklarować celu procentowego bez pomiaru porównawczego. Uproszczenie cyklu publikowania wersjonowanych dokumentów governance może stanowić osobny punktowy zakres, jeśli kolejne przypadki wykażą potrzebę; nie wymaga automatycznego uruchomienia ogólnego GV-02, E2 ani auto-merge.
+
+**Development First / Minimum Safe Completion / Fix Once / Reuse Everywhere.** DEC-24 pozostaje w mocy. Karta v0.7 jest jedynym rejestrem statusów i odroczeń pierwotnego projektu. Niniejsza obserwacja nie aktywuje adaptera z §8.1, nie zmienia globalnych bramek, nie unieważnia historycznych odmów i nie wznawia Development & Release Optimization.
+
+**Zakres sprawdzenia uzupełnienia:** odczyt PR #1347/#1348, ich list zmienionych plików, metadanych GitHub Actions oraz manifestów PHR. Odczyt resulting main `52dad4858253b78e9edb343a8f15fa8415f86e4e`; odczyt PHR `b2e261f567717551874b56a4dc8bd316f0d3953b`. Informacje o lokalnych testach, alternatywnej kwalifikacji i porównaniu oryginalnych ZIP-ów pochodzą z opisów PR i handoffów; nie deklaruje się ich niezależnego ponownego wykonania. Pełne joby SG2 były nadal `in_progress` w chwili odczytu; nie przewiduje się ich końcowego wyniku. Nie wykonano zmian repozytorium, konfiguracji, CI ani deploymentu w ramach przygotowania niniejszego uzupełnienia.
+
+
+---
+
+[CARD]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization.md
+[CANON]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/Canon/proposals/spendguru-development-release-optimization-canon-v0.3.md
+[ASIS]: https://github.com/profitia/spendguru/blob/7d10fec73cd69194523b320faf397982d9a8fd04/docs/audits/2026-11-21/SpendGuru-audyt-AS-IS-2026-11-21.md
+[AGENTS]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/AGENTS.md
+[UNIVERSAL]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/docs/agent-instructions/profitia-universal-project-execution-v1.2.md
+[SOURCE]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/scripts/governance/source-admission/source.mjs
+[GATE]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/scripts/governance/source-admission/gate.mjs
+[OBSERVE]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/scripts/governance/source-admission/observe.mjs
+[CONTROL]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/scripts/governance/controlled-package-ci.mjs
+[GOVWF]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/.github/workflows/governance-preflight.yml
+[PLATWF]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/.github/workflows/platform-contracts-ci.yml
+[PUBLISHER]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/scripts/governance/publish-gv02-r1-proof.mjs
+[EXECUTOR]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/scripts/governance/source-admission/gv02-executor.mjs
+[BUILDGATE]: https://github.com/profitia/SG-dev/blob/7c91623e4710e17e5da075a32ba04a8501a4f0f5/apps/dashboard-preview/scripts/verify-built-release.mjs
+[PR1273]: https://github.com/profitia/SG-dev/pull/1273
+[PR1277]: https://github.com/profitia/SG-dev/pull/1277
+[PR1319]: https://github.com/profitia/SG-dev/pull/1319
+[PR1325]: https://github.com/profitia/SG-dev/pull/1325
+[PR1326]: https://github.com/profitia/SG-dev/pull/1326
+[PR1337]: https://github.com/profitia/SG-dev/pull/1337
+[PR1339]: https://github.com/profitia/SG-dev/pull/1339
+[PR1340]: https://github.com/profitia/SG-dev/pull/1340
+[PR1342]: https://github.com/profitia/SG-dev/pull/1342
+[PR1345]: https://github.com/profitia/SG-dev/pull/1345
+[PR1346]: https://github.com/profitia/SG-dev/pull/1346
+[RULE]: https://github.com/profitia/SG-dev/rules/23304085
+[FROZENRULE]: https://github.com/profitia/SG-dev/rules/28281472
+[SOURCEPROOF]: https://github.com/profitia/SG-dev/actions/runs/45558637155/artifacts/15014014355
+[OBSERVATION]: https://github.com/profitia/SG-dev/actions/runs/45619223628
+[R1337PROD]: https://github.com/profitia/SG-dev/actions/runs/45787989081/artifacts/15101077035
+[R1337MERGE]: https://github.com/profitia/SG-dev/actions/runs/45796062373
+[R1339ERR]: https://github.com/profitia/SG-dev/actions/runs/46153787300
+[R1339PROD]: https://github.com/profitia/SG-dev/actions/runs/46153815841
+[R1339EXEC]: https://github.com/profitia/SG-dev/actions/runs/46155321933
+[R1339MAIN]: https://github.com/profitia/SG-dev/actions/runs/46155450044
+[R1345BASE]: https://github.com/profitia/SG-dev/actions/runs/46166788629
+[R1345PLAT]: https://github.com/profitia/SG-dev/actions/runs/46166371827
+[R1345PROD]: https://github.com/profitia/SG-dev/actions/runs/46169796002
+[R1345EXEC]: https://github.com/profitia/SG-dev/actions/runs/46169872914
+[R1345CHECK]: https://github.com/profitia/SG-dev/runs/141055897959
+[D1326]: https://dashboard.render.com/web/srv-dapa3ujm8hqs73a9t2og/deploys/dep-dc31p0d9el5s73d69r20
+[D1337]: https://dashboard.render.com/web/srv-dapa3ujm8hqs73a9t2og/deploys/dep-dc404euc6qcc73c40ok0
+[D1339]: https://dashboard.render.com/web/srv-dapa3ujm8hqs73a9t2og/deploys/dep-dc5efhp5efls73f7k1eg
+[PHRE5]: https://github.com/profitia/project-history-repository/blob/90cde1a616df630ed154d78e38a67588caeeff9d/history/2026/11/24/2026-11-24-23-32-58Z__sg2-sg2-arch-dev-release-opt-20261121-e5-activation/manifest.json
+[QW05A]: https://github.com/profitia/project-history-repository/blob/4fae84408ce645a259aced4d7c7211d1aec4fdf8/history/2026/11/21/2026-11-21-19-12-26Z__architecture-arch-dev-release-opt-20261121-e2-qw05-a/manifest.json
+[QW05B]: https://github.com/profitia/project-history-repository/blob/f0c1613a691701b7d424a0d347ddaf2dbdad3616/history/2026/11/21/2026-11-21-19-12-36Z__architecture-arch-dev-release-opt-20261121-e2-qw05-b/manifest.json
+[CICLOSE]: https://github.com/profitia/SG-dev/actions/runs/46191987193
+[PHRORIGINAL]: https://github.com/profitia/project-history-repository/commit/3bd9e6301b3e092143cb1fbded1c80c15818c703
+[CLOSEOUT]: https://github.com/profitia/project-history-repository/blob/d85627a33f6ab1827b67ca9fea329e86774236ec/reports/2026/11/28/ARCHITECTURE/ARCH-DEV-RELEASE-OPT-20261121-E4-E5-PLATFORM-QUALIFICATION/DEC-24-CLOSEOUT-PR1346.json
