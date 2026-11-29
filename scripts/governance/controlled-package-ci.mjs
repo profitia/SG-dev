@@ -8958,11 +8958,15 @@ async function verify() {
   fail('CONTROLLED_VALIDATION_REQUIRED_FOR_EXACT_SHA')
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function runCli() {
   try {
     const commands = {resolve, 'check-candidate': checkCandidate, 'prepare-execution':prepareExecution, 'check-execution-input':verifyExecutionInput, 'credential-preflight':credentialPreflight, 'assert-credential-free':()=>{if(!credentialFree(process.env))fail('CREDENTIAL_PRESENT_IN_EXECUTION_PHASE')}, install, proof, verify}
     const command = commands[process.argv[2]]
     if (!command) fail('UNKNOWN_CONTROLLED_CI_COMMAND')
     await command()
   } catch (error) {console.error(error.message?.match(/^[A-Z][A-Z0-9_]+$/) ? error.message : 'CONTROLLED_CI_FAILED_CLOSED'); process.exitCode = 1}
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  void runCli()
 }
