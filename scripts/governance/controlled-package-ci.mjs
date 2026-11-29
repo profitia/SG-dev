@@ -7561,7 +7561,8 @@ const BSDC_V12_ACTIVATION_BASE = 'e295103b58d4d9c2c44358b9dbed05c869df107e'
 const BSDC_V12_ACTIVATION_DOCUMENTS = Object.freeze({
  'Canon/registries/governance-manifest-v2.json': ['ff648533b950a8c0877cd336c339b428d6e780a10234a1ba232cb8a06b45b0a7', '0557c146598ea549b0c4487784889a27095c6814047a2659d584e44515f2d571'],
  'AGENTS.md': ['f7779c112d683a9edfa30a966e55cdafc16e43092dc75765e5f57410634b33bd', '2863ed99d6d868a53d7b156b0dc4e31f61f1428753cd3fbfa36b4bd514d963f7'],
- 'Canon/registries/current-architecture-baseline-v1.json': ['f615367a4d9b4dd9cf75780aa663335cc2b9f1f8074c5ad0857ef754250be461', '92a97b8dfc7f2809d7c081e3baac19f22340295967c83589da87e81f8cdbc587'],
+ 'Canon/registries/current-architecture-baseline-v1.json': ['f615367a4d9b4dd9cf75780aa663335cc2b9f1f8074c5ad0857ef754250be461', '92a97b8dfc7f2809d7c081e3baac19f22340295967c83589da87e81f8cdbc587',
+  'cd86de412d3944a9a8502002a26daf44a94a6e2a6229aca484fb55bdd3befc1d'],
  'Canon/v1.2-business-solution-design-and-canonization-canon.md': [null, '3762a01a06b23e5ae490ac6786159e9e52b3ea4c7446fe0f2a75c17d54d4974f'],
  'docs/agent-instructions/bsdc-launcher-v1.2.md': [null, 'aecd943e0fd6d4608538123017a48d12eb74a53e45159dec7f94b393ace5f052'],
 })
@@ -7572,8 +7573,9 @@ function pinnedDocumentationPredecessor(current, historical, base, documents, fa
  if (calendarHash(manifest) !== documents[manifestPath][1]) return null
 
  const predecessor = new Map()
- for (const [name, [previousDigest, currentDigest]] of Object.entries(documents)) {
-  if (calendarHash(name === manifestPath ? manifest : current(name)) !== currentDigest) fail(failurePrefix + '_DOCUMENT_BYTES_REJECTED')
+ for (const [name, [previousDigest, currentDigest, approvedSuccessorDigest]] of Object.entries(documents)) {
+  const actualDigest = calendarHash(name === manifestPath ? manifest : current(name))
+  if (actualDigest !== currentDigest && actualDigest !== approvedSuccessorDigest) fail(failurePrefix + '_DOCUMENT_BYTES_REJECTED')
   if (previousDigest === null) continue
   const previous = Buffer.from(historical(base, name))
   if (calendarHash(previous) !== previousDigest) fail(failurePrefix + '_PREDECESSOR_REJECTED')
