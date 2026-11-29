@@ -83,7 +83,8 @@ function select(label: string, name: string, options: Record<string, string>, se
   return `<label>${label} <select name="${name}">${items.join('')}</select></label>`
 }
 
-const revision = /^[a-f0-9]{40}$/.test(process.env.PREVIEW_REVISION || '') ? process.env.PREVIEW_REVISION : 'lokalna'
+const configuredRevision = process.env.PREVIEW_REVISION ?? ''
+const revision = /^[a-f0-9]{40}$/.test(configuredRevision) ? configuredRevision : 'lokalna'
 const port = 3671
 createServer((request, response) => {
   response.setHeader('Content-Security-Policy', "default-src 'none'; connect-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
