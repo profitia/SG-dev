@@ -14,13 +14,13 @@ const config = readCodespaceMarketConfiguration(env)
 const history = {
   providerSeries: { providerSeriesId: config.seriesId, provider: { providerCode: 'MACROBOND', displayName: 'Macrobond' } },
   unit: 'USD/bbl', currency: 'USD', frequency: 'Daily',
-  historical: Array.from({ length: 35 }, (_, i) => ({ date: new Date(Date.UTC(2026, 8, i + 1)).toISOString().slice(0, 10), value: 66 + i })),
+  historical: Array.from({ length: 35 }, (_, i) => ({ date: new Date(Date.UTC(2026, 8, i + 1)).toISOString(), value: 66 + i })),
 }
-const latest = history.historical.at(-1)
+const latest = history.historical.at(-1).date.slice(0, 10)
 const current = {
   status: 'AVAILABLE', model: { id: 'naive' },
   benchmark: { providerSeriesId: config.seriesId, unit: history.unit, currency: 'USD', frequency: 'DAILY' },
-  audit: { generatedAt: '2026-10-06T09:00:00.000Z', sourceLatestObservationDate: latest.date, sourceHistoryFingerprint: 'a'.repeat(64) },
+  audit: { generatedAt: '2026-10-06T09:00:00.000Z', sourceLatestObservationDate: latest, sourceHistoryFingerprint: 'a'.repeat(64) },
   path: [{ date: '2026-10-05', pointForecast: 100 }, { date: '2026-10-06', pointForecast: 101 }],
 }
 const authorised = { headers: { Authorization: 'Bearer fixture.payload.signature' } }
@@ -38,7 +38,7 @@ test('the calculation uses the latest observed value, the next forecast date and
   const outcome = calculateMarketPreview(history, current, config.seriesId)
   assert.equal(outcome.changePercent, 1)
   assert.equal(outcome.observations.length, 30)
-  assert.equal(outcome.observations.at(-1).date, latest.date)
+  assert.equal(outcome.observations.at(-1).date, latest)
   assert.equal(outcome.forecast.date, '2026-10-06')
   assert.match(outcome.inputFingerprint, /^[0-9a-f]{64}$/)
   assert.equal(calculateMarketPreview(history, current, config.seriesId).inputFingerprint, outcome.inputFingerprint)

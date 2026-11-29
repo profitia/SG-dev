@@ -36,6 +36,14 @@ export function readCodespaceMarketConfiguration(env) {
     origin: `https://${name}-${port}.app.github.dev` })
 }
 
+function observationDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(value)) return null
+  const time = Date.parse(value)
+  if (!Number.isFinite(time)) return null
+  const day = new Date(time).toISOString().slice(0, 10)
+  return day === value.slice(0, 10) ? day : null
+}
+
 export function calculateMarketPreview(history, forecast, seriesId) {
   const provider = history?.providerSeries
   const benchmark = forecast?.benchmark
@@ -44,8 +52,8 @@ export function calculateMarketPreview(history, forecast, seriesId) {
     || !history.unit || history.unit !== benchmark.unit || !history.currency || history.currency !== benchmark.currency
     || !['D', 'DAY', 'DAILY'].includes(String(history.frequency).toUpperCase()) || benchmark.frequency !== 'DAILY'
     || !Array.isArray(history.historical) || !Array.isArray(forecast.path)) return null
-  const observations = history.historical.filter(point => date.test(point?.date) && Number.isFinite(point?.value))
-    .map(({ date, value }) => ({ date, value })).sort((left, right) => left.date.localeCompare(right.date)).slice(-30)
+  const observations = history.historical.map(point => ({ date: observationDay(point?.date), value: point?.value }))
+    .filter(point => point.date && Number.isFinite(point.value)).sort((left, right) => left.date.localeCompare(right.date)).slice(-30)
   const latest = observations.at(-1)
   if (!latest || !latest.value || forecast.audit?.sourceLatestObservationDate !== latest.date
     || !Number.isFinite(Date.parse(forecast.audit?.generatedAt))
