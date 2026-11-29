@@ -1,7 +1,7 @@
 # Karta Projektu BSDC — SpendGuru Parallel Development & Environment Isolation
 ## v0.3 · C01 Minimal Parallel Development · 29.11.2026
 
-**Wydanie skonsolidowane v0.3 — projekt rozwiązania i roadmapa END-TO-END formalnie zaakceptowane przez Ownera.** Uwzględnia v0.1–v0.2, obie recenzje Codex, niezależne odczyty ChatGPT oraz decyzję zakresową Ownera z 29.11.2026: pełny Business DoD, dopuszczona warunkowa ścieżka częściowa, samodzielny dostęp przez autoryzowaną tożsamość właściciela Codespaces, limit kosztów 50 USD. Dokładną zaakceptowaną rewizję wskazują metryka i D-13. E1 oczekuje na osobny mandat wykonawczy.
+**Wydanie skonsolidowane v0.3 — projekt rozwiązania i roadmapa END-TO-END formalnie zaakceptowane przez Ownera.** Uwzględnia v0.1–v0.2, obie recenzje Codex, niezależne odczyty ChatGPT oraz decyzję zakresową Ownera z 29.11.2026: pełny Business DoD, dopuszczona warunkowa ścieżka częściowa, samodzielny dostęp przez autoryzowaną tożsamość właściciela Codespaces, limit kosztów 50 USD. Dokładną zaakceptowaną rewizję wskazują metryka i D-13. Owner uruchomił E1 29.11.2026. Rozliczenie pilota i instrukcja odbioru są w §5.4–5.6.
 
 **Wariant docelowy C01:** jeden trwały, nazwany Codespace na długoterminowy projekt biznesowy BSDC; krótkie branche zadaniowe, opcjonalne worktrees w projekcie; wspólny `main` i istniejące profile. Dwa niezależne projekty SG2 i dwa prywatne Preview jako pełny cel. Jeden E1 / 240 min elapsed, z warunkową kwalifikacją w T01 do 35. minuty. Wykonalność pełnego wyniku w tym czasie pozostaje niepotwierdzona. Nie prowadzić kolejnej ogólnej rundy discovery przed publikacją.
 
@@ -11,14 +11,14 @@
 | Owner biznesowy | Właściciel Profitia |
 | Profile uczestniczące | ARCHITECTURE (prowadzący), SG2 (pilot i adopcja), SRM (przyszła możliwość adopcji, bez zadania w C01) |
 | Status | OWNER_APPROVED; projekt rozwiązania i roadmapa END-TO-END zaakceptowane 29.11.2026 (D-13); Karta opublikowana na `main` |
-| Cykl | C01; jeden etap wykonawczy E1; NIE_ROZPOCZĘTY |
+| Cykl | C01. E1 CZĘŚCIOWY. Odbiór Ownera i zamknięcie cyklu otwarte. |
 | Budżet wykonawczy | 240 min elapsed od osobno autoryzowanego startu E1 do rozliczenia; pełny wynik warunkowy. Limit kosztów dodatkowych 50 USD, nie cel wydatków; reguły §5.1. Oddzielnie mierzyć pracę, oczekiwanie, czas Ownera i koszty. |
 | Authority | profitia/SG-dev / main |
 | Kanoniczna ścieżka PDR | `Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md` |
 | Proponowana stała ścieżka AS-BUILT | `Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129-as-built.md` — resolver read-only: RESOLVED / ALLOWED wg handoffu Codex; exact preflight i publikacja nadal wymagane |
-| AS_BUILT_STATUS | PLANNED; brak poprzedniego AS-BUILT tej inicjatywy; wcześniejszy AS-BUILT optymalizacji jest źródłem, nie dokumentem tego projektu |
+| AS_BUILT_STATUS | IN_PROGRESS. Materiał wykonawczy w §5.4–5.6. Freeze v1.0 po odbiorze zgodnym z BSDC §6.5. |
 | Zaakceptowana rewizja Git / decyzja | [Karta v0.3](https://github.com/profitia/SG-dev/blob/dd9d353d96acae49a0eef1c57c0924236e6acf54/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md), commit `dd9d353d96acae49a0eef1c57c0924236e6acf54`, blob `46a93f67496489b83f7e981adfd3782a9a7f9577`; decyzja D-13 z 29.11.2026 obejmuje projekt i kompletną roadmapę END-TO-END |
-| Mandat bieżący | Zapis formalnej decyzji Ownera. E1: `NIE_ROZPOCZĘTY`, oczekuje na odrębne `URUCHOM ETAP E1`. |
+| Mandat bieżący | Owner wydał `URUCHOM ETAP E1 — FULL AUTOPILOT` 29.11.2026. Start 14:47 CET, limit do 18:47 CET, ścieżka częściowa zgodna z D-13 i §3.2. |
 | Baseline recenzji Codex | `7e3f25c99854076512fae6f3bfa3698915079b06` (main w czasie recenzji); nie jest SHA tej Karty |
 
 ## 1. A — potrzeba i wynik biznesowy
@@ -206,12 +206,12 @@ Owner-only: akceptacja dokładnej rewizji Karty/roadmapy; uruchomienie E1; rzecz
 
 | ID | Stan | Owner/profil | Daty / taskId / PR / SHA / CI / środowisko / PMOS/PHR / dowód | Brakujący wynik / następny krok |
 |---|---|---|---|---|
-| E1-T01 | NIE_ROZPOCZĘTY | ARCHITECTURE + SG2 | Brak | Po akceptacji i mandacie: baseline, A/B i gate |
-| E1-T02 | NIE_ROZPOCZĘTY | SG2 | Brak | Po T01: dwie przestrzenie i Preview |
-| E1-T03 | NIE_ROZPOCZĘTY | SG2 | Brak | Po T02: próby funkcjonalne i izolacji |
-| E1-T04 | NIE_ROZPOCZĘTY | SG2 + ARCHITECTURE reviewer | Brak | Po T03: iteracje, lifecycle, odbiór i pomiar |
-| E1-T05 | NIE_ROZPOCZĘTY | ARCHITECTURE + SG2 | Brak | Po T04: runbook, publikacje, readback i freeze |
-| E1 | NIE_ROZPOCZĘTY | ARCHITECTURE (koordynacja), SG2 (pilot) | Brak | Trwały zapis v0.3 → akceptacja exact rewizji → osobny mandat → T01 i realizacja pełna lub częściowa |
+| E1-T01 | ZAKOŃCZONY | ARCHITECTURE + SG2 | 29.11.2026, wybór B przed 35. min. Baseline pilota [35f2a02](https://github.com/profitia/SG-dev/tree/35f2a02a6ceb65bf4754e39eb7c5c7b309cf2b23). Trzy rejestracje profilowe i trzy preflighty z potwierdzeniem begin, po 11 PASS. | Forecasts ma bezpieczny test fixture. Brak kwalifikowanego drugiego projektu BSDC z gotową powierzchnią ZSRIR, a PCI jest hostem demonstracyjnym. |
+| E1-T02 | CZĘŚCIOWY | SG2 | Reuse dedykowanego Forecasts i uruchomienie prywatnego PCI w osobnym Codespace. Pierwszy nowy egzemplarz PCI miał niedziałające przekierowanie edytora. Zatrzymano go i uruchomiono działający egzemplarz. Oba użyteczne hosty bazują na `35f2a02a6ceb65bf4754e39eb7c5c7b309cf2b23`, mają osobne krótkie branche i czysty checkout. | Brakuje drugiego Preview i drugiej kwalifikowanej Karty BSDC w pilocie. |
+| E1-T03 | CZĘŚCIOWY | SG2 | Forecasts przeszedł 23/23 testów fixture Dashboard. Build PCI, 7/7 testów serwera i 4/4 lokalnych testów przeglądarkowych zakończyły się powodzeniem. Zalogowana sesja otworzyła /v3 przez prywatny port 3672. Cena 0 blokowała dalszy krok, 1000 umożliwiła wyliczenie ceny. Bez sesji HEAD zwrócił 401, a GET 302. | Brak testu dwóch Preview. Identity i tenant scope są poza zakresem faktycznie użytych fixture. |
+| E1-T04 | CZĘŚCIOWY | SG2 + ARCHITECTURE reviewer | Po zatrzymaniu Forecasts PCI nadal działał. Po całkowitym zatrzymaniu PCI ponowiono Forecasts (23/23, 8 s). Po restarcie oba zachowały stan i rewizję. PCI sprawdził sumy builda, wystartował w 6 s od gotowego terminala i wrócił pod ten sam prywatny adres. | Owner niedostępny. Samodzielny odbiór i dwie iteracje produktowe z osobnymi rewizjami pozostają otwarte. |
+| E1-T05 | CZĘŚCIOWY | ARCHITECTURE + SG2 | Rozliczenie ścieżki B i instrukcja w tej Karcie, próby SG2 w rejestrach profilowych. Bez udostępniania adresu prywatnego Preview w publicznym PDR. | Odbiór Ownera oraz freeze AS-BUILT v1.0 pozostają otwarte. |
+| E1 | CZĘŚCIOWY | ARCHITECTURE (koordynacja), SG2 (pilot) | Samodzielne wykonanie wariantu B w zatwierdzonym mandacie. | Owner samodzielnie odtwarza scenariusz PCI i decyduje o przyjęciu zakresu B lub utrzymaniu otwartego DoD. |
 
 W trakcie wykonania dopisywać fakty, znaczniki czasu, rzeczywiste koszty, dokładne zasoby i identyfikatory, wyniki negatywne, decyzje i kolejny krok. Nie zastępować dowodów kopiami raportów.
 
@@ -219,14 +219,14 @@ W trakcie wykonania dopisywać fakty, znaczniki czasu, rzeczywiste koszty, dokł
 
 | ID | Kryterium | Scenariusz / task | Planowany dowód | Stan |
 |---|---|---|---|---|
-| FINAL-01 | Dwa odrębne projekty BSDC z własnymi nazwanymi Codespaces, prawidłowy profil, krótkie branche, odrębny stan | S01 / T01–T02 | Powiązania initiativeId–workspace, rzeczywiste identyfikatory, profile, HEAD, odczyt zasobów | PENDING |
-| FINAL-02 | Dwa prywatne użyteczne Preview równocześnie; iteracja A→B i B→A niezależna | S02/S04 / T02–T04 | Dwa dostępne URL/rev, wyniki akcji i porównanie stanu przed/po | PENDING |
-| FINAL-03 | Bezpieczeństwo dostępu, danych, tenant scope (gdy stosowalne) i repo; brak niedozwolonych połączeń, kolizji, migracji i zapisów | S06 / T01–T04 | Prestart gate, testy pozytywne/negatywne, rzeczywiste połączenia, role i zakres fixture lub Identity | PENDING |
-| FINAL-04 | Samodzielny wstępny odbiór Ownera obu Preview w dozwolonej ścieżce | S03 / T04 | Zapis rzeczywistej akcji i wyniku Ownera, bez obejścia dostępu; moderowana demonstracja sama nie wystarcza | PENDING |
-| FINAL-05 | Trwałość, niezależne zatrzymanie i wznowienie całych Codespaces, możliwość odtworzenia; brak zależności od jednego egzemplarza | S05 / T04–T05 | Odczyt retencji/Keep, stop/start obu bez wpływu na drugi, zachowany stan, repo i konfiguracja, niedestrukcyjny dowód odtwarzalności | PENDING |
-| FINAL-06 | Lokalne iteracje nie wymagają czekania na cudze CI, merge ani deployment wspólnego Development | S04/S07 / T04–T05 | Dwie zmierzone iteracje, zero tego oczekiwania, brak shared release, czasy i akcje Ownera | PENDING |
-| FINAL-07 | Powtarzalny wzorzec, koszty, granice do ok. pięciu projektów i migration readiness; brak zmian GSL/SDK/ochrony main/Staging/Production | S07 / T01/T05 | Runbook, porównywalny baseline lub NOT_VERIFIED, koszty lub NOT_VERIFIED z przyczyną, konfiguracja i diff, lista punktów adaptacji; brak obietnicy zmierzonej skalowalności | PENDING |
-| FINAL-AS-BUILT | AS-BUILT v1.0 zgodny z §6.5, opublikowany i powiązany z PDR, profilowy closeout | S07 / T05 | ARCHITECTURE publikuje PDR/AS-BUILT; SG2 dostarcza dowody i PMOS/PHR; Git SHA, readback, immutable link, downstream | PENDING |
+| FINAL-01 | Dwa odrębne projekty BSDC z własnymi nazwanymi Codespaces, prawidłowy profil, krótkie branche, odrębny stan | S01 / T01–T02 | Powiązania initiativeId–workspace, rzeczywiste identyfikatory, profile, HEAD, odczyt zasobów | CZĘŚCIOWY |
+| FINAL-02 | Dwa prywatne użyteczne Preview równocześnie; iteracja A→B i B→A niezależna | S02/S04 / T02–T04 | Dwa dostępne URL/rev, wyniki akcji i porównanie stanu przed/po | CZĘŚCIOWY |
+| FINAL-03 | Bezpieczeństwo dostępu, danych, tenant scope (gdy stosowalne) i repo; brak niedozwolonych połączeń, kolizji, migracji i zapisów | S06 / T01–T04 | Prestart gate, testy pozytywne/negatywne, rzeczywiste połączenia, role i zakres fixture lub Identity | CZĘŚCIOWY (próby dla fixture) |
+| FINAL-04 | Samodzielny wstępny odbiór Ownera obu Preview w dozwolonej ścieżce | S03 / T04 | Zapis rzeczywistej akcji i wyniku Ownera, bez obejścia dostępu; moderowana demonstracja sama nie wystarcza | PENDING (odbiór Ownera) |
+| FINAL-05 | Trwałość, niezależne zatrzymanie i wznowienie całych Codespaces, możliwość odtworzenia; brak zależności od jednego egzemplarza | S05 / T04–T05 | Odczyt retencji/Keep, stop/start obu bez wpływu na drugi, zachowany stan, repo i konfiguracja, niedestrukcyjny dowód odtwarzalności | CZĘŚCIOWY |
+| FINAL-06 | Lokalne iteracje nie wymagają czekania na cudze CI, merge ani deployment wspólnego Development | S04/S07 / T04–T05 | Dwie zmierzone iteracje, zero tego oczekiwania, brak shared release, czasy i akcje Ownera | CZĘŚCIOWY |
+| FINAL-07 | Powtarzalny wzorzec, koszty, granice do ok. pięciu projektów i migration readiness; brak zmian GSL/SDK/ochrony main/Staging/Production | S07 / T01/T05 | Runbook, porównywalny baseline lub NOT_VERIFIED, koszty lub NOT_VERIFIED z przyczyną, konfiguracja i diff, lista punktów adaptacji; brak obietnicy zmierzonej skalowalności | CZĘŚCIOWY |
+| FINAL-AS-BUILT | AS-BUILT v1.0 zgodny z §6.5, opublikowany i powiązany z PDR, profilowy closeout | S07 / T05 | ARCHITECTURE publikuje PDR/AS-BUILT; SG2 dostarcza dowody i PMOS/PHR; Git SHA, readback, immutable link, downstream | PENDING (freeze v1.0) |
 
 Pełny wynik biznesowy wymaga FINAL-01–07. Ograniczony dowód (w tym ścieżka B: Preview PCI + test Forecasts, dwa worktrees, dwa scenariusze PCI jednego projektu, sam pokaz moderowany albo niepotwierdzona trwałość) rozliczyć CZĘŚCIOWY/ZABLOKOWANY zależnie od faktów. Inny próg akceptacji tylko po jawnej decyzji Ownera dotyczącej zakresu. Brak AS-BUILT pozostawia formalny closeout otwarty; nie unieważnia wykazanego wyniku biznesowego. Nie wymagać pełnego merge/release pilota do wspólnego Render Development. Bez dowodów nie ogłaszać PASS.
 
@@ -236,7 +236,21 @@ Stały plik wskazano w metryce. E1-T05 przygotowuje AS-BUILT v1.0 na podstawie r
 
 | Cykl | Wynik biznesowy | Formalny closeout | AS-BUILT / freeze | Punkt wznowienia |
 |---|---|---|---|---|
-| C01 | NIE_ROZPOCZĘTY | NIE_ROZPOCZĘTY | PLANNED / brak | v0.3 skonsolidowana — trwała publikacja i formalna akceptacja przed osobnym E1 |
+| C01 | CZĘŚCIOWY, wariant B z §3.2 | OTWARTY | IN_PROGRESS. Freeze v1.0 oczekuje na uzgodnione zamknięcie. | Samodzielny odbiór PCI i decyzja Ownera o dalszym rozliczeniu C01. |
+
+#### Instrukcja samodzielnego odbioru PCI i wznowienia
+
+1. W [GitHub Codespaces](https://github.com/codespaces) otwórz **SG2 PCI C01** w tej samej autoryzowanej tożsamości GitHub, która jest właścicielem przestrzeni. Jeżeli zatrzymana, użyj **Restart codespace**. Jeśli port nie ma aktywnego procesu, w terminalu uruchom `bash /workspaces/.c01-pci-evidence/start-preview.sh`. W zakładce **Ports** wiersz **3672** powinien mieć stan **Private**. Otwórz jego adres z końcówką `/v3`.
+2. Wybierz **Bezpośrednio** → **Dalej**. Wpisz 0 jako ostatnią cenę zakupu i sprawdź blokadę **Dalej**. Wpisz 1000, przejdź dalej i wybierz **Wyznacz cenę i przejdź dalej**. Sprawdź widoczną cenę referencyjną i wykres. Zgłoś wynik w wątku projektu. Próbę należy wykonać na danych demonstracyjnych.
+3. **Forecasts** pozostaje osobną przestrzenią testową. W jej checkoutcie na rewizji bazowej, po przejściu bramek SG2 dla aktualnego zadania i przy Node/npm, odtwórz test na fixture poleceniem `cd apps/dashboard-preview` i `npm exec --yes --package=tsx@4.22.3 -- tsx --test tests/historical-forecast-view.test.ts`. Zachowany wynik z pilota można odczytać z `/workspaces/.c01-forecasts-evidence/forecast-fixture.tap`.
+
+**Odtworzenie po utracie workspace.** Wznowienie tego samego Codespace zachowuje roboczy checkout. Po wygaśnięciu odtwórz z autoryzowanego `profitia/SG-dev` przez istniejący devcontainer SG2, przypnij bazę `35f2a02a6ceb65bf4754e39eb7c5c7b309cf2b23` na osobnym branchu i zastosuj [runbook SG2/ARCHITECTURE](../../../runbooks/parallel-development-workspaces-v1.md). Dla PCI przejdź do `apps/sg2-price-change-index-demo`, w środowisku bez sekretów uruchom `npm ci --install-links --include=dev --no-audit --no-fund`, `npm run build`, `npm test` i `PORT=3672 node server.mjs`. Przekieruj wyłącznie prywatny port 3672 dla tego Preview. Do odtworzenia nie potrzeba lokalnego stanu aplikacji: komponent używa fixture i stan sesji przeglądarki jest chwilowy. Skrypt na hoście służy do ponownego uruchomienia już sprawdzonego builda. Trwałe zmiany kodu przechowuj w Git zgodnie z routingiem.
+
+**Pomiar i granice.** W zatrzymanym PCI test Forecasts ponownie przeszedł w 8 s z cache. Serwer PCI uruchomił się ponownie w 6 s po powrocie terminala, pod tym samym prywatnym adresem. Czasy nie obejmują startu VM ani pierwszej instalacji. Obie próby odbyły się bez oczekiwania na CI, merge i wspólny release. Brak reprezentatywnego pomiaru przed/po oraz dwóch iteracji produktowych, więc przyspieszenie długoterminowe pozostaje niezmierzone. Owner wykonał 0 akcji w trakcie wykonania, zaplanowano jedno późniejsze okno odbioru. Próby i rozliczenie profilu SG2 są zarejestrowane jako `SG2-ARCH-PARALLEL-C01-FORECASTS-20261129` i `SG2-ARCH-PARALLEL-C01-PCI-20261129`. Koordynację zapisano jako `ARCH-PARALLEL-DEVELOPMENT-20261129-E1`.
+
+**Koszt i utrzymanie.** W docelowym układzie są dwa użyteczne hosty po 2 rdzenie, 8 GB RAM i 32 GB dysku, z auto-stop po 30 min i konfiguracją retencji 30 dni. Pierwszy nieudany egzemplarz PCI został zatrzymany i do wygaśnięcia może obciążać storage. Konserwatywny wariant kalkulacji dla trzech przydziałów po 32 GB przez miesiąc i do 4 h pracy na każdy host to 8,88 USD przed przydziałem i podatkami. To szacunek Codespaces według [cennika GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces#pricing). Rzeczywiste zużycie i krańcowy koszt istniejącego zaplecza PMOS/Memoros pozostają `NOT_VERIFIED`. Forecasts zatrzymano po próbie. PCI zatrzymuje się automatycznie po 30 min bezczynności. Po powrocie sprawdź stan i wznów go, jeśli potrzeba. Bezterminowa retencja i koszty po pierwszym miesiącu pozostają do osobnego rozstrzygnięcia.
+
+**Skalowanie i przenośność.** Wzorzec odtwarzania opiera się na istniejącym devcontainerze, Git i wybranych skryptach aplikacji. Pięciu równoległych projektów nie testowano. Wzrost zależy od przydziału compute, storage, limitu aktywnych instancji i gotowości bezpiecznych scenariuszy. Przy transferze repozytorium wymagają sprawdzenia i ewentualnej adaptacji płatnik, polityka Codespaces, autoryzowana tożsamość właściciela prywatnego portu i adresy dostępu. Kwalifikacja migracji pozostaje `NEEDS_ADAPTER`. Nie tworzono nowych powiązań w kodzie, sekretów, wdrożeń Render ani zmian w chronionym Runtime.
 
 ## 6. F — decyzje, checklista i gotowość
 
@@ -258,7 +272,7 @@ Stały plik wskazano w metryce. E1-T05 przygotowuje AS-BUILT v1.0 na podstawie r
 | D-12 | **OWNER DIRECTION — 29.11.2026** | Przygotować finalną Kartę v0.3 do akceptacji i publikacji. Bez uruchamiania E1. |
 | D-13 | **OWNER_APPROVED — 29.11.2026** | Owner formalnie zaakceptował projekt rozwiązania i kompletną roadmapę END-TO-END z [dokładnej rewizji Karty v0.3](https://github.com/profitia/SG-dev/blob/dd9d353d96acae49a0eef1c57c0924236e6acf54/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md), commit `dd9d353d96acae49a0eef1c57c0924236e6acf54`, blob `46a93f67496489b83f7e981adfd3782a9a7f9577`. Akceptacja obejmuje wszystkie założenia, ograniczenia, pełny Business DoD, warunkową ścieżkę częściową, timebox 240 min oraz limit 50 USD z interpretacją okresu rozliczeniowego w §5.1. E1 wymaga osobnej dyspozycji `URUCHOM ETAP E1`. |
 
-D-09–D-12 dokumentują wcześniejsze decyzje zakresowe. Formalna akceptacja projektu i roadmapy jest zapisana w D-13. Wykonawcze potwierdzenie A/B pozostaje w T01.
+D-09–D-12 dokumentują wcześniejsze decyzje zakresowe. Formalna akceptacja projektu i roadmapy jest zapisana w D-13. Wybór ścieżki B potwierdzono w T01.
 
 ### 6.2 Pełna checklista BSDC v1.2 — 29 kryteriów
 
@@ -292,15 +306,15 @@ D-09–D-12 dokumentują wcześniejsze decyzje zakresowe. Formalna akceptacja pr
 | F1 | USTALONE | Wymagania, propozycje i kwestie otwarte, §6.1 |
 | F2 | USTALONE | Obie recenzje i niezależne odczyty; materialna delta rozliczona warunkowym planem i decyzjami Ownera, bez trzeciej rundy |
 | F3 | USTALONE | OWNER_APPROVED dla projektu rozwiązania i kompletnej roadmapy END-TO-END; D-13 oraz metryka wskazują dokładny commit i blob |
-| F4 | W_TRAKCIE | Model wykonawczy i punkt wznowienia opisane w trwałej Karcie; osobny mandat E1 pozostaje do wydania |
+| F4 | W_TRAKCIE | Mandat E1 wydany 29.11.2026. Wynik częściowy i punkt wznowienia w §6.3. Końcowy odbiór pozostaje otwarty. |
 
 **Stan checklisty v0.3 po formalnej akceptacji projektu i roadmapy:** 29 kryteriów; 20 USTALONE, 8 W_TRAKCIE, 1 NIE_DOTYCZY. Osiem otwartych kryteriów zachowuje dotychczasowy status.
 
-### 6.3 Punkt wznowienia — oczekiwanie na osobny mandat E1
+### 6.3 Punkt wznowienia — odbiór wyniku częściowego
 
-**OWNER_APPROVED / E1 NIE_ROZPOCZĘTY.** Kartę v0.3 opublikowano na `main` przez [PR #1352](https://github.com/profitia/SG-dev/pull/1352). D-13 utrwala późniejszą formalną akceptację dokładnej rewizji projektu i roadmapy END-TO-END.
+**OWNER_APPROVED / E1 CZĘŚCIOWY.** D-13 utrwala formalną akceptację projektu i roadmapy. Dyspozycja Ownera z 29.11.2026 uruchomiła E1. Wynik ścieżki B opisano w §5.4–5.6.
 
-Następny krok to odrębna dyspozycja Ownera `URUCHOM ETAP E1` dla tej inicjatywy według zaakceptowanej rewizji. Do tego momentu E1 pozostaje bez mandatu wykonawczego, a `AS_BUILT_STATUS` pozostaje `PLANNED`.
+W jednym oknie odbioru Owner otwiera prywatny PCI jako właściciel Codespace, przechodzi próbę opisaną w §5.6 i podaje jej wynik. Następnie może formalnie przyjąć wariant B w sprawdzonym zakresie albo pozostawić pełne DoD otwarte. Dalsze płatne utrzymanie po pierwszym miesiącu i retencja bezterminowa wymagają osobnej decyzji kosztowej. Odbiór rzeczywisty będzie podstawą uzupełnienia `FINAL-AS-BUILT` i formalnego zamknięcia cyklu.
 
 **Delta v0.2 → v0.3:** obie recenzje skonsolidowane; kandydaci Forecasts/ZSRIR i uczciwy wariant częściowy PCI; kwalifikacja do 35 min, starty do 90 min; doprecyzowanie PMOS/bind/retencji/odtworzenia; samodzielna autoryzowana tożsamość; limit 50 USD bez wcześniejszych sublimitów; warunkowa estymacja i rezerwa closeout; aktualizacja checklisty i decyzji Ownera; następny krok trwały zapis i exact akceptacja. Bez rozszerzenia C01 i bez uruchomienia E1.
 
