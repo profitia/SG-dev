@@ -1160,6 +1160,23 @@
         "ARCHITECTURE"
       ],
       "onboardingAuthorization": "G1 GRANTED: explicit owner Stage 1 execution of accepted PDR revision 8, 2026-11-12; ARCH-CIC-QUALITY-STAGE1-G1-20261112; Canon/evidence/2026-11-12-assistant-quality-stage1-g1-onboarding.md. Development source registration only; resources remain human-owner-only; no administrative data/service grant, Stage 2, Staging or Production."
+    },
+    {
+      "id": "ARCH-BASE-005",
+      "capability": "Governance",
+      "name": "Architecture Routing Classifier",
+      "pathPatterns": [
+        "scripts/architecture-classify.mjs"
+      ],
+      "currentOwner": "Governance Source Layer",
+      "currentResponsibility": "Read-only classification of registered architecture routing paths and ownership.",
+      "baselineClassification": "ALIGNED",
+      "parentSurfaceId": "SG2-BASE-020",
+      "cleanupReason": null,
+      "classificationReferenceSha": "6d3d81e1b81fa368be85a966ca65beae511f43ce",
+      "allowedProjectKeys": [
+        "ARCHITECTURE"
+      ]
     }
   ],
   "cleanupFindings": [
