@@ -5,6 +5,7 @@ import { createAcgLegacyRecurringFixture } from '../../packages/platform-contrac
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import test from 'node:test'
+import { resolveDevelopmentBridge } from './development-bridge.mjs'
 import { fileURLToPath } from 'node:url'
 
 const repositoryRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..')
@@ -12,7 +13,7 @@ const repositoryRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'
 // Actual reviewed Git objects and the actual origin/main ledger, not a
 // fabricated passing history. Deliberately corrupted readers below are
 // negative-only; the existing physical BSDC/Calendar regression is unchanged.
-import { editorialTrustedPredecessor, EDITORIAL_CANON_SOURCE_REVIEW, bsdcManifestContinuityTrustedCurrent, BSDC_MANIFEST_CONTINUITY, assertPrivateRecurringProvenance, universalWrapperV13LegacyView } from './controlled-package-ci.mjs'
+import { editorialTrustedPredecessor, EDITORIAL_CANON_SOURCE_REVIEW, bsdcManifestContinuityTrustedCurrent, BSDC_MANIFEST_CONTINUITY, assertPrivateRecurringProvenance, legacyManifestContinuityViews, universalWrapperV13LegacyView } from './controlled-package-ci.mjs'
 
 const acgCanonSource='be51c2d0cdfba0504197898db4c981197202e918'
 const acgCanonPrevious='a03956b6752227a7a14e44887feabd50a0ad1054'
@@ -106,12 +107,17 @@ assert.equal(acgDigest(acgHistoricalRead(BSDC_MANIFEST_CONTINUITY.testPath)),BSD
 const acgAuthorityRef='refs/remotes/origin/main'
 const acgAuthorityRead=p=>acgCanonHistory(acgAuthorityRef,p)
 const assertAcgAuthority=()=>{
- const read=universalWrapperV13LegacyView(acgAuthorityRead,acgCanonHistory)??acgAuthorityRead
+ const [read]=legacyManifestContinuityViews(acgAuthorityRead,acgCanonHistory)
  assert.equal(acgDigest(read(acgCanonManifest)),acgCanonManifestHash)
 }
 
+const bsdcActivationBase='e295103b58d4d9c2c44358b9dbed05c869df107e'
+const bsdcCanon='Canon/v1.2-business-solution-design-and-canonization-canon.md'
+const bsdcLauncher='docs/agent-instructions/bsdc-launcher-v1.2.md'
+const liveRead=p=>fs.readFileSync(path.join(repositoryRoot,p))
+
 test('Universal v1.3 verifies its documentation before reading the original ACG authority',()=>{
- const live=p=>fs.readFileSync(path.join(repositoryRoot,p))
+ const live=p=>acgCanonHistory(bsdcActivationBase,p)
  const historical=universalWrapperV13LegacyView(live,acgCanonHistory)
  assert(historical,'the exact v1.3 transition must be recognised')
  assert.equal(acgDigest(historical(acgCanonManifest)),acgCanonManifestHash)
@@ -124,6 +130,55 @@ test('Universal v1.3 verifies its documentation before reading the original ACG 
  assert.throws(()=>universalWrapperV13LegacyView(live,brokenHistory),/UNIVERSAL_WRAPPER_V13_PREDECESSOR_REJECTED/)
  const changedManifest=p=>p===acgCanonManifest?Buffer.concat([live(p),Buffer.from('\n')]):live(p)
  assert.equal(universalWrapperV13LegacyView(changedManifest,acgCanonHistory),null)
+})
+
+test('BSDC v1.2 is the only active BSDC pair on all three Development profiles',()=>{
+ for(const profile of ['SG2','ARCHITECTURE','SRM']){
+  const plan=resolveDevelopmentBridge(profile,repositoryRoot)
+  assert.equal(plan.entrypoint,'AGENTS.md')
+  assert.equal(plan.selectionGrantsMutationAuthority,false)
+  assert.deepEqual(plan.canonLoadOrder.filter(p=>/bsdc-launcher|business-solution-design-and-canonization-canon/.test(p)),[bsdcCanon,bsdcLauncher])
+ }
+ for(const p of [bsdcCanon,bsdcLauncher]){
+  const old=p.replace('v1.2','v1.1')
+  assert.deepEqual(liveRead(old),acgCanonHistory(bsdcActivationBase,old))
+ }
+ const canon=liveRead(bsdcCanon).toString()
+ const launcher=liveRead(bsdcLauncher).toString()
+ const agents=liveRead('AGENTS.md').toString()
+ for(const command of ['URUCHOM BSDC v1.2','WZNÓW BSDC v1.2']){
+  assert(launcher.includes(command))
+  assert(agents.includes(command))
+ }
+ assert(launcher.includes('WZNÓW BSDC v1.2 — KONTYNUACJA'))
+ const expected=['A','B','C','D','E','F'].flatMap((letter,index)=>Array.from({length:[4,4,5,6,6,4][index]},(_,n)=>letter+(n+1)))
+ assert.deepEqual([...canon.matchAll(/^- \[ \] \*\*([A-F]\d+)\.\*\*/gm)].map(match=>match[1]),expected)
+ assert.match(canon,/\*\*E6\.\*\*[^\n]*FINAL-AS-BUILT[^\n]*odrębną wyraźną decyzję właściciela/)
+ assert.match(canon,/^### 6\.5\.[^\n]*AS-BUILT/m)
+ assert.match(canon,/^### 6\.6\.[^\n]*Continuous Evolution/m)
+ assert.match(canon,/ten sam PDR i ten sam plik AS-BUILT/)
+ assert.match(canon,/zachowują ważność dotychczasowych odbiorów i zamrożonych rewizji/)
+})
+
+test('Exact BSDC v1.2 authority leaves the immutable historical ACG/BSDC graph verifiable',()=>{
+ const published=(ref,p)=>ref===acgAuthorityRef?liveRead(p):acgCanonHistory(ref,p)
+ const [historical]=legacyManifestContinuityViews(liveRead,published)
+ assert.equal(acgDigest(historical(acgCanonManifest)),acgCanonManifestHash)
+ assert.deepEqual(historical('AGENTS.md'),acgCanonHistory(bsdcActivationBase,'AGENTS.md'))
+ const view=bsdcManifestContinuityTrustedCurrent(acgHistoricalRead,published)
+ assert.deepEqual(view(acgCanonManifest),acgCanonHistory(BSDC_MANIFEST_CONTINUITY.baseSha,acgCanonManifest))
+})
+
+test('BSDC v1.2 historical projection rejects altered documents, routing and predecessor bytes',()=>{
+ for(const path of [bsdcCanon,bsdcLauncher,'Canon/registries/current-architecture-baseline-v1.json','AGENTS.md']){
+  const tampered=p=>p===path?Buffer.concat([liveRead(p),Buffer.from('\nUNAPPROVED')]):liveRead(p)
+  assert.throws(()=>legacyManifestContinuityViews(tampered,acgCanonHistory),/BSDC_V12_DOCUMENT_BYTES_REJECTED/)
+ }
+ const brokenHistory=(ref,p)=>ref===bsdcActivationBase&&p===acgCanonManifest?Buffer.alloc(0):acgCanonHistory(ref,p)
+ assert.throws(()=>legacyManifestContinuityViews(liveRead,brokenHistory),/BSDC_V12_PREDECESSOR_REJECTED/)
+ const unknown=p=>p===acgCanonManifest?Buffer.concat([liveRead(p),Buffer.from('\n')]):liveRead(p)
+ const [unprojected]=legacyManifestContinuityViews(unknown,acgCanonHistory)
+ assert.strictEqual(unprojected,unknown)
 })
 
 test('ACG published exact authority authenticates its predecessor before historical BSDC traversal',()=>{
