@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "9285c6c424d22dd12f1f02cda45c4a01a88380a6",
+  "sourceSnapshotSha": "7c0184948e7f60fb0847055867fa42103a5c713a",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -62,7 +62,7 @@
     "apps/architecture-lab/test/insights-e1.test.mjs": "76466e01007c0bf2b7340685e9fbeff9eac787aa2cb8b7a663a328f3a7802d3e",
     "apps/architecture-lab/test/knowledge-source.test.mjs": "27b245f9c9a5cdbdd4b8c6e9ac7b28d91c2558bf4ee960222cd6fbd15fa78bd2",
     "apps/architecture-lab/test/manifest-successor-continuity.test.mjs": "15de435a6ec35e36fb0fe3357f04f8300335824730186f26cf0b48f2e4b21b72",
-    "apps/architecture-lab/test/market-calendar-source.test.mjs": "9e03ec2e1f2754c5713a7eae14bbe4b245e45ccbe274c6c262350d48809af321",
+    "apps/architecture-lab/test/market-calendar-source.test.mjs": "7030432278373af9b75bde4ba3ab0df2981f960b577c5058a81258f1aee372f3",
     "apps/architecture-lab/test/payload-capture-publication.test.mjs": "63dfb8723345e0803185c85545939c2ee51ec6d750d6509040d3ef74050ccbf3",
     "apps/architecture-lab/test/private-recurring-source.test.mjs": "d08bea51793c1c220234412b9e8e197b107e5c123f30dfb65ed7da730084e296",
     "apps/architecture-lab/test/sdk-compatibility.test.mjs": "66e7706c48f4831ec1b0331629bd46f25e48d15e2599a70d7472fcac1a441078",
@@ -2215,7 +2215,7 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "6b138c57626f6cf46fc2c4bd2c235d3707a3a50e",
+    "sourceSnapshotSha": "1c71241a41566feee8b56bf8efcf02654b3a9f1a",
     "baseAbsences": [],
     "inputs": {
       "apps/sg-runtime/components/benchmark-finder/benchmark-finder-client.tsx": "146e42486ddfe4ce57b4d7200a3d43acf69382609adc9d69cd31bc589d41aaae",
