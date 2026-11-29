@@ -11,14 +11,14 @@
 | Owner biznesowy | Właściciel Profitia |
 | Profile uczestniczące | ARCHITECTURE (prowadzący), SG2 (pilot i adopcja), SRM (przyszła możliwość adopcji, bez zadania w C01) |
 | Status | OWNER_APPROVED; projekt rozwiązania i roadmapa END-TO-END zaakceptowane 29.11.2026 (D-13); Karta opublikowana na `main` |
-| Cykl | C01 zamknięty w odebranym ograniczonym zakresie na mocy D-15. |
+| Cykl | C01 zamknięty w odebranym ograniczonym zakresie na mocy D-15. C02 — Real Market Data Integration, kwalifikacja wykonana, etap ZABLOKOWANY przed odczytem danych. |
 | Budżet wykonawczy | 240 min elapsed od osobno autoryzowanego startu E1 do rozliczenia; pełny wynik warunkowy. Limit kosztów dodatkowych 50 USD, nie cel wydatków; reguły §5.1. Oddzielnie mierzyć pracę, oczekiwanie, czas Ownera i koszty. |
 | Authority | profitia/SG-dev / main |
 | Kanoniczna ścieżka PDR | `Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md` |
 | Stała ścieżka AS-BUILT | [AS-BUILT v1.0 C01](arch-parallel-development-20261129-as-built.md) |
 | AS_BUILT_STATUS | PUBLISHED_VERIFIED. [Freeze v1.0 C01](https://github.com/profitia/SG-dev/blob/e63760c9b7e93bee5d9d6720bda427c9dcf7242f/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129-as-built.md), 29.11.2026. Końcowy freeze całej inicjatywy po osobnym odbiorze Real Market Data Integration. |
 | Zaakceptowana rewizja Git / decyzja | [Karta v0.3](https://github.com/profitia/SG-dev/blob/dd9d353d96acae49a0eef1c57c0924236e6acf54/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md), commit `dd9d353d96acae49a0eef1c57c0924236e6acf54`, blob `46a93f67496489b83f7e981adfd3782a9a7f9577`; decyzja D-13 z 29.11.2026 obejmuje projekt i kompletną roadmapę END-TO-END |
-| Mandat bieżący | Owner wydał `URUCHOM ETAP E1 — FULL AUTOPILOT` 29.11.2026. Start 14:47 CET, limit do 18:47 CET, ścieżka częściowa zgodna z D-13 i §3.2. Wznowienie 29.11.2026 o 17:39 CET z zachowaniem tego samego limitu. D-15 zatwierdza rozliczenie zakresu C01. D-16 utrzymuje zakres Real Market Data Integration z §6.4. Wykonanie oczekuje na osobny mandat. |
+| Mandat bieżący | Owner wydał `URUCHOM ETAP E1 — FULL AUTOPILOT` 29.11.2026. Start 14:47 CET, limit do 18:47 CET, ścieżka częściowa zgodna z D-13 i §3.2. Wznowienie 29.11.2026 o 17:39 CET z zachowaniem tego samego limitu. D-15 zatwierdza rozliczenie zakresu C01. D-17 zatwierdza D-16 i osobno uruchamia Real Market Data Integration zgodnie z §6.4–6.5. Start 29.11.2026 o 19:04 CET, limit do 22:04 CET, dodatkowe koszty do 10 USD. |
 | Baseline recenzji Codex | `7e3f25c99854076512fae6f3bfa3698915079b06` (main w czasie recenzji); nie jest SHA tej Karty |
 
 ## 1. A — potrzeba i wynik biznesowy
@@ -242,7 +242,8 @@ Stały plik wskazano w metryce. E1-T05 przygotowuje AS-BUILT v1.0 na podstawie r
 
 | Cykl | Wynik biznesowy | Formalny closeout | AS-BUILT / freeze | Punkt wznowienia |
 |---|---|---|---|---|
-| C01 | ODEBRANY OGRANICZONY ZAKRES — D-15, jawne odstępstwo FINAL-01 | ZAMKNIĘTY W ODEBRANYM ZAKRESIE | PUBLISHED_VERIFIED · [AS-BUILT v1.0](https://github.com/profitia/SG-dev/blob/e63760c9b7e93bee5d9d6720bda427c9dcf7242f/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129-as-built.md) · 29.11.2026 · commit `e63760c9b7e93bee5d9d6720bda427c9dcf7242f` | Osobna decyzja dla Real Market Data Integration, §6.4. |
+| C01 | ODEBRANY OGRANICZONY ZAKRES — D-15, jawne odstępstwo FINAL-01 | ZAMKNIĘTY W ODEBRANYM ZAKRESIE | PUBLISHED_VERIFIED · [AS-BUILT v1.0](https://github.com/profitia/SG-dev/blob/e63760c9b7e93bee5d9d6720bda427c9dcf7242f/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129-as-built.md) · 29.11.2026 · commit `e63760c9b7e93bee5d9d6720bda427c9dcf7242f` | Kontynuacja w C02, §6.4. |
+| C02 | ZABLOKOWANY przed odczytem danych · brak odbioru | Rozliczono kwalifikację. Końcowy odbiór pozostaje otwarty. | Obowiązuje ostatni odebrany freeze C01. | Potwierdzić dopuszczenie serwerowego odczytu z Codespace oraz prawo Source do kalkulacji i prywatnego wyświetlenia. |
 
 #### Samodzielny dostęp, restart i odtworzenie
 
@@ -280,6 +281,7 @@ Stały plik wskazano w metryce. E1-T05 przygotowuje AS-BUILT v1.0 na podstawie r
 | D-14 | **OWNER — 29.11.2026, WZNÓW E1 / C01** | Owner potwierdził własne pozytywne otwarcie PCI i analizę ceny. Utrzymał pełny Business DoD i zlecił dalsze wykonanie w E1 w pozostałym czasie. Zakres B pozostaje bez końcowej akceptacji. |
 | D-15 | **OWNER — 29.11.2026, ZAKOŃCZENIE C01** | Owner potwierdził samodzielne otwarcie Preview Forecasts i zaakceptował dwa modele w pilocie. Forecasts i PCI stanowią dwie odebrane niezależne powierzchnie, z jawnym odstępstwem od FINAL-01 z powodu braku odrębnej Karty BSDC PCI. Zasada trwałego dedykowanego Codespace dla każdego długoterminowego projektu BSDC pozostaje w mocy. Real Market Data Integration to ostatni planowany zakres i wymaga odrębnego mandatu. |
 | D-16 | **OWNER DIRECTION — 29.11.2026, REUSABLE PROJECT CONNECTIVITY** | Owner utrzymuje zakres Real Market Data Integration. Dedykowane Codespaces przyszłych projektów BSDC mają wykorzystywać istniejące standardy połączeń i Identity/E1/Source. Po odbiorze §6.4 przygotować osobny minimalny zakres Source Hub Connectivity bez rozpoczęcia wykonania. Wzorzec uwzględnić w końcowym AS-BUILT i aktywnej instrukcji rozpoczynania projektów BSDC. Szczegóły w §6.5. |
+| D-17 | **OWNER APPROVAL — 29.11.2026, URUCHOM REAL MARKET DATA INTEGRATION** | Owner akceptuje D-16 oraz [Kartę w rewizji uruchomienia](https://github.com/profitia/SG-dev/blob/36b41f9f6a0ae92f92a866240ed2eb6e0d55d114/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md), blob `78c3e7f5629b9c2045bcfbffef212ade68fb27d8`, i uruchamia §6.4–6.5 w Full Autopilot. Limit 180 minut i 10 USD dodatkowych kosztów. Rzeczywisty odbiór Ownera pozostaje warunkiem przygotowania odrębnego zakresu Source Hub Connectivity. |
 
 D-09–D-12 dokumentują wcześniejsze decyzje zakresowe. Formalna akceptacja projektu i roadmapy jest zapisana w D-13. Wybór ścieżki B potwierdzono w T01.
 
@@ -321,11 +323,11 @@ D-09–D-12 dokumentują wcześniejsze decyzje zakresowe. Formalna akceptacja pr
 
 ### 6.3 Rozliczenie C01 i punkt wznowienia
 
-**C01 — odebrany ograniczony zakres.** D-13 zachowuje zaakceptowaną rewizję projektu. D-14 zapisuje wcześniejszą analizę PCI. D-15 przyjmuje dowód niezależności dwóch powierzchni oraz potwierdza samodzielne otwarcie obu Preview. FINAL-01 ma jawne odstępstwo. Otwarte dowody i koszty są w §5.5–5.6. Priorytetem pozostaje §6.4, po osobnej dyspozycji wykonawczej. Po jego odbiorze D-16 przewiduje przygotowanie osobnego minimalnego zakresu Source Hub Connectivity.
+**C01 — odebrany ograniczony zakres.** D-13 zachowuje zaakceptowaną rewizję projektu. D-14 zapisuje wcześniejszą analizę PCI. D-15 przyjmuje dowód niezależności dwóch powierzchni oraz potwierdza samodzielne otwarcie obu Preview. FINAL-01 ma jawne odstępstwo. Otwarte dowody i koszty są w §5.5–5.6. D-17 uruchamia §6.4. Po jego odbiorze D-16 przewiduje przygotowanie osobnego minimalnego zakresu Source Hub Connectivity.
 
 **Delta v0.2 → v0.3:** obie recenzje skonsolidowane; kandydaci Forecasts/ZSRIR i uczciwy wariant częściowy PCI; kwalifikacja do 35 min, starty do 90 min; doprecyzowanie PMOS/bind/retencji/odtworzenia; samodzielna autoryzowana tożsamość; limit 50 USD bez wcześniejszych sublimitów; warunkowa estymacja i rezerwa closeout; aktualizacja checklisty i decyzji Ownera; następny krok trwały zapis i exact akceptacja. Bez rozszerzenia C01 i bez uruchomienia E1.
 
-### 6.4 Real Market Data Integration — minimalny zakres do decyzji
+### 6.4 C02 — Real Market Data Integration
 
 **Zakres.** Jeden benchmark, jedna kadencja i jeden zapisany model Current. Preferowany Brent ICE / Naive tylko po kwalifikacji. W jednym istniejącym dedykowanym Codespace odczytać serwerowo historię Macrobond już dostępną przez SG2 Development oraz zapisaną prognozę z Neon przez istniejące API Runtime. Połączyć zgodny identyfikator serii, jednostkę i kadencję. Pokazać do 30 ostatnich zapisanych obserwacji, aktualną prognozę, ich daty i pochodzenie oraz różnicę procentową liczoną w lokalnym backendzie. Prywatne Preview udostępnić Ownerowi. Zmiana jednej reguły obliczenia na gałęzi pilota ma zmienić wynik w przeglądarce bez merge do `main` i wdrożenia Render. [Odczyt historii](../../../../apps/sg-runtime/app/api/benchmark/analytics-series/route.ts) · [Odczyt Current](../../../../apps/sg-runtime/app/api/benchmark/forecast/current/route.ts)
 
@@ -334,6 +336,20 @@ D-09–D-12 dokumentują wcześniejsze decyzje zakresowe. Formalna akceptacja pr
 **Kryteria odbioru.** Owner samodzielnie otwiera prywatny Preview i widzi historię oraz gotowy Current z odpowiadającą im proweniencją. Dwie lokalne rewizje na tych samych wejściach dają oczekiwaną zmianę wyniku obliczenia. Wykazać odrzucenie dostępu bez uprawnień, brak ujawnienia tokenów i danych w logach i brak uprawnień do zapisu. Gdy nie ma uprawnienia lub danych, aplikacja pokazuje właściwy stan zamiast danych zastępczych. Odbiór odnotowuje exact SHA backendu i źródło, zakres oraz czas odczytu. Do zamknięcia uzupełnić ten sam AS-BUILT i instrukcję obsługi.
 
 **Czas i koszt.** 2–3 h po potwierdzeniu autoryzacji i danych, w tym około 30 min weryfikacji dostępu, 60–90 min integracji oraz 30–60 min prób i rozliczenia. Jedno okno Ownera 10–15 min. Czas oczekiwania na ewentualne decyzje źródłowe pozostaje poza estymacją. Około 0,36–0,54 USD compute dla 2–3 h na istniejącym 2-rdzeniowym Codespace przed przydziałem i podatkami. Zakres zakłada ponowne użycie istniejących usług, ograniczone GET i brak zakupów, płatnych odpytań Macrobond, nowych zasobów Neon lub Render, migracji, kolejek i uruchamiania prognoz. Faktyczny krańcowy koszt odczytów wymaga odnotowania w wykonaniu. [Cennik Codespaces](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces#pricing)
+
+#### Rejestr wykonania · 29.11.2026 · D-17
+
+Punktem odniesienia jest odebrany AS-BUILT C01 z §5.6. Kryteria tego pilota pozostają w §6.4.
+
+| Task | Profil i zależność | Stan i dowód |
+|---|---|---|
+| RMDI-T01 · kwalifikacja | SG2, `SG2-ARCH-PARALLEL-RMDI-QUALIFICATION-20261129` | Wykonana. Codespace Forecasts na czystej rewizji `dda2ff9124d9d747bbcff410e57f5c4bc6b418d7` uzyskał HTTP 200 z `/api/health` SG2 Development. W konfiguracji usługi tryb Clerk oraz odczyty Market i Forecast są włączone, a lista zaufanych originów nie zawiera Codespaces. Wersja live `2fd1db4890d9684b5d0989c4302f805a808f6426` wymaga tożsamości właściwej dla odbiorcy. Nie wykazano istniejącego serwerowego dopuszczenia Forecasts do obu operacji. [Render Runtime](https://dashboard.render.com/web/srv-dapa3tid0e5s73f8bc5g) · [Konfiguracja Identity w wersji live](https://github.com/profitia/SG-dev/blob/2fd1db4890d9684b5d0989c4302f805a808f6426/apps/sg-runtime/lib/platform/identity-runtime.ts) · [Weryfikacja odbiorcy w wersji live](https://github.com/profitia/SG-dev/blob/2fd1db4890d9684b5d0989c4302f805a808f6426/packages/platform-contracts/src/identity-provider.mjs) |
+| RMDI-T02 · integracja, obliczenie i prywatny Preview | SG2, po potwierdzeniu transportu i prawa Source | ZABLOKOWANY. Nie wykonano GET chronionych danych rynkowych, odczytu bezpośredniego z Neon ani zapytań do Macrobond. Prawo Source do kalkulacji i wyświetlenia, dostęp organizacji, zgodność i świeżość Brent/Naive pozostają niezweryfikowane. Brak zmian kodu produktowego lub deploymentu Render. |
+| RMDI-T03 · weryfikacja, odbiór i końcowy AS-BUILT | SG2 + ARCHITECTURE + Owner, po RMDI-T02 | Brak Preview na rzeczywistych danych, dwóch iteracji, prób uprawnień i odbioru Ownera. Ostatnim freeze pozostaje odebrany AS-BUILT C01. |
+
+**Rozliczenie kwalifikacji.** ARCHITECTURE `ARCH-PARALLEL-DEVELOPMENT-20261129-RMDI`. Preflight obu profili: po 11 kontroli PASS. Na czas kwalifikacji uruchomiono istniejący 2-rdzeniowy Codespace Forecasts. Na końcu przywrócono stan `Shutdown`, potwierdzony o 19:12 CET. Gałąź i stan plików pozostały bez zmian. Szacunek compute do 0,03 USD przed przydziałem i podatkami, przy stawce 0,18 USD/h i założeniu najwyżej 10 minut pracy. Rozliczenie płatnika niezweryfikowane. Nie zlecono zakupów, płatnych zapytań do providera ani dodatkowych zasobów. [Cennik Codespaces](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces#pricing)
+
+**Punkt wznowienia.** Wskazać istniejący kontrakt i dopuszczenie serwerowego odczytu obu chronionych projekcji dla właściwego komponentu i organizacji oraz referencję do prawa Source dla jednej serii i przewidzianego użycia. Po ich potwierdzeniu wznowić od kwalifikacji gotowego Current i kontynuować zgodnie z §6.4. Jeżeli dopuszczenie wymaga zmiany uprawnień lub wdrożenia, potrzebny jest osobny mandat. Przygotowanie zakresu Source Hub Connectivity pozostaje zależne od odbioru w §6.5.
 
 ### 6.5 Reusable Project Connectivity — doprecyzowanie Ownera
 
