@@ -1,0 +1,49 @@
+# SpendGuru Parallel Development & Environment Isolation — AS-BUILT
+
+## v1.0 · C01 Minimal Parallel Development · 29.11.2026
+
+| Pole | Wartość |
+|---|---|
+| Inicjatywa | `ARCH-PARALLEL-DEVELOPMENT-20261129` |
+| Owner i profile | Właściciel Profitia. ARCHITECTURE odpowiada za rozwiązanie i rozliczenie, SG2 za wykonanie i dowody pilota. |
+| Wynik biznesowy | **Odebrany ograniczony zakres.** D-15 obejmuje dwie niezależne powierzchnie demonstracyjne Forecasts i PCI. FINAL-01 zachowuje jawne odstępstwo. |
+| Authority i baseline | `profitia/SG-dev/main`. [Karta](arch-parallel-development-20261129.md) · [Zaakceptowany projekt D-13](https://github.com/profitia/SG-dev/blob/dd9d353d96acae49a0eef1c57c0924236e6acf54/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md) · [Karta przed decyzją zamykającą](https://github.com/profitia/SG-dev/blob/a9735929564e5babd8822adbd653852ec2d44065/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md) |
+| Środowiska | Istniejący prywatny Codespace Forecasts [`dda2ff91`](https://github.com/profitia/SG-dev/tree/dda2ff9124d9d747bbcff410e57f5c4bc6b418d7) oraz osobny prywatny Codespace PCI [`c20338f2`](https://github.com/profitia/SG-dev/tree/c20338f2c3ff6c88bdf593731eddde974ff9ca0d). Identyfikatory i adresy w prywatnym PHR. |
+| Wydanie produktu | `NOT_APPLICABLE`. Dowód z prywatnych portów na odrębnych gałęziach pilota. Dokumentacja publikowana na `main`. |
+| Wersjonowanie | Pierwszy freeze opisuje odebrany zakres C01. Kolejna wersja tego pliku ma zawierać faktyczny wynik ostatniego rozszerzenia po osobnym wykonaniu i odbiorze. |
+
+### Rezultat i wartość
+
+Przed pilotem niezależna praca na Git worktrees była możliwa, lecz projekty mogły dzielić maszynę, stan wykonania i środowisko integracyjne. W C01 dwie prywatne powierzchnie działały równolegle. Zatrzymanie jednego Codespace pozwalało kontynuować pracę na drugim. Dla długoterminowego projektu BSDC docelową jednostką pozostaje dedykowany Codespace i krótkie gałęzie zadaniowe.
+
+| Próba | Dowód wykonawczy |
+|---|---|
+| Forecasts → PCI | Miedź i Naive zmieniły Current ze 112 na 117 pkt z zachowaniem działającego PCI, jego builda i syntetycznej ceny zakupu 1000 PLN/mb. W odrębnej próbie Aluminium i Damped Holt zwróciły Current 89 pkt oraz dostępne Verification z odchyleniem 2 pkt. |
+| PCI → Forecasts | Fixture PCI zmienił cenę zakupu z 1000 na 1020 PLN/mb. Cena referencyjna dla czerwca 2024 wyniosła 1122 PLN/mb. Forecasts zachował rewizję i wynik 117 pkt. |
+| Wznowienie i odtworzenie | Po zatrzymaniu każdego z dwóch hostów drugi zachował dostępność. Oba wróciły pod te same prywatne adresy po jednym poleceniu. Świeże lokalne katalogi i cache potwierdziły odtworzenie z Git oraz wyniki 89 i 1122. |
+
+Zmiana lokalnej rewizji Forecasts od jej pobrania do potwierdzenia wyniku zajęła 2 s. Build PCI trwał 3,3 s, a rozruch po dopasowaniu blokady gałęzi 1 s. Po ponownym uruchomieniu maszyny, od gotowego terminala, polecenie startowało Forecasts w 3 s i PCI w 2 s. Czasy dotyczą tych konkretnych prób. Obie iteracje obyły się bez oczekiwania na współdzielone CI, scalenie z `main` i wdrożenie Render. Porównywalny długoterminowy baseline, skalowanie do pięciu równoległych projektów i przyspieszenie całego procesu pozostają `NOT_VERIFIED`.
+
+### Zakres odbioru i odchylenia
+
+- **Owner** potwierdził samodzielne otwarcie PCI i działanie analizy ceny w bazowej wersji. Następnie potwierdził samodzielne otwarcie Forecasts i przyjął dwa modele w pilocie. Obliczenia 89, 117 i 1122 w zaktualizowanych wersjach pozostają dowodami wykonawczymi Codex.
+- **FINAL-01 — niespełnione, jawne odstępstwo D-15.** Dwa niezależne Codespaces służyły Forecasts i PCI. PCI pozostaje powierzchnią demonstracyjną bez odrębnej Karty BSDC. Odstępstwo obowiązuje przy odbiorze C01, a zasada dedykowanego Codespace dla długoterminowego projektu BSDC zachowuje moc.
+- **FINAL-02/03/06** mają potwierdzone dowody w zakresie pilota z danymi syntetycznymi. **FINAL-04** rozliczono według rzeczywistych czynności Ownera. **FINAL-05** ma potwierdzony stop/start i odtwarzalność, z ograniczeniem retencji PCI. **FINAL-07** ma ścieżkę wznowienia i szacunek kosztu z otwartym rachunkiem rzeczywistym i skalowaniem.
+
+### Implementacja, dane i bezpieczeństwo
+
+Forecasts serwuje stronę testową na porcie 3671 z `apps/dashboard-preview/tests/c01-preview/server.ts`. Serwer wykorzystuje istniejący adapter `buildForecastPortfolioPayload` oraz dwa modele i dwie serie syntetyczne. Użytkownik wybiera serię i model. `Current` i `Verification` wynikają z adaptera Dashboard. Wejście spoza listy zwraca 400, zapis 405. PCI używa istniejącego `apps/sg2-price-change-index-demo`, pakietu `packages/sg2-price-change-index-ui` i serwera na porcie 3672. W pilocie korekta dotyczyła wyłącznie demonstracyjnej ceny zakupu w `src/fixtures/pci3.ts`.
+
+Przeglądarka z autoryzowaną sesją właściciela łączy się z prywatnym portem danego Codespace. Oba porty odmówiły anonimowego HEAD (401). Procesy korzystają z syntetycznych danych bez backendów produktowych i połączeń do źródeł. E1/Source, Identity produktu, tenant isolation, dane Macrobond i odczyt prognoz Neon mają `NOT_APPLICABLE` w wykonanej próbie. Prywatny port nie nadaje praw do danych. Nie wykonano migracji ani zmian polityk i dostępów.
+
+### Eksploatacja, odtworzenie i koszt
+
+W razie zatrzymania otwórz odpowiedni host jako właściciel, użyj **Restart codespace** i w terminalu uruchom `bash /workspaces/c01-preview`. W **Ports** użyj istniejącego portu z widocznością **Private**. Dla PCI otwórz ścieżkę `/v3`. Po utracie hosta odtwórz właściwy checkout z przypiętej rewizji Git i istniejącego devcontainera SG2. Forecasts uruchamia `bash apps/dashboard-preview/tests/c01-preview/start.sh`. Dla PCI użyj blokady zależności, `npm ci --install-links --include=dev --no-audit --no-fund`, `npm run build` i `PORT=3672 node server.mjs` w katalogu hosta. Wyczyść środowisko procesu z sekretów. Odtworzenie i powrót do wcześniej sprawdzonego builda nie wymagają odczytów danych użytkownika. [Instrukcja w Karcie](arch-parallel-development-20261129.md#samodzielny-dostęp-restart-i-odtworzenie) · [Runbook profili](../../../runbooks/parallel-development-workspaces-v1.md)
+
+Oba użyteczne hosty to 2 rdzenie, 8 GB RAM i 32 GB dysku z auto-stop po 30 min. Forecasts ma wyłączone automatyczne usuwanie. PCI ma włączone auto-usuwanie po 30 dniach nieaktywności. Pierwszy egzemplarz PCI z wadliwym przekierowaniem jest zatrzymany i może naliczać storage do wygaśnięcia. Konserwatywny szacunek dla maks. trzech przydziałów 32 GB przez miesiąc i maks. 4 h compute na każdy wyniósł 8,88 USD przed przydziałem i podatkami, w ramach limitu 50 USD. Rachunek C01 i krańcowe koszty istniejącego zaplecza PMOS/Memoros to `NOT_VERIFIED`. Dłuższa płatna retencja PCI wymaga osobnej decyzji. Przy transferze repozytorium sprawdź płatnika, politykę Codespaces i właściciela prywatnych portów. [Cennik GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces#pricing)
+
+### Dowody i historia
+
+- 29.11.2026 · C01 · v1.0. Odbiór ograniczonego pilota na danych syntetycznych. D-13 projekt, D-14 analiza PCI, D-15 oba samodzielne otwarcia i świadome odstępstwo od FINAL-01. [Rejestr w Karcie](arch-parallel-development-20261129.md#55-końcowy-odbiór-end-to-end)
+- Próby funkcjonalne, negatywne i cykl życia oraz taski SG2 są powiązane przez [prywatny handoff E1](https://github.com/profitia/project-history-repository/blob/8ea9f82da33c73cba0010c61b98fbea8f7c3837a/history/2026/11/29/2026-11-29-17-03-55Z__architecture-arch-parallel-development-20261129-e1-resume/handoff.md).
+- Real Market Data Integration pozostaje osobnym zakresem do akceptacji i uruchomienia. Dane, połączenia i rzeczywisty wynik pojawią się w tym pliku po jego wykonaniu i odbiorze.
