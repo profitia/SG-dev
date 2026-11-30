@@ -128,6 +128,21 @@ jobs:
         run: npm --prefix packages/platform-contracts/current-fresh-report ci --ignore-scripts --no-audit --no-fund
       - name: Test canonical and optional contracts in isolated PostgreSQL
         run: node --test packages/platform-contracts/test/*.test.mjs apps/architecture-lab/test/*.test.mjs packages/platform-contracts/current-fresh-report/test/*.test.mjs
+
+  architecture-routing:
+    name: Architecture routing and workspace isolation
+    if: inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Validate registered routing and workspace isolation
         run: node --test scripts/governance/governance.test.mjs scripts/governance/development-workspace.test.mjs scripts/governance/controlled-package-ci.test.mjs scripts/governance/controlled-package-ci-path-coverage.test.mjs scripts/governance/development-execution.test.mjs
 
@@ -298,10 +313,14 @@ jobs:
         run: node trusted-control/scripts/governance/controlled-package-ci.mjs verify
 
   srm-operations:
-    name: SRM operation integration
+    name: SRM operation tests (${{ matrix.suite }})
     # SRM owns its test and proof and can start independently of the SG2 producer.
     if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [source, requests, persistence]
     permissions:
       contents: read
       actions: read
@@ -353,11 +372,40 @@ jobs:
         env:
           SG2_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test
           SRM_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/srm_app
-        run: npm run test:operation-context
+          SRM_OPERATION_TEST_SUITE: ${{ matrix.suite }}
+        run: npm run "test:operation-context:$SRM_OPERATION_TEST_SUITE"
       - name: Typecheck and application build without deployment
-        if: steps.adoption.outputs.enabled == 'true'
+        if: steps.adoption.outputs.enabled == 'true' && matrix.suite == 'persistence'
         working-directory: apps/srm
         run: npm run typecheck && npm run build
+
+  srm-operation-proof:
+    name: SRM operation integration
+    needs: srm-operations
+    if: ${{ !cancelled() && needs.srm-operations.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve explicit adoption without silently skipping an existing adapter
+        id: adoption
+        env:
+          DIRECTORY: apps/srm
+          ADAPTER: apps/srm/src/server/operation-report-data.ts
+        run: |
+          if [ -f "$DIRECTORY/operation-integration.json" ]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          elif [ -f "$ADAPTER" ]; then
+            echo 'Adapter exists without explicit contract adoption' >&2
+            exit 1
+          else
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo 'Operation-context integration is not adopted by this source; no runtime proof claimed.'
+          fi
       - name: Record exact isolated validation source
         if: steps.adoption.outputs.enabled == 'true'
         working-directory: apps/srm

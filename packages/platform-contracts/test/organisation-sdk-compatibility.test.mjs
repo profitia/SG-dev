@@ -1,12 +1,12 @@
+import {createHistoricalGitReader} from '../../../apps/architecture-lab/test/immutable-git-reader.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
-import {execFileSync} from 'node:child_process'
 import {sdkContinuationPredecessor,acceptedSdkSource} from './organisation-sdk-compatibility.mjs'
 const root=new URL('../../../',import.meta.url)
 const current=p=>fs.readFileSync(new URL(p,root))
-const historical=(sha,p)=>execFileSync('git',['show',sha+':'+p],{cwd:root,stdio:['ignore','pipe','pipe']})
+const historical=createHistoricalGitReader(root)
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const sourcePath='packages/platform-contracts/test/organisation-sdk-compatibility.json'
 const receiptPath=p=>'apps/'+(p==='SG2'?'sg-runtime':'srm')+'/operation-integration.json'
