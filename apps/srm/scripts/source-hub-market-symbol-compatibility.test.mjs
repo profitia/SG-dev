@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fs from 'node:fs'
-import {execFileSync} from 'node:child_process'
+import {createHistoricalGitReader} from '../../architecture-lab/test/immutable-git-reader.mjs'
 import {assertSourceHubMarketSymbolCompatibility,assertSourceHubApiPathCompatibility} from './source-hub-sdk-compatibility.mjs'
-const root=new URL('../../../',import.meta.url),cache=new Map()
+const root=new URL('../../../',import.meta.url)
 const current=p=>fs.readFileSync(new URL(p,root))
-const historical=(sha,p)=>{const key=sha+':'+p;if(!cache.has(key))cache.set(key,execFileSync('git',['show',key],{cwd:root}));return cache.get(key)}
+const historical=createHistoricalGitReader(root, {readAuthority: true})
 test('SDK1.34 verifies both current consumers and the complete immutable API_PATH predecessor',()=>{
  const receipt=JSON.parse(current('apps/srm/operation-integration.json')),a=receipt.sourceHubMarketSymbolCompatibility
  const next=assertSourceHubMarketSymbolCompatibility(receipt,current,historical)
