@@ -135,14 +135,8 @@ test('original020 and approved25fea retain their actual immutable full source gr
 })
 
 test('every immutable supplemental producer is authenticated before exposing historical sources',()=>{
- const immutableBytes=new Map()
- const readOriginal=(sha,p)=>{
-  const key=sha+':'+p
-  if(!immutableBytes.has(key))immutableBytes.set(key,historical(sha,p))
-  return Buffer.from(immutableBytes.get(key))
- }
  for(const [target,pin]of Object.entries(sourceOverlay)){
-  const forged=(sha,p)=>sha===pin.producerSha&&p===target?Buffer.concat([readOriginal(sha,p),Buffer.from('\nFORGED')]):readOriginal(sha,p)
+  const forged=(sha,p)=>sha===pin.producerSha&&p===target?Buffer.concat([historical(sha,p),Buffer.from('\nFORGED')]):historical(sha,p)
   assert.throws(()=>sdkContinuationPredecessor(receipt('SG2'),current,forged),/actual immutable supplemental producer/,'immutable supplemental source '+target)
  }
 })
