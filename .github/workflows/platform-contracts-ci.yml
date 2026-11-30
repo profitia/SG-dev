@@ -98,6 +98,8 @@ jobs:
     name: Architecture contract and lab
     if: inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor'
     runs-on: ubuntu-latest
+    outputs:
+      tests: ${{ steps.contract-tests.conclusion }}
     services:
       postgres:
         image: postgres:16
@@ -127,9 +129,46 @@ jobs:
       - name: Link optional FRESH composition to the existing local SDK without credentials or lifecycle scripts
         run: npm --prefix packages/platform-contracts/current-fresh-report ci --ignore-scripts --no-audit --no-fund
       - name: Test canonical and optional contracts in isolated PostgreSQL
+        id: contract-tests
         run: node --test packages/platform-contracts/test/*.test.mjs apps/architecture-lab/test/*.test.mjs packages/platform-contracts/current-fresh-report/test/*.test.mjs
+
+  architecture-routing:
+    name: Architecture routing and workspace isolation
+    if: inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor'
+    runs-on: ubuntu-latest
+    outputs:
+      tests: ${{ steps.routing-tests.conclusion }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Validate registered routing and workspace isolation
+        id: routing-tests
         run: node --test scripts/governance/governance.test.mjs scripts/governance/development-workspace.test.mjs scripts/governance/controlled-package-ci.test.mjs scripts/governance/controlled-package-ci-path-coverage.test.mjs scripts/governance/development-execution.test.mjs
+
+  architecture-qualification:
+    name: Architecture qualification
+    needs: [producer, architecture-routing]
+    if: ${{ !cancelled() && inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require both completed Architecture test groups
+        env:
+          CONTRACTS_JOB: ${{ needs.producer.result }}
+          CONTRACTS_TESTS: ${{ needs.producer.outputs.tests }}
+          ROUTING_JOB: ${{ needs.architecture-routing.result }}
+          ROUTING_TESTS: ${{ needs.architecture-routing.outputs.tests }}
+        run: |
+          test "$CONTRACTS_JOB" = success && test "$CONTRACTS_TESTS" = success &&
+          test "$ROUTING_JOB" = success && test "$ROUTING_TESTS" = success ||
+          { echo 'Incomplete Architecture test evidence' >&2; exit 1; }
 
   dashboard-source-regression:
     name: SG2 dashboard source regression
@@ -298,10 +337,14 @@ jobs:
         run: node trusted-control/scripts/governance/controlled-package-ci.mjs verify
 
   srm-operations:
-    name: SRM operation integration
+    name: SRM operation tests (${{ matrix.suite }})
     # SRM owns its test and proof and can start independently of the SG2 producer.
     if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [source, requests, persistence]
     permissions:
       contents: read
       actions: read
@@ -353,11 +396,109 @@ jobs:
         env:
           SG2_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test
           SRM_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/srm_app
-        run: npm run test:operation-context
+          SRM_OPERATION_TEST_SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          case "$SRM_OPERATION_TEST_SUITE" in
+            source)
+              node --import tsx --test --test-concurrency=1 \
+                scripts/operation-context.test.mjs \
+                scripts/xray-performance-adoption.test.mjs \
+                scripts/ready-report-release.test.mjs \
+                scripts/root-atomic-claim-release.test.mjs \
+                scripts/private-business-schema.test.mjs \
+                scripts/rural-location-release.test.mjs \
+                scripts/operation-context.integration.test.mjs \
+                scripts/location-access-release-source.test.mjs \
+                scripts/request-quota-adoption.test.mjs
+              ;;
+            requests)
+              node --import tsx --test --test-concurrency=1 \
+                scripts/private-host.integration.test.mjs \
+                scripts/private-runtime.test.mjs \
+                scripts/provider-source.integration.test.mjs \
+                scripts/corporate-source.integration.test.mjs \
+                scripts/supplier-delegated-business.integration.test.mjs \
+                scripts/report-admission.integration.test.mjs \
+                scripts/private-sensitive.integration.test.mjs \
+                scripts/diagnostic-pg.integration.test.mjs \
+                scripts/diagnostic-telemetry-adoption.test.mjs
+              ;;
+            persistence)
+              node --import tsx --test --test-concurrency=1 \
+                scripts/supplier-locations.integration.test.mjs \
+                src/modules/xray/supplier-location-controller.test.ts \
+                src/modules/xray/supplier-locations-view.test.ts \
+                scripts/organisation-location-grants.integration.test.mjs \
+                middleware.test.ts \
+                scripts/pilot2-human.integration.test.mjs \
+                scripts/native-execution-adoption.test.mjs
+              node --import tsx --test --test-name-pattern='^ready report' --test-concurrency=1 \
+                scripts/ready-report.integration.test.mjs
+              npm run test:mgbi
+              npm run test:registration
+              ;;
+            *)
+              echo "Unknown SRM test group" >&2
+              exit 1
+              ;;
+          esac
       - name: Typecheck and application build without deployment
-        if: steps.adoption.outputs.enabled == 'true'
+        if: steps.adoption.outputs.enabled == 'true' && matrix.suite == 'persistence'
         working-directory: apps/srm
         run: npm run typecheck && npm run build
+
+  srm-operation-proof:
+    name: SRM operation integration
+    needs: srm-operations
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve explicit adoption without silently skipping an existing adapter
+        id: adoption
+        env:
+          DIRECTORY: apps/srm
+          ADAPTER: apps/srm/src/server/operation-report-data.ts
+        run: |
+          if [ -f "$DIRECTORY/operation-integration.json" ]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          elif [ -f "$ADAPTER" ]; then
+            echo 'Adapter exists without explicit contract adoption' >&2
+            exit 1
+          else
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo 'Operation-context integration is not adopted by this source; no runtime proof claimed.'
+          fi
+      - name: Require completed SRM test and build steps from this exact attempt
+        if: steps.adoption.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MATRIX_RESULT: ${{ needs.srm-operations.result }}
+          CANDIDATE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$MATRIX_RESULT" = success
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --paginate --slurp |
+            jq --exit-status --arg head "$CANDIDATE_HEAD_SHA" --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" '
+              def require_step($name):
+                [.steps[] | select(.name == $name)] |
+                length == 1 and all(.[]; .status == "completed" and .conclusion == "success");
+              [.[].jobs[] | select(.name | startswith("SRM operation tests ("))] as $groups |
+              ($groups | map(.name) | sort) == ["SRM operation tests (persistence)", "SRM operation tests (requests)", "SRM operation tests (source)"] and
+              all($groups[];
+                .run_id == $run and .run_attempt == $attempt and .head_sha == $head and
+                .status == "completed" and .conclusion == "success" and
+                require_step("Actual API, ordinary-role persistence, revocation and audit rollback") and
+                (if .name == "SRM operation tests (persistence)" then
+                  require_step("Typecheck and application build without deployment")
+                else true end))'
       - name: Record exact isolated validation source
         if: steps.adoption.outputs.enabled == 'true'
         working-directory: apps/srm
