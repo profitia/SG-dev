@@ -667,3 +667,22 @@ Pomiar dotyczy po jednym porównywalnym automatycznym pełnym Platform CI na zat
 **Backlog Continuous Integration Coordinator & Selective Batch Release.** Powiązać stosowalność dowodów z dokładną kompozycją, zestawem wejść, polityką, środowiskiem i niezależnym wystawcą. Wcześnie sprawdzać konflikty oraz termin Source przed rezerwacją runnera. Grupować zgodne zmiany do wspólnej kwalifikacji wyłącznie po wykazaniu tożsamości odpowiednich wejść. Implementacja wymaga odrębnego mandatu.
 
 Zamknięcie operacyjne obejmuje trzy istniejące rejestracje PMOS, publikacje PHR i MEMOROS SG2. Właściwe dowody zapisu i odczytu trafiają do tych rejestracji.
+
+## 13. High Impact CI — #1378
+
+Chronione scalenie [#1378](https://github.com/profitia/SG-dev/pull/1378) dało `70ac5ff9fd3daf690201d7cf8812153de97b665f`, drzewo `91f3e726265bcfeb2149b9cc5df2c8148846b742`. Jednorazowy exact GSL wiąże `f7bbd21d3a240a65099be03f577ae17232417361`, bazę `640ab126bdd7807c29aa405aaf59024819ce9dac` i SHA-256 delty `f3ca2d7c7d0a41fc85b294f861b19ea9f59fc664766d4a1efdcdd987a599c629`. Scalona kompozycja na bazie `c44444be869a555306bdbbb8ee6d540ba7b57783` zachowała zatwierdzoną deltę oraz Kartę z [#1377](https://github.com/profitia/SG-dev/pull/1377) i [#1379](https://github.com/profitia/SG-dev/pull/1379). Strict i zero bypassów potwierdzone. Oryginał #1374 stosuje się wyłącznie do potwierdzonych niezmienionych wejść. Odmowy historyczne `ARCHITECTURE_PATH_REJECTED`, [natywna SG2](https://github.com/profitia/SG-dev/actions/runs/46496277569/job/142121933939) i [odmowy routingu i izolacji pierwszej rewizji](https://github.com/profitia/SG-dev/actions/runs/46492030537) pozostają w źródłach.
+
+SG2 uwierzytelnia historyczny graf raz w obrębie właściwej grupy asercji. ARCHITECTURE ogranicza ponowne odczyty niezmiennych obiektów i uruchamia kontrakty równolegle z routingiem. Agregator wymaga rzeczywistego wykonania obu grup. SRM uruchamia 25 pierwotnych plików i trzy dodatkowe polecenia w trzech odrębnych instancjach PostgreSQL. Manifest aplikacji i historyczna asercja X-Ray pozostają zgodne z bazą. Agregator wymaga pełnych dowodów wszystkich grup z jednej próby, typechecku i buildu. C04 zakończył własną kwalifikację, a kompozycja zachowała osiem plików C04. [C04](https://github.com/profitia/SG-dev/pull/1362).
+
+| Profil | #1374 | #1378 | Pokrycie |
+| --- | ---: | ---: | --- |
+| ARCHITECTURE | 31 min 41 s | 15 min 22 s | 2760/2761 PASS, 1 pominięć. [Job](https://github.com/profitia/SG-dev/actions/runs/46506086335/job/142166246673) |
+| SG2 | 37 min 26 s | 38 min 31 s | 1594/1594 PASS, 0 pominięć. [Job](https://github.com/profitia/SG-dev/actions/runs/46506086335/job/142156582785) |
+| SRM | 22 min 56 s | 10 min 36 s | 777/777 PASS, 0 pominięć. [Job](https://github.com/profitia/SG-dev/actions/runs/46506086335/job/142163188370) |
+| Platform CI | 37 min 56 s | 38 min 54 s | [Pełny przebieg](https://github.com/profitia/SG-dev/actions/runs/46506086335) |
+
+Łączny porównywalny czas runnerów wyniósł 93,15 → 87,87 runner-min. Z wszystkimi jobami Platform CI wynik to 88,87 runner-min. Kolejka trwała 2 s. SG2 wraz z natywnym weryfikatorem trwał 38 min 51 s. Pierwszy job SRM wystartował niezależnie od SG2, z przesunięciem -3 s. Cel poniżej 15 min pozostał nieosiągnięty. Jeden porównywalny pełny przebieg na każdej z rewizji. [Natywny weryfikator](https://github.com/profitia/SG-dev/actions/runs/46506086335/job/142180584308). Ścieżkę krytyczną wyznaczył SG2. Sam krok wykonania testów, typechecku i buildu po odłączeniu poświadczeń trwał 36 min 13 s → 37 min 15 s. Pojedynczy przebieg nie rozstrzyga udziału zmienności runnera. Zakończono zakres na tym pomiarze.
+
+[Oryginał SG2 15424325043](https://github.com/profitia/SG-dev/actions/runs/46506086335/artifacts/15424325043) · [Oryginał SRM 15422410293](https://github.com/profitia/SG-dev/actions/runs/46506086335/artifacts/15422410293). Platform CI na resulting main wystartował automatycznie raz. Artefakty tego przebiegu zajmują 2410 B. Compute standardowych runnerów publicznego repozytorium wynosi 0 USD według taryfy. Limit dodatkowego storage 1 USD, faktura poza odczytem. Owner wydał trzy decyzje exact GSL i dwukrotnie opublikował chroniony workflow. [Taryfa GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+
+C02/E6 pozostaje odebranym punktem odniesienia. Backlog koordynacji i zbiorczego wydania jest odrębnym zakresem.
