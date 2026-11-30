@@ -1,4 +1,4 @@
-import {readM2AcceptedSource} from './assistant-m2-source-view.mjs'
+import {readHistoricalGitSource,readM2AcceptedSource} from './assistant-m2-source-view.mjs'
 import test from 'node:test'
 import {assertPciSmartIntegrity,assertPciInputCorrective} from './pci-smart-integrity.mjs'
 import {assertAssistantM1Integrity} from './assistant-m1-integrity.mjs'
@@ -26,8 +26,7 @@ const preBqlBytes=url=>{
  const currentBytes=()=>{
   if(!m1.assistantM1ChartContextCorrective?.sourceDigests[relative]&&!m1.assistantM1RuntimeSourceCompatibility?.consumerSourceDigests[relative])return readM2AcceptedSource(url)
   const current=p=>fs.readFileSync(path.resolve(appRoot,'../..',p))
-  const historical=(sha,p)=>execFileSync('git',['show',sha+':'+p],{cwd:appRoot})
-  return assertAssistantM1Integrity(m1,current,historical).previousBytes(relative)
+  return assertAssistantM1Integrity(m1,current,readHistoricalGitSource).previousBytes(relative)
  }
  const combined=readCurrent().productAnalyticsMainCompatibility
  const monitoring=readCurrent().productAnalyticsMonitoringCompatibility
