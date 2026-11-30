@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "357e1896bc3b864cf7f8a9e3a078be4c936c9031",
+  "sourceSnapshotSha": "e6fb257836c88dd4b053d10be365f64226a47c2b",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -1699,7 +1699,7 @@
     "packages/srm-xray/src/workflow.ts": "67cd3c601d32b17d86865b62459d073013698d40d5840ae0ae5bee18a08336d2",
     "packages/srm-xray/tsconfig.json": "11849720cf7010564984d2489e26ba1ba98cc4c263edb5e019a01ca81aadb4d9",
     "scripts/governance/controlled-package-ci-path-coverage.test.mjs": "73ef688cd5a0a29bc617ece99d95ef9c8005322d7d2d43bd64f8e4acbacf978a",
-    "scripts/governance/controlled-package-ci.mjs": "984b30a59c2e063b8ae60f40a3c14daf11751e13a01c1968d0f0e3b8139f6248",
+    "scripts/governance/controlled-package-ci.mjs": "9b6595f3f076a115ec8aeffaf321437778535a9adf6e7d61cdde9fba66c555fa",
     "scripts/governance/controlled-package-ci.test.mjs": "d802e905f674dfaee93a767e3309376f44f4156628802cde8325e2ddfb7a895b",
     "scripts/governance/development-execution.mjs": "9fd9a11c305b9169605e7343cdfe90f6e55c886c912aca0781d7ff0a87cb7a0c",
     "scripts/governance/governance.test.mjs": "6c5db28602878ee9d01a72c0b7529d126b3f55fdc83335ecbe78d74c775a120a",
@@ -1708,8 +1708,7 @@
     "apps/identity-runtime/test/account-onboarding-binding.test.mjs": "1330fb54436e50ff3c36f41d136b48fe40b39cbb5f58a9e87f2cf770ef5d7e3d",
     "apps/sg-runtime/tests/runtime-build-contract.test.mjs": "a3aea30ab72257aa9873de44f5222785e93f9dedbc4048105bddc943a91d7db8",
     "apps/identity-runtime/test/account-page.test.mjs": "28cef9f172c2324ccf6948a4eec53d3e865cac788d18bb83a9357e821f9d1bbc",
-    "apps/identity-runtime/test/account-transaction-diagnostics.test.mjs": "ea86a69e7170a3ab8a44e665bd9700b124096391ef310218513472baee3ae110",
-    "apps/sg-runtime/tests/private-runtime.test.ts": "cb4c9fbe70ba8d2e354f56c116701bb1d5e6f4ed7cb0b4e91868033d8a43d119"
+    "apps/identity-runtime/test/account-transaction-diagnostics.test.mjs": "ea86a69e7170a3ab8a44e665bd9700b124096391ef310218513472baee3ae110"
   },
   "baselines": {
     "acceptedmain": {
@@ -2223,24 +2222,6 @@
         "beforeBlob": "cf1314b91a842d46a4692ed48823d3503db70059",
         "afterBlob": "ba219d23b6f5cd9c59d98de79c71ce0a4e34bdbf"
       }
-    }
-  },
-  "applicationInputContinuation": {
-    "sourceSnapshotSha": "bcef3b72dad512d926cb797439251fe3d81a405b",
-    "baseAbsences": [
-      "apps/sg-runtime/lib/platform/preview-peer-read.ts",
-      "apps/sg-runtime/scripts/run-codespace-market-preview.mjs",
-      "apps/sg-runtime/tests/codespace-market-preview.test.mjs"
-    ],
-    "inputs": {
-      "apps/sg-runtime/lib/platform/organisation-context.ts": "518330b701f11b53442f3049039a31792a790ac6694286143dc340c01e6e475b",
-      "apps/sg-runtime/lib/platform/preview-peer-read.ts": "e6a0d6eb3dc3bc0c74cfc5bddcd9aaacc1915a38f6756150aa70a22b9d9f3587",
-      "apps/sg-runtime/lib/platform/private-host.ts": "610f91a174c3aa2fdf842cf5a1b4ed242b65473848181c029814408f6496f657",
-      "apps/sg-runtime/lib/platform/private-runtime.ts": "75ec3ef16264964e9c6150c2549ae13a4d6cb5cfc3f41600c71d484acf605c3b",
-      "apps/sg-runtime/scripts/run-codespace-market-preview.mjs": "6e8b2c447b13579d2410eac61672cdf3c944219a1dc00a5c2550bac7b55cbaa7",
-      "apps/sg-runtime/tests/codespace-market-preview.test.mjs": "14b1ce986b1bd168d2a249a1bef61632cb1fc82a6f6833232d12f44a91ff98a5",
-      "apps/sg-runtime/tests/identity-runtime.test.ts": "d5721a952e336fc5b1fc8e66f0eb68cfcc3b062f3690d5271473de3802e5695f",
-      "apps/sg-runtime/tests/private-runtime.test.ts": "8fe6c1e610cacc97dbed1f0375d546dc5479e76340db317bcac550c9d6a00df2"
     }
   }
 }
