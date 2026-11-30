@@ -28,6 +28,28 @@ const request = () => new NextRequest('https://app.fixture.test/api/benchmark/se
   'x-clerk-user-id': 'forged-user', 'x-clerk-org-id': 'forged-org', 'x-clerk-org-role': 'owner',
 } })
 
+test('Codespace enrollment is opt-in for two stored capabilities and never expands the public origin boundary', () => {
+  const sourceUrl = ({ hosts, runtimeRole, databaseName }: typeof target.marketRead | typeof target.forecastRead) => {
+    const url = new URL(`postgresql://${runtimeRole}:synthetic_fixture_only@${hosts[0]}/${databaseName}`)
+    url.searchParams.set('sslmode', 'require')
+    return url.toString()
+  }
+  const enrolment = { origin: 'https://forecasts-fixture-3671.app.github.dev', organisationId: A, userId: A,
+    seriesId: 'b_c1_cl', expiresAt: '2026-12-01T00:00:00.000Z' }
+  const receiver = 'https://sg2-development-runtime.onrender.com'
+  const env = { ...fixture(), PROFITIA_MARKET_READ_ENABLED: 'true', PROFITIA_MARKET_READ_DATABASE_URL: sourceUrl(target.marketRead),
+    PROFITIA_FORECAST_READ_ENABLED: 'true', PROFITIA_FORECAST_READ_DATABASE_URL: sourceUrl(target.forecastRead),
+    PROFITIA_CLERK_AUTHORIZED_PARTIES: JSON.stringify([receiver]), PROFITIA_CODESPACE_READ_PEERS: JSON.stringify([enrolment]) }
+  for (const patch of [{}, { PROFITIA_MARKET_READ_ENABLED: 'false' }, { PROFITIA_FORECAST_READ_ENABLED: 'false' },
+    { PROFITIA_CODESPACE_READ_PEERS: 'invalid' }, { PROFITIA_CODESPACE_READ_PEERS: undefined }]) {
+    const configuration = readSg2PrivateSelectionConfiguration({ ...env, ...patch })
+    if (configuration.provider !== 'clerk') throw Error('Expected private configuration')
+    assert.deepEqual(configuration.identity.authorizedParties, [receiver])
+    assert.deepEqual(configuration.identity.requestBoundary?.publicOrigins, [receiver])
+    assert.deepEqual(configuration.previewReadPeers, Object.keys(patch).length ? undefined : [enrolment])
+  }
+})
+
 test('native chart routing needs its own explicit Development binding and the existing stored market capability', () => {
   const source = target.marketRead, dashboard = target.dashboardEmbed
   const url = new URL('postgresql://synthetic.invalid')
