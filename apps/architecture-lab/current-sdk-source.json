@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "357e1896bc3b864cf7f8a9e3a078be4c936c9031",
+  "sourceSnapshotSha": "044fb36b7d9f6cf41d0bbaf498cedc40b4150d09",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -596,7 +596,7 @@
     "apps/sg-runtime/tests/adp-appshell-consumer.test.tsx": "c4f153cad4648a211216a3e3986490861bd418a6f180cfae040490705a2b240f",
     "apps/sg-runtime/tests/adp-appshell-identity.test.tsx": "f2d479af152741391f01ca0bb8b69810d8553fda8991c0eed92a807406f6dfd0",
     "apps/sg-runtime/tests/adp-appshell-navigation.test.ts": "1ddd153b4554a0a2f7f73e60c94f935cb50cc250e6c03ecfa113bd8e998b56fe",
-    "apps/sg-runtime/tests/adp-appshell-preview.mjs": "234caf65ee43e7c2e0bf7eac421b67cff9251b08b5f4243493fc2c610f6732df",
+    "apps/sg-runtime/tests/adp-appshell-preview.mjs": "b7c5d970195a6020a6351adc72e41daad892207bf8dc19af6952a43ce72d8ef4",
     "apps/sg-runtime/tests/adp-appshell-preview.tsx": "4c5c34183de36b754e55f113b7ed4085dd1c79a3ecee507249a41fea7220ab22",
     "apps/sg-runtime/tests/advisory-widget.test.ts": "3f017393195c5f5026e10f67e4b3db397a41bcc74feb777f81536c031a7f9ff7",
     "apps/sg-runtime/tests/appshell-first-entry.test.tsx": "23607f8aea8f3aa6bfdc330b19e999873e3e438a1697cd9d1c2d5189f50e194b",
@@ -677,7 +677,7 @@
     "apps/sg-runtime/tests/native-dashboard-embed.test.ts": "4978f577933e24e1917ad927c60dbc2e1fb5693ff130a5626d478df87e040016",
     "apps/sg-runtime/tests/native-sql-roundtrips.test.mjs": "91b916c13182f1c2f7dda23ff67170cd06a1c69a519e474416fb1da1c75bcc0e",
     "apps/sg-runtime/tests/newsfeed-proxy.test.ts": "87205209f97d0cc6d455c69632abaeaff1f757842281f7a7612c938daad021c9",
-    "apps/sg-runtime/tests/operation-context.test.mjs": "6aef398c81c6d2a49a4243c3e7d78e508688dd5b352777f4339af1d077fcd897",
+    "apps/sg-runtime/tests/operation-context.test.mjs": "b846fb917e5d66e33655c869e14e5d91b2282584ebcef20afda70f26125b643a",
     "apps/sg-runtime/tests/organisation-access.test.mjs": "d54f8ad5a4ec487162300d7bef19a5aad7173c20a84f812217f9f796ed8b4e39",
     "apps/sg-runtime/tests/organisation-assistant-runtime.test.mjs": "31776ba7d7f6d35b205eab270aa9832baf0709ba7d16e680076bc6f67cec43f8",
     "apps/sg-runtime/tests/organisation-context.test.mjs": "bd3e1ef037a5066caba1e6fa772b5818988f66649798bf14158079e0fcbfa1cd",
@@ -1700,7 +1700,7 @@
     "packages/srm-xray/tsconfig.json": "11849720cf7010564984d2489e26ba1ba98cc4c263edb5e019a01ca81aadb4d9",
     "scripts/governance/controlled-package-ci-path-coverage.test.mjs": "73ef688cd5a0a29bc617ece99d95ef9c8005322d7d2d43bd64f8e4acbacf978a",
     "scripts/governance/controlled-package-ci.mjs": "984b30a59c2e063b8ae60f40a3c14daf11751e13a01c1968d0f0e3b8139f6248",
-    "scripts/governance/controlled-package-ci.test.mjs": "d802e905f674dfaee93a767e3309376f44f4156628802cde8325e2ddfb7a895b",
+    "scripts/governance/controlled-package-ci.test.mjs": "b598b9461b33670343df7386c2cf3fc389fe497e5bcca8a946da568960b819ed",
     "scripts/governance/development-execution.mjs": "9fd9a11c305b9169605e7343cdfe90f6e55c886c912aca0781d7ff0a87cb7a0c",
     "scripts/governance/governance.test.mjs": "6c5db28602878ee9d01a72c0b7529d126b3f55fdc83335ecbe78d74c775a120a",
     "scripts/governance/platform-source-hub-foundation.test.mjs": "0c4dbbc6747b40486ae2a96ea74d1b737b3575c96ac095615f26454f6ae09aea",
@@ -2226,7 +2226,7 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "bcef3b72dad512d926cb797439251fe3d81a405b",
+    "sourceSnapshotSha": "2cf98542b1fde1408c1cac4593c98a96273c6fa1",
     "baseAbsences": [
       "apps/sg-runtime/lib/platform/preview-peer-read.ts",
       "apps/sg-runtime/scripts/run-codespace-market-preview.mjs",

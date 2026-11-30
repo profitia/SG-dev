@@ -2079,7 +2079,14 @@ test('fixture correction record keeps all source and historical boundaries close
 });
 test('all three exact67 and both approved65 physical graphs reject mixed, native and recurring drift',{timeout:120000},async t=>{
  const c=await import('./controlled-package-ci.mjs'),f=await import('node:fs'),p=await import('node:path'),os=await import('node:os'),cp=await import('node:child_process');
- const repo=cp.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim(),readGit=(sha,name)=>cp.execFileSync('git',['show',sha+':'+name],{cwd:repo,stdio:['ignore','pipe','pipe']}),base='0775f8a18d2fbeca462bb0a9d654914b15c53dad';
+ const repo=cp.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
+ const immutableInputs=new Map();
+ const readGit=(sha,name)=>{
+  const key=sha+':'+name;
+  if(!immutableInputs.has(key))immutableInputs.set(key,cp.execFileSync('git',['show',key],{cwd:repo,stdio:['ignore','pipe','pipe']}));
+  return Buffer.from(immutableInputs.get(key));
+ };
+ const base='0775f8a18d2fbeca462bb0a9d654914b15c53dad';
  const original=p.join(repo,'Canon/proposals/registration-recurring-admission-20261111'),middle=p.join(repo,'Canon/proposals/registration-identity-history-successor-20261111'),complete=p.join(repo,'Canon/proposals/registration-complete-history-closure-20261111'),latest=p.join(repo,'Canon/proposals/registration-history-test-fixtures-20261111'),packet=JSON.parse(f.readFileSync(p.join(latest,'source-review.json'))),completePacket=JSON.parse(f.readFileSync(p.join(complete,'source-review.json'))),rec=JSON.parse(readGit(base,'apps/architecture-lab/private-recurring-source.json'));
  const natives=new Set(['apps/identity-runtime/src/organisation-draft.ts','apps/identity-runtime/src/main.ts','apps/identity-runtime/src/http-handler.ts','apps/identity-runtime/test/organisation-draft.test.mjs','apps/identity-runtime/README.md','Canon/evidence/2026-11-11-registration-native-draft-http.md']),owners={ARCHITECTURE:'5a963f313317d57e1946e1d7aabd28192db9c7bd',SG2:'1ea8487fe7cc40cd5a817958c8b093203233fe82',SRM:'2e087d89e6d0bf9f75a289df3e6c161ba658a922'};
  const composed=p.join(repo,'Canon/proposals/registration-ecr-week-reconciliation-20261111'),composition=JSON.parse(f.readFileSync(p.join(composed,'source-review.json')));
