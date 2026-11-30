@@ -5,7 +5,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import { createPrivateOperationHost } from '@profitia/platform-contracts/private-operation-host'
 import type { ClerkIdentityClient } from '@profitia/platform-contracts/identity-provider'
 import type { PublicIdentityApplication as IdentityApplication } from '@profitia/platform-contracts/public-request'
-import { createSg2ReadAuthenticator, type PreviewReadPeer } from './preview-peer-read'
+import { createSg2ReadAuthenticator, type PreviewReadPeer, type PreviewReadPeerResolver } from './preview-peer-read'
 import type { AccessQuery, AccessStoreBinding } from '@profitia/platform-contracts/access-store'
 import { OperationDenied, type Application, type OperationContext } from '@profitia/platform-contracts/operation-context'
 import { projectSupplierSummaryResponse, readSupplierSummarySelection, SUPPLIER_SUMMARY_PROJECTION } from './supplier-summary'
@@ -54,6 +54,7 @@ type Sg2PrivateHostOptions = {
   application: Application
   identity: IdentityApplication
   previewReadPeers?: readonly PreviewReadPeer[]
+  resolveRegisteredPeer?: PreviewReadPeerResolver
   binding: AccessStoreBinding
   /** Required accepted module boundary; no base-only path to this private store. */
   module: { id: 'benchmark' | 'supplier_report' | 'category'; schemaDigest: string; auditSchemaDigest: string }
@@ -79,7 +80,7 @@ function hostBase(options: Sg2PrivateHostOptions, moduleId: Sg2PrivateHostOption
       transaction, query: queryFor(transaction),
     }), { timeout: limits.timeoutMs, maxWait: limits.maxWaitMs }),
     createAuthenticator: ({ resolveBinding }) => createSg2ReadAuthenticator(
-      { client: clerk, application: identity, resolveBinding, now }, options.previewReadPeers),
+      { client: clerk, application: identity, resolveBinding, now }, options.previewReadPeers, options.resolveRegisteredPeer),
   }
 }
 

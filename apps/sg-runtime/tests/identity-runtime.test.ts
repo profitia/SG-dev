@@ -96,6 +96,58 @@ test('a private Preview origin admits two exact stored GETs for the enrolled hum
   assert.equal((await authenticate(request('/api/benchmark/selection')))?.userId, peer.userId)
 })
 
+test('registered Development peers use their current tenant and only the stored GET surfaces', async () => {
+  const receiver = 'https://sg2-development-runtime.onrender.com'
+  const issuer = `https://${host}`
+  const origin = 'https://registered-codespace-3671.app.github.dev'
+  const organisationId = '11111111-1111-4111-8111-111111111111'
+  const userId = '22222222-2222-4222-8222-222222222222'
+  const now = Date.parse('2026-11-30T00:00:00.000Z')
+  const expiry = new Date(now + 60000).toISOString()
+  let revoked = false, verifiedParty = origin, lookups = 0
+  const clerk: ClerkIdentityClient = {
+    authenticateRequest: async (_request, configuration) => {
+      const match = configuration.authorizedParties.includes(verifiedParty)
+      return { status: match ? 'signed-in' : 'signed-out', isAuthenticated: match,
+        toAuth: () => ({ isAuthenticated: true, tokenType: 'session_token', userId: 'clerk_fixture', sessionId: 'session_fixture',
+          sessionClaims: { iss: issuer, sub: 'clerk_fixture', sid: 'session_fixture', azp: verifiedParty, exp: now / 1000 + 300 } }) }
+    },
+    sessions: { getSession: async id => ({ id, userId: 'clerk_fixture', status: 'active',
+      expireAt: now + 300000, abandonAt: now + 300000, actor: null }) },
+    users: { getUser: async id => ({ id, banned: false, locked: false, deprovisioned: false }) },
+  }
+  const options: Parameters<typeof createSg2ReadAuthenticator>[0] = {
+    client: clerk, now: () => now,
+    application: { appId: 'spendguru', environment: 'development', issuer, authorizedParties: [receiver],
+      requestBoundary: { publicOrigins: [receiver], internalOrigins: ['http://localhost:10000'] } },
+    resolveBinding: async key => ({ ...key, status: 'ACTIVE', userId, version: '1', sourceRef: 'fixture',
+      expiresAt: new Date(now + 300000).toISOString() }),
+  }
+  const authenticate = createSg2ReadAuthenticator(options, [], async candidate => {
+    lookups++
+    return candidate === origin && !revoked ? { organisationId, expiresAt: expiry } : null
+  })
+  const request = (path: string, method = 'GET', azp = origin) => new Request(receiver + path, {
+    method, headers: { authorization: `Bearer fixture.${Buffer.from(JSON.stringify({ azp })).toString('base64url')}.signature` },
+  })
+  const market = `/api/benchmark/analytics-series?organisationId=${organisationId}&seriesId=another-series&range=1Y`
+  const forecast = `/api/benchmark/forecast/current?organisationId=${organisationId}&seriesId=another-series&model=arima&targetBasis=POINT_IN_TIME`
+  assert.equal((await authenticate(request(market)))?.expiresAt, expiry)
+  assert.equal((await authenticate(request(forecast)))?.userId, userId)
+  assert.equal(await authenticate(request(market.replace(organisationId, userId))), null)
+  assert.equal(await authenticate(request(market + '&organisationId=' + organisationId)), null)
+  assert.equal(await authenticate(request(forecast, 'GET', 'https://different-codespace-3671.app.github.dev')), null)
+  const checked = lookups
+  assert.equal(await authenticate(request('/api/benchmark/forecast/verification')), null)
+  assert.equal(await authenticate(request(market, 'POST')), null)
+  assert.equal(lookups, checked)
+  verifiedParty = 'https://different-codespace-3671.app.github.dev'
+  assert.equal(await authenticate(request(market)), null)
+  verifiedParty = origin
+  revoked = true
+  assert.equal(await authenticate(request(market)), null)
+})
+
 test('SG2 explicitly receives the peer identity producer without enabling cross-origin browser authentication', async () => {
   const receipt = JSON.parse(readFileSync(new URL('../operation-integration.json', import.meta.url), 'utf8'))
   const accepted = receipt.peerReadIdentityAdoption, hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
