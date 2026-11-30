@@ -371,7 +371,7 @@ W końcowym AS-BUILT opisać sprawdzony wzorzec, punkt konfiguracji, wymagane po
 
 **Wynik biznesowy.** Kolejny autoryzowany projekt BSDC uruchamia własny dedykowany Codespace, używa potrzebnych istniejących usług SpendGuru i samodzielnie iteruje w prywatnym Preview. Standardowy onboarding obejmuje konfigurację, rejestrację tożsamości komponentu, nadanie właściwych uprawnień i próbę połączenia. Po jednorazowym doprowadzeniu wspólnych usług do gotowości kolejny onboarding nie wymaga zmiany współdzielonego kodu, merge do `main` ani deploymentu Render. Ten sam wzorzec działa dla procesów bezobsługowych.
 
-**Punkt wyjścia.** W Development 30.11.2026 Hub `/ready`, `/v1/capabilities` oraz Identity `/v1/e1/source/ready` odpowiedziały HTTP 200. Potwierdza to dostępność interfejsów. Dla nowego odbiorcy trzeba potwierdzić aktywne rodziny, licencje, prawa organizacji, właściwy kontekst i rzeczywisty odczyt. Katalog zawiera:
+**Punkt wyjścia.** W Development 30.11.2026 Hub `/ready`, `/v1/capabilities` oraz Identity `/v1/e1/source/ready` odpowiedziały HTTP 200. Odczyt metadanych Development rolą Hub potwierdził 14 aktywnych rekordów licencyjnych z prywatnym użyciem w trybie SPENDGURU_PRODUCT, w tym włączony wariant TE Market Forecasts. Każdy nowy odbiorca wymaga niezależnego potwierdzenia aktualnej polityki Source, prawa organizacji, kontekstu i rzeczywistego odczytu. Katalog obejmuje poniższe pozycje.
 
 | Usługa / źródło | Zakres kwalifikacji i dowodów |
 |---|---|
