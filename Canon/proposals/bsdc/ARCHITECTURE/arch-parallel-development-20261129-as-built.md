@@ -47,3 +47,15 @@ Oba użyteczne hosty to 2 rdzenie, 8 GB RAM i 32 GB dysku z auto-stop po 30 min.
 - 29.11.2026 · C01 · v1.0. Odbiór ograniczonego pilota na danych syntetycznych. D-13 projekt, D-14 analiza PCI, D-15 oba samodzielne otwarcia i świadome odstępstwo od FINAL-01. [Rejestr w Karcie](arch-parallel-development-20261129.md#55-końcowy-odbiór-end-to-end)
 - Próby funkcjonalne, negatywne i cykl życia oraz taski SG2 są powiązane przez [prywatny handoff E1](https://github.com/profitia/project-history-repository/blob/8ea9f82da33c73cba0010c61b98fbea8f7c3837a/history/2026/11/29/2026-11-29-17-03-55Z__architecture-arch-parallel-development-20261129-e1-resume/handoff.md).
 - Real Market Data Integration pozostaje osobnym zakresem do akceptacji i uruchomienia. Dane, połączenia i rzeczywisty wynik pojawią się w tym pliku po jego wykonaniu i odbiorze.
+
+## v1.1 · C04 Real Market Data Integration · 30.11.2026
+
+**Odbiór biznesowy D-19.** Owner otworzył prywatny Forecasts Preview i potwierdził historię Brent ICE z Macrobond, zapisany Current/Naive z Neon oraz wynik lokalny 0% i 5%. Ostatnia dostępna obserwacja pochodzi z 18.11.2026. Current zapisano 19.11.2026. Odbiór obejmuje odczyt zapisanych danych. Pozyskiwanie nowych pozostaje zadaniem E2. [Decyzja w Karcie](arch-parallel-development-20261129.md#61-decyzje--założenia-i-rozbieżności) · [Dowody wykonawcze](https://github.com/profitia/project-history-repository/commit/c75d15a2fa24253e5f5fd4ef2225a0d7e25a5da1)
+
+| Element | Potwierdzony wynik |
+|---|---|
+| SG2 Development | Zakwalifikowany `640ab126bdd7807c29aa405aaf59024819ce9dac`; Dispatch v61 i Source v63. Polityka kontekstu organizacji v3 do 5.12.2026 05:38:46 CET. [Wdrożenie](https://dashboard.render.com/web/srv-dapa3tid0e5s73f8bc5g/deploys/dep-dc6tmut9fdbs7399oiqg) · [Kwalifikacja](https://github.com/profitia/SG-dev/actions/runs/46490011396) |
+| Dostęp | HUMAN przez dwie chronione projekcje. `knowledge.read` i `forecast.read` mają pozytywne zdarzenia E1 dla tej samej organizacji. Odczyt bez sesji zwraca 401. Test Preview 4/4. Brak płatnych wywołań providerów w tej próbie. |
+| Lokalna iteracja | Baza `bcef3b72dad512d926cb797439251fe3d81a405b`, bloby `b9bf43b56f8707e63646e0053785593e86cfb524` i `be2a8f755530a8112ba91faf12ded04aa33ec45e`. Oba odczyty miały identyczny identyfikator wejść i zachowały wartość źródłowej prognozy. Zmiana reguły obliczenia nie wymagała merge ani wdrożenia Render. |
+| Odnowienie Preview | W istniejącym Codespace Forecasts uruchom `bash /workspaces/.c04-market-preview-20261129/start.sh` i otwórz prywatny port 3671. Metadane jednostki i waluty pochodzą z powiązanej historii, gdy zapis Current pomija te pola. Pilot ma dopuszczenie do 1.12.2026 21:24 CET. Adres prywatny pozostaje w przekazaniu dla Ownera. |
+| Koszt i utrzymanie | Zachowano istniejący 2-rdzeniowy Codespace. Odczyt 30.11 potwierdził limit bezczynności 30 min i deklarowaną retencję 30 dni. Rachunek płatnika C04 pozostaje niezweryfikowany. E2 ma osobny budżet D-19. |
