@@ -152,8 +152,11 @@ test('complete X-Ray architecture adopts the exact producer and consumer closure
  assert.equal(a.noPrivateDocumentsInSharedProjection,true);assert.equal(a.noPositiveAuthorizationCache,true)
  assert.equal(a.freshUsesOriginalFinancialCalculatorOnce,true);assert.equal(a.historyUsesImmutableSourceReferences,true)
  for(const flag of ['runtimeDeploymentPerformed','livePerformanceThresholdsAchieved','stagingOrProductionChanged','paidAcquisitionsPerformed'])assert.equal(a[flag],false,flag)
- const scripts=JSON.parse(read('package.json')).scripts['test:operation-context']
- assert(scripts.includes('xray-performance-adoption.test.mjs'));assert(scripts.includes('ready-report.integration.test.mjs'))
+ const scripts=JSON.parse(read('package.json')).scripts
+ const operationSuites=['source','requests','persistence'].map(name=>'test:operation-context:'+name)
+ assert.deepEqual(scripts['test:operation-context'].split(' && '),operationSuites.map(name=>'npm run '+name))
+ assert(scripts[operationSuites[0]].includes('xray-performance-adoption.test.mjs'))
+ assert(scripts[operationSuites[2]].includes('ready-report.integration.test.mjs'))
 })
 
 test('FRESH recovery explicitly accepts the peer reader and preserves all prior receipts',async()=>{
