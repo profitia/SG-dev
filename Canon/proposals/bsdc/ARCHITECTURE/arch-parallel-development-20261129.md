@@ -11,7 +11,7 @@
 | Owner biznesowy | Właściciel Profitia |
 | Profile uczestniczące | ARCHITECTURE (prowadzący), SG2 (pilot i adopcja), SRM (przyszła możliwość adopcji, bez zadania w C01) |
 | Status | OWNER_APPROVED; projekt rozwiązania i roadmapa END-TO-END zaakceptowane 29.11.2026 (D-13); Karta opublikowana na `main` |
-| Cykl | C01 zamknięty w odebranym ograniczonym zakresie na mocy D-15. C04 — Real Market Data Integration wznowiony po optymalizacji CI. C05 / E2 — delta END-TO-END do formalnej akceptacji. |
+| Cykl | C01 zamknięty w odebranym ograniczonym zakresie na mocy D-15. C04 — Real Market Data Integration zakwalifikowany i scalony. Wznowienie aktywacji oczekuje dokładnej decyzji dla dwóch wiązań Benchmark Finder. C05 / E2 — delta END-TO-END do formalnej akceptacji. |
 | Budżet wykonawczy | 240 min elapsed od osobno autoryzowanego startu E1 do rozliczenia; pełny wynik warunkowy. Limit kosztów dodatkowych 50 USD, nie cel wydatków; reguły §5.1. Oddzielnie mierzyć pracę, oczekiwanie, czas Ownera i koszty. |
 | Authority | profitia/SG-dev / main |
 | Kanoniczna ścieżka PDR | `Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129.md` |
@@ -243,7 +243,7 @@ Stały plik wskazano w metryce. E1-T05 przygotowuje AS-BUILT v1.0 na podstawie r
 | Cykl | Wynik biznesowy | Formalny closeout | AS-BUILT / freeze | Punkt wznowienia |
 |---|---|---|---|---|
 | C01 | ODEBRANY OGRANICZONY ZAKRES — D-15, jawne odstępstwo FINAL-01 | ZAMKNIĘTY W ODEBRANYM ZAKRESIE | PUBLISHED_VERIFIED · [AS-BUILT v1.0](https://github.com/profitia/SG-dev/blob/e63760c9b7e93bee5d9d6720bda427c9dcf7242f/Canon/proposals/bsdc/ARCHITECTURE/arch-parallel-development-20261129-as-built.md) · 29.11.2026 · commit `e63760c9b7e93bee5d9d6720bda427c9dcf7242f` | Kontynuacja w C04, §6.4. |
-| C04 | WZNOWIONY · brak odbioru | Exact Source Admission przedłużone, aktualna kwalifikacja w toku. | Obowiązuje ostatni odebrany freeze C01. | [PR #1362](https://github.com/profitia/SG-dev/pull/1362), [dopuszczenie #1376](https://github.com/profitia/SG-dev/pull/1376), odbiór §6.4. |
+| C04 | KWALIFIKACJA PASS · AKTYWACJA ZABLOKOWANA · brak odbioru | [Kandydat](https://github.com/profitia/SG-dev/actions/runs/46481071338), [resulting main](https://github.com/profitia/SG-dev/actions/runs/46490011396) i [PR #1362](https://github.com/profitia/SG-dev/pull/1362). | Obowiązuje ostatni odebrany freeze C01. | Przyjęcie zakresu dwóch wiązań Finder Development, aktywacja i samodzielny odbiór §6.4. |
 | C05 | WORKING / NOT_ACCEPTED | Projekt delty END-TO-END, etap E2 nieuruchomiony. | Końcowy freeze w tym samym AS-BUILT po odbiorze. | Dokładna akceptacja delty i osobny mandat E2 zgodnie z §6.6. |
 
 #### Samodzielny dostęp, restart i odtworzenie
@@ -329,7 +329,7 @@ D-09–D-12 dokumentują wcześniejsze decyzje zakresowe. Formalna akceptacja pr
 
 **Delta v0.2 → v0.3:** obie recenzje skonsolidowane; kandydaci Forecasts/ZSRIR i uczciwy wariant częściowy PCI; kwalifikacja do 35 min, starty do 90 min; doprecyzowanie PMOS/bind/retencji/odtworzenia; samodzielna autoryzowana tożsamość; limit 50 USD bez wcześniejszych sublimitów; warunkowa estymacja i rezerwa closeout; aktualizacja checklisty i decyzji Ownera; następny krok trwały zapis i exact akceptacja. Bez rozszerzenia C01 i bez uruchomienia E1.
 
-**Bieżące wznowienie C04.** [Checkpoint PHR](https://github.com/profitia/project-history-repository/commit/866df2c3d650e8b39ce8eb62bc2ce0dca5e52c1c) zachowuje poprzednią kompozycję i dokładnie osiem źródeł. Owner wznowił zadanie po odbiorze optymalizacji CI. [PR #1376](https://github.com/profitia/SG-dev/pull/1376) ujednolica termin dopuszczenia dokładnego źródła z mandatem. Na kandydacie `5e29977acc9ceb1039136af75c20a99ac8f83f65` dedykowany test Preview przeszedł 4/4, a [kontrolowane CI](https://github.com/profitia/SG-dev/actions/runs/46481071338) zostało uruchomione. Kwalifikacja, aktywacja i odbiór mają odrębne kryteria.
+**Bieżące wznowienie C04.** [Checkpoint PHR](https://github.com/profitia/project-history-repository/commit/866df2c3d650e8b39ce8eb62bc2ce0dca5e52c1c) zachowuje poprzednią kompozycję i dokładnie osiem źródeł. Owner wznowił zadanie po odbiorze optymalizacji CI. [PR #1376](https://github.com/profitia/SG-dev/pull/1376) ujednolica termin dopuszczenia dokładnego źródła z mandatem. Na kandydacie `5e29977acc9ceb1039136af75c20a99ac8f83f65` dedykowany test Preview przeszedł 4/4, a [kontrolowane CI](https://github.com/profitia/SG-dev/actions/runs/46481071338) zostało uruchomione. Kandydat i [resulting main `640ab126`](https://github.com/profitia/SG-dev/actions/runs/46490011396) uzyskały wymagane dowody i natywną weryfikację. Render build zakończył się pozytywnie. Rozruch zwrócił `FINDER_RELEASE_BINDINGS / BINDING_MISMATCH / dispatch`. Oba istniejące wiązania Finder wskazują nadal bieżący, zdrowy Runtime `2fd1db48`. Własne tymczasowe ustawienie pilota usunięto po nieudanym starcie. Formularz Clerk działa po lokalnej korekcie w Codespace, port jest prywatny, próba bez sesji zwraca 401 i test Preview 4/4 PASS. Brakuje dokładnej decyzji dla dwóch transakcyjnych zmian wiązań Finder oraz odbioru rzeczywistych danych i dwóch lokalnych wyników. [Checkpoint PHR](https://github.com/profitia/project-history-repository/commit/7347d64d19c0197db93345ca129e3ea25507f466)
 
 ### 6.4 C04 — Real Market Data Integration
 
