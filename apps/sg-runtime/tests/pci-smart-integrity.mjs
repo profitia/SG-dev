@@ -11,11 +11,24 @@ export const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const APPSHELL_ASSISTANT_FILES=["apps/sg-runtime/components/appshell/appshell-dashboard.tsx", "apps/sg-runtime/components/appshell/assistant-content.tsx", "apps/sg-runtime/components/appshell/assistant-screen-context.ts", "apps/sg-runtime/components/appshell/assistant-widget.tsx", "apps/sg-runtime/components/appshell/platform-appshell.css", "apps/sg-runtime/components/appshell/platform-appshell.tsx", "apps/sg-runtime/components/appshell/xray-module-host.tsx", "apps/sg-runtime/tests/adp-appshell-consumer.test.tsx", "apps/sg-runtime/tests/category-operation.test.ts", "apps/sg-runtime/tests/diagnostic-telemetry-adoption.test.mjs", "apps/sg-runtime/tests/identity-runtime.test.ts", "apps/sg-runtime/tests/integrated-buyer-journey-package.test.mjs", "apps/sg-runtime/tests/native-sql-roundtrips.test.mjs", "apps/sg-runtime/tests/operation-context.test.mjs", "apps/sg-runtime/tests/pci-smart-integrity.mjs", "apps/sg-runtime/tests/pci-smart-integrity.test.mjs", "apps/sg-runtime/tests/porr-demo-middleware.test.ts", "apps/sg-runtime/tests/self-service-account.test.ts", "apps/sg-runtime/tests/xray-assistant-host.test.tsx", "apps/sg-runtime/tests/xray-fresh-performance-adoption.test.mjs", "apps/sg-runtime/tests/xray-gateway.test.ts"]
 const APPSHELL_ASSISTANT_PRESERVED=["apps/sg-runtime/components/appshell/appshell-card-motion.ts", "apps/sg-runtime/components/appshell/use-assistant-window.ts", "apps/sg-runtime/components/appshell/adp-module-host.tsx", "apps/sg-runtime/components/auth/account-landing.tsx", "apps/sg-runtime/components/auth/session-boundary.tsx", "apps/sg-runtime/components/benchmark-finder/benchmark-finder-client.tsx", "packages/srm-xray/src/full-workflow.tsx", "packages/srm-xray/src/financial-scanner.tsx", "packages/srm-xray/src/SpendGuruAssessment.tsx"]
 export function assertAppShellAssistantOwnership(receipt,current,historical){
- if(receipt.sourceHubApiPathCompatibility){const n=assertSourceHubApiPathCompatibility(receipt,current,historical);return assertAppShellAssistantOwnership(n.prior,n.previousBytes,historical)}
+ // Reuse historical bytes across the whole assertion, including Source Hub
+ // predecessors. Keep the injected reader and all current source checks.
+ const blobs = new Map()
+ const historicalBytes = (sha, file) => {
+  assert.match(sha, /^[a-f0-9]{40}$/, 'Immutable Git commit required')
+  const key = sha + ':' + file
+  if (!blobs.has(key)) blobs.set(key, Buffer.from(historical(sha, file)))
+  return Buffer.from(blobs.get(key))
+ }
+ return verifyAppShellAssistantOwnership(receipt, current, historicalBytes)
+}
+
+function verifyAppShellAssistantOwnership(receipt, current, historicalBytes) {
+ if (receipt.sourceHubApiPathCompatibility) {
+  const predecessor = assertSourceHubApiPathCompatibility(receipt, current, historicalBytes)
+  return verifyAppShellAssistantOwnership(predecessor.prior, predecessor.previousBytes, historicalBytes)
+ }
  const a=receipt.appShellAssistantOwnership,file='apps/sg-runtime/operation-integration.json'
- // Git blobs are immutable. Cache them only inside this one validation call;
- // current filesystem bytes are never cached or substituted before verification.
- const blobs=new Map(),historicalBytes=(sha,p)=>{const key=sha+'\0'+p;if(!blobs.has(key))blobs.set(key,Buffer.from(historical(sha,p)));return Buffer.from(blobs.get(key))}
  assert(a,'current AppShell assistant source acceptance is required')
  assert.deepEqual(Object.keys(a).sort(),['taskId','scope','targetEnvironment','previousReceiptSourceSha','previousReceiptSha256','changedSourcePaths','sourceDigests','applicationSourceDigests','preservedPaths','design','singleAppShellOwner','contextIsDisplayOnly','contextEngineImplemented','skinRedesigned','fourCardMotionChanged','standaloneRuntimeChanged','backendChanged','authorizationChanged','schemaChanged','privatePinsChanged','ciPolicyChanged','observability','deploymentPerformed'].sort())
  assert.equal(a.taskId,'SG2-APPSHELL-ASSISTANT-OWNERSHIP-20261104');assert.equal(a.scope,'ONE_APPSHELL_ASSISTANT_UI_WITH_VOLATILE_SCREEN_PROJECTION');assert.equal(a.targetEnvironment,'development')
