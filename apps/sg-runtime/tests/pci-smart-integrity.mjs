@@ -15,6 +15,7 @@ export function assertAppShellAssistantOwnership(receipt,current,historical){
  // predecessors. Keep the injected reader and all current source checks.
  const blobs = new Map()
  const historicalBytes = (sha, file) => {
+  if (sha === 'refs/remotes/origin/main') return Buffer.from(historical(sha, file))
   assert.match(sha, /^[a-f0-9]{40}$/, 'Immutable Git commit required')
   const key = sha + ':' + file
   if (!blobs.has(key)) blobs.set(key, Buffer.from(historical(sha, file)))

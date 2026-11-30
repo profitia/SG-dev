@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 
 // A reader belongs to one repository and one test process. Only historical
 // bytes and independently verified absences can be reused.
-export function createHistoricalGitReader(cwd) {
+export function createHistoricalGitReader(cwd, { readAuthority = false } = {}) {
   const blobs = new Map()
   const absent = new Set()
   const commits = new Set()
@@ -13,6 +13,10 @@ export function createHistoricalGitReader(cwd) {
   const pathAbsent = key => Object.assign(Error('Historical source path absent: ' + key), {code: 'ENOENT'})
 
   return (sha, file) => {
+    // Some provenance tests also inspect the current authority's manifest.
+    // This reference stays live and never enters either historical cache.
+    if (readAuthority && sha === 'refs/remotes/origin/main') return git('show', sha + ':' + file)
+
     assert.match(sha, /^[a-f0-9]{40}$/, 'Immutable Git commit required')
     const key = sha + ':' + file
     if (absent.has(key)) throw pathAbsent(key)

@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {createHistoricalGitReader} from './immutable-git-reader.mjs';
 import {recurringSourcePredecessor,recurringSourceFilesystem,RECURRING_SOURCE_RECORD,RECURRING_SOURCE_BASE} from '../private-recurring-source.mjs';
 const root=new URL('../../../',import.meta.url),physical=p=>readFileSync(new URL(p,root));
-const history=createHistoricalGitReader(root);
+const history=createHistoricalGitReader(root, {readAuthority: true});
 const knowledge=knowledgeSourcePredecessor(physical,history),current=knowledge?.previousBytes??physical;
 test('current recurring source is closed before the complete immutable predecessor can be used',()=>{
  const view=recurringSourcePredecessor(current,history);assert(view);

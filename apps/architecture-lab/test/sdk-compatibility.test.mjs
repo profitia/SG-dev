@@ -14,7 +14,7 @@ const receipt=JSON.parse(fs.readFileSync(new URL('../sdk-1.33-compatibility.json
 const next=JSON.parse(fs.readFileSync(new URL('../sdk-1.34-compatibility.json',import.meta.url)))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const physicalSource=file=>fs.readFileSync(new URL(file,root))
-const historicalSource=createHistoricalGitReader(root)
+const historicalSource=createHistoricalGitReader(root, {readAuthority: true})
 const bootstrapSource=sdkContinuationPredecessor(JSON.parse(physicalSource('apps/sg-runtime/operation-integration.json')),physicalSource,historicalSource)
 const readSource=bootstrapSource?.previousBytes??physicalSource
 const recurring=recurringSourcePredecessor(readSource,historicalSource)??{manifest:null,previousBytes:readSource}

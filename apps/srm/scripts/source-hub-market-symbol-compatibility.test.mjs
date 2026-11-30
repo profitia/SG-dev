@@ -5,7 +5,7 @@ import {createHistoricalGitReader} from '../../architecture-lab/test/immutable-g
 import {assertSourceHubMarketSymbolCompatibility,assertSourceHubApiPathCompatibility} from './source-hub-sdk-compatibility.mjs'
 const root=new URL('../../../',import.meta.url)
 const current=p=>fs.readFileSync(new URL(p,root))
-const historical=createHistoricalGitReader(root)
+const historical=createHistoricalGitReader(root, {readAuthority: true})
 test('SDK1.34 verifies both current consumers and the complete immutable API_PATH predecessor',()=>{
  const receipt=JSON.parse(current('apps/srm/operation-integration.json')),a=receipt.sourceHubMarketSymbolCompatibility
  const next=assertSourceHubMarketSymbolCompatibility(receipt,current,historical)
