@@ -1,5 +1,5 @@
 # Karta Projektu — SpendGuru Development & Release Optimization
-## Karta v0.8 — C02 CI Performance Quick Win | 2026-11-30
+## Karta v0.9 — C03 Continuous Integration Coordinator & Selective Batch Release | 2026-11-30
 
 | Pole | Wartość |
 | --- | --- |
@@ -15,6 +15,7 @@
 | Mandat historyczny C01 | **DEC-24 · IMMEDIATE DEVELOPMENT RESTORATION.** Przywrócono zwykłą ścieżkę SG2, SRM i ARCHITECTURE oraz zdjęto blokadę koordynacyjną #1344. Globalna aktywacja GV-02 i auto-merge pozostają HOLD. |
 | Odbiór E1 | **OWNER_ACCEPTED / SUCCESS** · 21.11.2026 |
 | Status C02 / E6 | **C02 ZAKOŃCZONY · E6-T01–T02 i C02/QW-01–06 PASS · 30.11.2026.** Pełny SG2 28 min 12 s. Dowody techniczne, FINAL-AS-BUILT v1.1 i zamknięte continuity trzech profili w §11.9. |
+| Status C03 / E7 | **URUCHOMIONY PRZEZ OWNERA · W TOKU.** Zakres, mandat i kryteria odbioru w §14. |
 
 ## 1. Potrzeba biznesowa i rezultat
 
@@ -667,3 +668,70 @@ Pomiar dotyczy po jednym porównywalnym automatycznym pełnym Platform CI na zat
 **Backlog Continuous Integration Coordinator & Selective Batch Release.** Powiązać stosowalność dowodów z dokładną kompozycją, zestawem wejść, polityką, środowiskiem i niezależnym wystawcą. Wcześnie sprawdzać konflikty oraz termin Source przed rezerwacją runnera. Grupować zgodne zmiany do wspólnej kwalifikacji wyłącznie po wykazaniu tożsamości odpowiednich wejść. Implementacja wymaga odrębnego mandatu.
 
 Zamknięcie operacyjne obejmuje trzy istniejące rejestracje PMOS, publikacje PHR i MEMOROS SG2. Właściwe dowody zapisu i odczytu trafiają do tych rejestracji.
+
+## 13. High Impact CI — #1378
+
+Chronione scalenie [#1378](https://github.com/profitia/SG-dev/pull/1378) dało `70ac5ff9fd3daf690201d7cf8812153de97b665f`, drzewo `91f3e726265bcfeb2149b9cc5df2c8148846b742`. Jednorazowy exact GSL wiąże `f7bbd21d3a240a65099be03f577ae17232417361`, bazę `640ab126bdd7807c29aa405aaf59024819ce9dac` i SHA-256 delty `f3ca2d7c7d0a41fc85b294f861b19ea9f59fc664766d4a1efdcdd987a599c629`. Scalona kompozycja na bazie `c44444be869a555306bdbbb8ee6d540ba7b57783` zachowała zatwierdzoną deltę oraz Kartę z [#1377](https://github.com/profitia/SG-dev/pull/1377) i [#1379](https://github.com/profitia/SG-dev/pull/1379). Strict i zero bypassów potwierdzone. Oryginał #1374 stosuje się wyłącznie do potwierdzonych niezmienionych wejść. Odmowy historyczne `ARCHITECTURE_PATH_REJECTED`, [natywna SG2](https://github.com/profitia/SG-dev/actions/runs/46496277569/job/142121933939) i [odmowy routingu i izolacji pierwszej rewizji](https://github.com/profitia/SG-dev/actions/runs/46492030537) pozostają w źródłach.
+
+SG2 uwierzytelnia historyczny graf raz w obrębie właściwej grupy asercji. ARCHITECTURE ogranicza ponowne odczyty niezmiennych obiektów i uruchamia kontrakty równolegle z routingiem. Agregator wymaga rzeczywistego wykonania obu grup. SRM uruchamia 25 pierwotnych plików i trzy dodatkowe polecenia w trzech odrębnych instancjach PostgreSQL. Manifest aplikacji i historyczna asercja X-Ray pozostają zgodne z bazą. Agregator wymaga pełnych dowodów wszystkich grup z jednej próby, typechecku i buildu. C04 zakończył własną kwalifikację, a kompozycja zachowała osiem plików C04. [C04](https://github.com/profitia/SG-dev/pull/1362).
+
+| Profil | #1374 | #1378 | Pokrycie |
+| --- | ---: | ---: | --- |
+| ARCHITECTURE | 31 min 41 s | 15 min 22 s | 2760/2761 PASS, 1 pominięć. [Job](https://github.com/profitia/SG-dev/actions/runs/46506086335/job/142166246673) |
+| SG2 | 37 min 26 s | 38 min 31 s | 1594/1594 PASS, 0 pominięć. [Job](https://github.com/profitia/SG-dev/actions/runs/46506086335/job/142156582785) |
+| SRM | 22 min 56 s | 10 min 36 s | 777/777 PASS, 0 pominięć. [Job](https://github.com/profitia/SG-dev/actions/runs/46506086335/job/142163188370) |
+| Platform CI | 37 min 56 s | 38 min 54 s | [Pełny przebieg](https://github.com/profitia/SG-dev/actions/runs/46506086335) |
+
+Łączny porównywalny czas runnerów wyniósł 93,15 → 87,87 runner-min. Z wszystkimi jobami Platform CI wynik to 88,87 runner-min. Kolejka trwała 2 s. SG2 wraz z natywnym weryfikatorem trwał 38 min 51 s. Pierwszy job SRM wystartował niezależnie od SG2, z przesunięciem -3 s. Cel poniżej 15 min pozostał nieosiągnięty. Jeden porównywalny pełny przebieg na każdej z rewizji. [Natywny weryfikator](https://github.com/profitia/SG-dev/actions/runs/46506086335/job/142180584308). Ścieżkę krytyczną wyznaczył SG2. Sam krok wykonania testów, typechecku i buildu po odłączeniu poświadczeń trwał 36 min 13 s → 37 min 15 s. Pojedynczy przebieg nie rozstrzyga udziału zmienności runnera. Zakończono zakres na tym pomiarze.
+
+[Oryginał SG2 15424325043](https://github.com/profitia/SG-dev/actions/runs/46506086335/artifacts/15424325043) · [Oryginał SRM 15422410293](https://github.com/profitia/SG-dev/actions/runs/46506086335/artifacts/15422410293). Platform CI na resulting main wystartował automatycznie raz. Artefakty tego przebiegu zajmują 2410 B. Compute standardowych runnerów publicznego repozytorium wynosi 0 USD według taryfy. Limit dodatkowego storage 1 USD, faktura poza odczytem. Owner wydał trzy decyzje exact GSL i dwukrotnie opublikował chroniony workflow. [Taryfa GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+
+C02/E6 pozostaje odebranym punktem odniesienia. Backlog koordynacji i zbiorczego wydania jest odrębnym zakresem.
+
+## 14. C03 / E7 — Continuous Integration Coordinator & Selective Batch Release
+
+### Decyzja Ownera i podstawa
+
+**Owner Mandate — GO END-TO-END, 30.11.2026.** Owner przyjął zakres roboczego freeze v0.9 z aktualizacją stanu faktycznego i zezwolił na konsolidację, implementację, kwalifikację, chronioną integrację, pilota biznesowego, dopuszczone wydanie Development i zamknięcie continuity. Full Autopilot na 120 godzin od przyjęcia mandatu. Limit dodatkowych naliczanych kosztów 15 USD dla całego C03. Profil wiodący ARCHITECTURE, współpraca SG2, SRM i właścicieli kontraktów według ich routingu. Dopuszczenia exact GSL, prawa do danych, uprawnienia, LKG i release exact wynikają z właściwych procedur i mandatów. Wydanie ograniczone do Development.
+
+Cykl wykorzystuje przyjęte C01/DEC-24, C02/E6, #1374 i #1378. [Baseline #1378](https://github.com/profitia/SG-dev/actions/runs/46506086335) to 38 min 54 s Platform CI, 38 min 31 s dla pełnego SG2 i 87,87 porównywalnych runner-min. Stan techniczny i wcześniejszy freeze utrzymuje [ten sam AS-BUILT](spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md). Wyniki C03 po odbiorze będą jego kolejną wersją kumulatywną.
+
+[Parallel Development](arch-parallel-development-20261129.md) prowadzi własny C05/E2. C01 i C04 są odebrane. C03 wykorzystuje rzeczywiście zweryfikowane Preview, uprawnienia i łączność projektów. Gotowość poszczególnych prób zależy od ich faktycznych wejść. Implementacja koordynacji może postępować równolegle.
+
+### Zakres i model wykonania
+
+Pięć rzeczywistych inicjatyw BSDC prowadzi niezależne iteracje w dedykowanych Codespaces z prywatnymi Preview. Koordynacja wykorzystuje PR, rzeczywiste SHA, zadania i dowody z istniejących źródeł. Na checkpointach i po zmianie podstawy sprawdza drift, kolizje tekstowe Git oraz współdzielone API/SDK, konfigurację, migracje, Identity/E1, Source i zasoby deploymentu. Używa izolowanych próbnych kompozycji i adekwatnych kontroli kontraktów przed rezerwacją pełnej kwalifikacji.
+
+Wyznaczanie gotowości rozróżnia READY, NOT_READY, CONFLICT, DEPENDENCY_HOLD i STALE. READY otwiera próbę kwalifikacji dokładnej kompozycji. Brak lub niespójność danych blokuje dotkniętą grupę. Istniejące dowody można wykorzystać wyłącznie po potwierdzeniu odpowiednich SHA, drzewa, wejść, odcisku aktualnej polityki, ważności i pochodzenia zgodnie z mechanizmem wystawcy. Nie przechowuje się decyzji o aktualnych uprawnieniach w cache.
+
+Kompatybilna grupa może korzystać ze wspólnej pełnej kwalifikacji tam, gdzie obowiązująca procedura dopuszcza exact skład i manifest właścicieli. Gdy obowiązują odrębne kwalifikacje PR i resulting main, stosuje się obie. Niegotowy projekt oraz projekty od niego zależne czekają osobno. Po rozwiązaniu przyczyny ich świeże wejścia mogą wejść do kolejnej kompozycji. Krótka koordynacja obejmuje wyłącznie współdzieloną operację krytyczną. Zwykła ochrona main, strict, zero bypassów i istniejące mechanizmy release pozostają podstawą. Własne PR, zadania, mandaty i zapisy ownerów zachowują tożsamość. Release wymaga aktualnego exact SHA, zasobów Development, LKG, odczytu konkurencyjnych operacji i potwierdzenia funkcjonalnego.
+
+### Roadmapa i rejestr wykonania
+
+| Zadanie | Odpowiedzialność i zależności | Wynik do odbioru | Stan |
+| --- | --- | --- | --- |
+| BR-T01 · Kontekst, mandat i wspólne zasoby | ARCHITECTURE, na podstawie aktualnego main i właściwego PMOS | Karta, routing, limity, zakres authority oraz pięć sprawdzanych rzeczywistych strumieni | W TOKU |
+| BR-T02 · Koordynacja i kontrola driftu | ARCHITECTURE po preflighcie; odczyty PR i ownerów właściwych ścieżek | Aktualny stan, lekki checkpoint i realne konflikty przed kwalifikacją | W TOKU |
+| BR-T03 · Próbna selektywna kompozycja | ARCHITECTURE i ownerzy po BR-T02 | Dokładne wejścia i drzewo, odłączenie zależnej grupy, recovery, negatywne testy | OTWARTE |
+| BR-T04 · Kwalifikacja i instrukcja | ARCHITECTURE, właściwy GSL i wymagane kontrole | Chroniona publikacja mechanizmu i odtwarzalne użycie bez nowego control plane | OTWARTE |
+| BP-T01 · Pięć niezależnych inicjatyw i Preview | Właściwi ownerzy; zależności od C05 wyłącznie tam, gdzie potrzebne | Przestrzeń, aktualna rewizja, prywatny dostęp i rzeczywista dostępność usług | W TOKU |
+| BP-T02 · Iteracje, konflikty i recovery | Pilotaż w tych samych strumieniach; negatywne próby w izolacji | Co najmniej dwa kierunki iteracji, próby Git i kontraktowe, selekcja oraz powrót po naprawie | OTWARTE |
+| BP-T03 · Freeze, kwalifikacja i Development | Dopuszczone wejścia i zgodna grupa z BP-T02; aplikacyjni właściciele release | Właściwe pełne CI i natywna weryfikacja, chroniona integracja, resulting main, skoordynowany release i smoke | OTWARTE |
+| BP-T04 · Odbiór i FINAL-AS-BUILT | Po odczycie live i dowodach rzeczywistego odbioru | Pomiary, ocena skalowania, Karta, kumulatywny AS-BUILT oraz PMOS/PHR/MEMOROS według profilu | OTWARTE |
+
+### Business DoD C03
+
+| ID | Warunek | Dowód odbioru |
+| --- | --- | --- |
+| BR-01 | Pięć rzeczywistych projektów z osobnymi Codespaces, prywatnymi Preview i potrzebnymi prawami dostępu | Odczyt osobnych rewizji, izolacji, użytecznych podglądów i potrzebnych autoryzowanych usług |
+| BR-02 | Niezależne iteracje bez wspólnego merge/deploy dla każdej zmiany | Chronologia i czas do Preview dla co najmniej dwóch ścieżek |
+| BR-03 | Wczesne wykrycie konfliktu Git i materialnego konfliktu semantycznego lub kontraktowego | Reprodukowalne izolowane próby i czas wykrycia |
+| BR-04 | Selektywne wyłączenie, wstrzymanie grupy zależnej i powrót projektu | Skład gotowej grupy, zależność oraz świeża kwalifikacja po recovery |
+| BR-05 | Dokładna kwalifikacja kompatybilnych zmian i ponowne użycie ważnych dowodów | HEAD, BASE, TREE, delta, wejścia, authority i resulting main, liczba pełnych przebiegów |
+| BR-06 | Pełny kontrolowany SG2 poniżej 60 min | Automatyczny przebieg, pełne pokrycie, oryginał i natywny weryfikator |
+| BR-07 | Skoordynowane rzeczywiste wydanie Development i odbiór funkcjonalny | Exact SHA, identyfikatory deploymentów, LKG, smoke, rzeczywiste Preview i odbiór; orientacyjny cel około 90 min od freeze |
+| BR-08 | Obowiązkowe kontrole i izolacja | Strict, zero bypassów, odmowy driftu, obcego dowodu i niezgodnych zależności, brak niedozwolonych zapisów |
+| BR-09 | Autonomia i mierzalny koszt | Ready → freeze → qualification → merge → live → acceptance, czas oczekiwania, runner-min, koszt, retry i interwencje Ownera; model 10–15 jawnie odróżniony od pomiaru pięciu |
+| BR-10 | Odtwarzalna instrukcja i ważne continuity | Zdalny odczyt Karty, kolejnego kumulatywnego AS-BUILT oraz PMOS/PHR i MEMOROS według profilu |
+
+**Ślad rozpoczęcia.** Aktualny punkt wyjścia przy preflighcie to `953b7d36a1b4e417763933bd18e18bf1e010be61`. Rejestracja PMOS ARCHITECTURE `cmx3si1hl0000g80ok3jysz4x`, task `ARCH-DEV-RELEASE-OPT-20261121-C03-BR`, preflight z `--require-begin` PASS. Historyczne wyniki zamkniętych cykli zachowują status. Odczyt gotowości i kolejne dowody będą dopisane do tego samego rejestru.
