@@ -2,10 +2,9 @@
  * or business endpoints. Production resolves the normal declared file package.
  * The isolated harness resolves only the two public exports after byte binding. */
 import fs from 'node:fs'
-import {createM2AcceptedSourceReader} from './assistant-m2-source-view.mjs'
+import {createM2AcceptedSourceReader, readHistoricalGitSource} from './assistant-m2-source-view.mjs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
-import {execFileSync} from 'node:child_process'
 import {assertXrayAppShellPresentation} from './pci-smart-integrity.mjs'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
@@ -63,7 +62,7 @@ export async function bundleAdp(entry, {browser = false, write = false, outdir, 
         const publicXray=process.env.XRAY_UI_SOURCE||path.resolve(appRoot,'../../packages/srm-xray');
         const pkg=JSON.parse(fs.readFileSync(path.join(publicXray,'package.json'),'utf8'));
         const adoption=JSON.parse(fs.readFileSync(path.join(appRoot,'operation-integration.json'),'utf8'));const accepted=adoption.xrayAppShellPresentation?.publicUi??(adoption.fullUiParityAdoption??adoption.freshPerformanceRecovery).publicUi;
-        if(adoption.xrayAppShellPresentation)assertXrayAppShellPresentation(adoption,file=>fs.readFileSync(path.resolve(appRoot,'../..',file)),(sha,file)=>execFileSync('git',['show',sha+':'+file],{cwd:appRoot}));
+        if(adoption.xrayAppShellPresentation)assertXrayAppShellPresentation(adoption,file=>fs.readFileSync(path.resolve(appRoot,'../..',file)),readHistoricalGitSource);
         if(pkg.name!=='@profitia/srm-xray'||pkg.version!==accepted.version)throw Error('Unaccepted public X-Ray dependency');
         const hash=createHash('sha256')
         let readAcceptedSource
