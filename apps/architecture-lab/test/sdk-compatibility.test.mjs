@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
+import {createHistoricalGitReader} from './immutable-git-reader.mjs'
 import {assistantSdkPredecessor,ASSISTANT_SDK_PRODUCER} from '../assistant-m1-sdk-compatibility.mjs'
 
 const root=new URL('../../../',import.meta.url)
@@ -13,29 +14,27 @@ const receipt=JSON.parse(fs.readFileSync(new URL('../sdk-1.33-compatibility.json
 const next=JSON.parse(fs.readFileSync(new URL('../sdk-1.34-compatibility.json',import.meta.url)))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const physicalSource=file=>fs.readFileSync(new URL(file,root))
-const historicalSource=(sha,p)=>execFileSync('git',['show',sha+':'+p],{cwd:root})
+const historicalSource=createHistoricalGitReader(root)
 const bootstrapSource=sdkContinuationPredecessor(JSON.parse(physicalSource('apps/sg-runtime/operation-integration.json')),physicalSource,historicalSource)
 const readSource=bootstrapSource?.previousBytes??physicalSource
 const recurring=recurringSourcePredecessor(readSource,historicalSource)??{manifest:null,previousBytes:readSource}
 
 test('assistant optional source closes the real SDK dependency graph and retains the immutable predecessor',async()=>{
- const historical=(sha,p)=>execFileSync('git',['show',sha+':'+p],{cwd:root})
- const {record:a}=assistantSdkPredecessor(readSource,historical)
- for(const [p,h]of Object.entries(a.sourceDigests))assert.equal(hash(historical(ASSISTANT_SDK_PRODUCER,'packages/platform-contracts/'+p)),h,'producer source '+p)
- for(const [p,h]of Object.entries(a.compatibilityTestSourceDigests))assert.equal(hash(historical(a.compatibilitySourceSha,'packages/platform-contracts/'+p)),h,'compatibility source '+p)
+ const {record:a}=assistantSdkPredecessor(readSource,historicalSource)
+ for(const [p,h]of Object.entries(a.sourceDigests))assert.equal(hash(historicalSource(ASSISTANT_SDK_PRODUCER,'packages/platform-contracts/'+p)),h,'producer source '+p)
+ for(const [p,h]of Object.entries(a.compatibilityTestSourceDigests))assert.equal(hash(historicalSource(a.compatibilitySourceSha,'packages/platform-contracts/'+p)),h,'compatibility source '+p)
  const remaining=new Set(Object.keys(a.sdkDigests))
  for(const name of fs.readdirSync(new URL('packages/platform-contracts/src/',root)).filter(n=>n.endsWith('.mjs'))){
   const sdk=await import(new URL('packages/platform-contracts/src/'+name,root))
   for(const key of remaining)if(typeof sdk[key]==='function'){assert.equal(await sdk[key](),acceptedSdkSource().sdkDigests[key]??a.sdkDigests[key],key);remaining.delete(key)}
  }
  assert.equal(remaining.size,0)
- for(const target of ['packages/platform-contracts/src/assistant-usage.mjs','packages/platform-contracts/src/operation-context.mjs','packages/platform-contracts/package.json','apps/architecture-lab/assistant-m1-sdk-compatibility.json'])assert.throws(()=>assistantSdkPredecessor(p=>p===target?Buffer.concat([readSource(p),Buffer.from('UNREVIEWED')]):readSource(p),historical),target)
+ for(const target of ['packages/platform-contracts/src/assistant-usage.mjs','packages/platform-contracts/src/operation-context.mjs','packages/platform-contracts/package.json','apps/architecture-lab/assistant-m1-sdk-compatibility.json'])assert.throws(()=>assistantSdkPredecessor(p=>p===target?Buffer.concat([readSource(p),Buffer.from('UNREVIEWED')]):readSource(p),historicalSource),target)
 })
 
 function assertIntegratedSourceHistory(readCurrent=readSource){
- const historical=(sha,p)=>execFileSync('git',['show',sha+':'+p],{cwd:root})
- readCurrent=calendarStoragePredecessor(readCurrent,historical,(base,head)=>execFileSync('git',['diff','--name-only',base,head],{cwd:root,encoding:'utf8'}).trim().split('\n')).previousBytes
- const previous=assistantSdkPredecessor(readCurrent,(sha,p)=>execFileSync('git',['show',sha+':'+p],{cwd:root})).previousBytes
+ readCurrent=calendarStoragePredecessor(readCurrent,historicalSource,(base,head)=>execFileSync('git',['diff','--name-only',base,head],{cwd:root,encoding:'utf8'}).trim().split('\n')).previousBytes
+ const previous=assistantSdkPredecessor(readCurrent,historicalSource).previousBytes
  let schedule=null
  if(JSON.parse(readCurrent('packages/platform-source-hub-contracts/package.json')).version==='1.5.0'){
   const file='apps/platform-source-hub/operations/publication-schedule-source-acceptance.json',bytes=readCurrent(file)
