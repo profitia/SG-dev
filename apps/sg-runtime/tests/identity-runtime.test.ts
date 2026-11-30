@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement, version as reactVersion } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createClerkIdentityAuthenticator, identitySourceDigest } from '@profitia/platform-contracts/identity-provider'
+import { createClerkIdentityAuthenticator, identitySourceDigest, type ClerkIdentityClient } from '@profitia/platform-contracts/identity-provider'
 import { clerkConfigurationSourceDigest } from '@profitia/platform-contracts/clerk-configuration'
 import { readSg2IdentityRuntime, createSg2ClerkClient, IdentityConfigurationUnavailable } from '../lib/platform/identity-runtime'
 import { ClerkSignIn } from '../components/auth/clerk-sign-in'
@@ -23,11 +23,78 @@ import { getResolveRoutes } from 'next/dist/server/lib/router-utils/resolve-rout
 import { createPublicIdentityRequestBoundary, publicIdentityRequestSourceDigest } from '@profitia/platform-contracts/public-request'
 import { readSg2PrivateSelectionConfiguration } from '../lib/platform/private-runtime'
 import privateTargets from '../deployment/private-runtime-targets.json'
+import { createSg2ReadAuthenticator, readPreviewReadPeers } from '../lib/platform/preview-peer-read'
 
 const host='identity-fixture.clerk.accounts.dev'
 const fixture=()=>({PROFITIA_AUTH_PROVIDER:'clerk',TARGET_ENVIRONMENT:'development',PROFITIA_CLERK_ISSUER:`https://${host}`,
   PROFITIA_CLERK_PUBLISHABLE_KEY:`pk_test_${Buffer.from(host+'$').toString('base64url')}`,PROFITIA_CLERK_SECRET_KEY:'sk_test_fixture',
   PROFITIA_CLERK_AUTHORIZED_PARTIES:'["http://localhost:3001"]'})
+
+test('a private Preview origin admits two exact stored GETs for the enrolled human and no other route or selection', async () => {
+  const receiver = 'https://sg2-development-runtime.onrender.com'
+  const issuer = `https://${host}`
+  const peer = { origin: 'https://forecasts-fixture-3671.app.github.dev',
+    organisationId: '11111111-1111-4111-8111-111111111111', userId: '22222222-2222-4222-8222-222222222222',
+    seriesId: 'b_c1_cl', expiresAt: '2026-12-01T00:00:00.000Z' }
+  const peers = readPreviewReadPeers(JSON.stringify([peer]))
+  assert.deepEqual(peers, [peer])
+  for (const invalid of [{ ...peer, origin: 'https://*.app.github.dev' }, { ...peer, origin: `${peer.origin}/route` },
+    { ...peer, userId: 'user_attacker' }, { ...peer, expiresAt: 'never' }, { ...peer, range: 'ALL' }]) {
+    assert.deepEqual(readPreviewReadPeers(JSON.stringify([invalid])), [])
+  }
+  assert.deepEqual(readPreviewReadPeers(JSON.stringify([peer, peer])), [])
+
+  let time = Date.parse('2026-11-30T00:00:00.000Z'), azp = peer.origin, userId = peer.userId, active = true
+  const clerk: ClerkIdentityClient = {
+    authenticateRequest: async (_request, configuration) => {
+      const authenticated = configuration.authorizedParties.includes(azp)
+      return { status: authenticated ? 'signed-in' : 'signed-out', isAuthenticated: authenticated,
+        toAuth: () => ({ isAuthenticated: true, tokenType: 'session_token', userId: 'clerk_fixture', sessionId: 'session_fixture',
+          sessionClaims: { iss: issuer, sub: 'clerk_fixture', sid: 'session_fixture', azp, exp: time / 1000 + 172800 } }) }
+    },
+    sessions: { getSession: async id => ({ id, userId: 'clerk_fixture', status: active ? 'active' : 'revoked',
+      expireAt: time + 172800000, abandonAt: time + 172800000, actor: null }) },
+    users: { getUser: async id => ({ id, banned: false, locked: false, deprovisioned: false }) },
+  }
+  const options: Parameters<typeof createSg2ReadAuthenticator>[0] = {
+    client: clerk, now: () => time,
+    application: { appId: 'spendguru', environment: 'development', issuer, authorizedParties: [receiver],
+      requestBoundary: { publicOrigins: [receiver], internalOrigins: ['http://localhost:10000'] } },
+    resolveBinding: async key => ({ ...key, status: 'ACTIVE', userId, version: '1', sourceRef: 'fixture',
+      expiresAt: new Date(time + 172800000).toISOString() }),
+  }
+  const authenticate = createSg2ReadAuthenticator(options, peers)
+  const market = `/api/benchmark/analytics-series?organisationId=${peer.organisationId}&seriesId=${peer.seriesId}&range=1M`
+  const forecast = `/api/benchmark/forecast/current?organisationId=${peer.organisationId}&seriesId=${peer.seriesId}&model=naive&targetBasis=POINT_IN_TIME&sourceFrequency=DAILY&targetCadence=DAILY`
+  const request = (path: string, options: RequestInit = {}) => {
+    const headers = new Headers(options.headers)
+    headers.set('authorization', 'Bearer fixture.payload.signature')
+    return new Request(receiver + path, { ...options, headers })
+  }
+  assert.equal((await authenticate(request(market)))?.expiresAt, peer.expiresAt)
+  assert.equal((await authenticate(request(forecast)))?.userId, peer.userId)
+  assert.equal(await createSg2ReadAuthenticator(options)(request(market)), null)
+  for (const denied of [request(market.replace(peer.organisationId, peer.userId)), request(market.replace('1M', 'ALL')),
+    request(market + '&seriesId=b_c1_cl'), request(market + '&extra=1'), request(forecast.replace('naive', 'arima')),
+    request(forecast.replace('/current', '/verification')), request('/api/benchmark/selection'), request(market, { method: 'POST' }),
+    request(market, { headers: { cookie: 'fixture=opaque' } }), request(market, { headers: { origin: peer.origin } }),
+    new Request(peer.origin + market, { headers: { authorization: 'Bearer fixture.payload.signature' } })]) {
+    assert.equal(await authenticate(denied), null, denied.url)
+  }
+  active = false
+  assert.equal(await authenticate(request(market)), null)
+  active = true
+  userId = peer.organisationId
+  assert.equal(await authenticate(request(forecast)), null)
+  userId = peer.userId
+  azp = 'https://other-fixture-3671.app.github.dev'
+  assert.equal(await authenticate(request(market)), null)
+  azp = peer.origin
+  time = Date.parse(peer.expiresAt)
+  assert.equal(await authenticate(request(forecast)), null)
+  azp = receiver
+  assert.equal((await authenticate(request('/api/benchmark/selection')))?.userId, peer.userId)
+})
 
 test('SG2 explicitly receives the peer identity producer without enabling cross-origin browser authentication', async () => {
   const receipt = JSON.parse(readFileSync(new URL('../operation-integration.json', import.meta.url), 'utf8'))
