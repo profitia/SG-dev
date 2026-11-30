@@ -98,6 +98,8 @@ jobs:
     name: Architecture contract and lab
     if: inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor'
     runs-on: ubuntu-latest
+    outputs:
+      tests: ${{ steps.contract-tests.conclusion }}
     services:
       postgres:
         image: postgres:16
@@ -127,12 +129,15 @@ jobs:
       - name: Link optional FRESH composition to the existing local SDK without credentials or lifecycle scripts
         run: npm --prefix packages/platform-contracts/current-fresh-report ci --ignore-scripts --no-audit --no-fund
       - name: Test canonical and optional contracts in isolated PostgreSQL
+        id: contract-tests
         run: node --test packages/platform-contracts/test/*.test.mjs apps/architecture-lab/test/*.test.mjs packages/platform-contracts/current-fresh-report/test/*.test.mjs
 
   architecture-routing:
     name: Architecture routing and workspace isolation
     if: inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor'
     runs-on: ubuntu-latest
+    outputs:
+      tests: ${{ steps.routing-tests.conclusion }}
     permissions:
       contents: read
     steps:
@@ -144,7 +149,26 @@ jobs:
         with:
           node-version: '24'
       - name: Validate registered routing and workspace isolation
+        id: routing-tests
         run: node --test scripts/governance/governance.test.mjs scripts/governance/development-workspace.test.mjs scripts/governance/controlled-package-ci.test.mjs scripts/governance/controlled-package-ci-path-coverage.test.mjs scripts/governance/development-execution.test.mjs
+
+  architecture-qualification:
+    name: Architecture qualification
+    needs: [producer, architecture-routing]
+    if: ${{ !cancelled() && inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require both completed Architecture test groups
+        env:
+          CONTRACTS_JOB: ${{ needs.producer.result }}
+          CONTRACTS_TESTS: ${{ needs.producer.outputs.tests }}
+          ROUTING_JOB: ${{ needs.architecture-routing.result }}
+          ROUTING_TESTS: ${{ needs.architecture-routing.outputs.tests }}
+        run: |
+          test "$CONTRACTS_JOB" = success && test "$CONTRACTS_TESTS" = success &&
+          test "$ROUTING_JOB" = success && test "$ROUTING_TESTS" = success ||
+          { echo 'Incomplete Architecture test evidence' >&2; exit 1; }
 
   dashboard-source-regression:
     name: SG2 dashboard source regression
@@ -382,7 +406,7 @@ jobs:
   srm-operation-proof:
     name: SRM operation integration
     needs: srm-operations
-    if: ${{ !cancelled() && needs.srm-operations.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -406,6 +430,30 @@ jobs:
             echo 'enabled=false' >> "$GITHUB_OUTPUT"
             echo 'Operation-context integration is not adopted by this source; no runtime proof claimed.'
           fi
+      - name: Require completed SRM test and build steps from this exact attempt
+        if: steps.adoption.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MATRIX_RESULT: ${{ needs.srm-operations.result }}
+          CANDIDATE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$MATRIX_RESULT" = success
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --paginate --slurp |
+            jq --exit-status --arg head "$CANDIDATE_HEAD_SHA" --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" '
+              def require_step($name):
+                [.steps[] | select(.name == $name)] |
+                length == 1 and all(.[]; .status == "completed" and .conclusion == "success");
+              [.[].jobs[] | select(.name | startswith("SRM operation tests ("))] as $groups |
+              ($groups | map(.name) | sort) == ["SRM operation tests (persistence)", "SRM operation tests (requests)", "SRM operation tests (source)"] and
+              all($groups[];
+                .run_id == $run and .run_attempt == $attempt and .head_sha == $head and
+                .status == "completed" and .conclusion == "success" and
+                require_step("Actual API, ordinary-role persistence, revocation and audit rollback") and
+                (if .name == "SRM operation tests (persistence)" then
+                  require_step("Typecheck and application build without deployment")
+                else true end))'
       - name: Record exact isolated validation source
         if: steps.adoption.outputs.enabled == 'true'
         working-directory: apps/srm
