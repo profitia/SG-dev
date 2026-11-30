@@ -12,6 +12,7 @@ import type { AccessStoreBinding } from '@profitia/platform-contracts/access-sto
 import type { PublicIdentityApplication as IdentityApplication } from '@profitia/platform-contracts/public-request'
 import targets from '@/deployment/private-runtime-targets.json'
 import { createSg2ClerkClient, IdentityConfigurationUnavailable, readSg2IdentityRuntime } from './identity-runtime'
+import { readPreviewReadPeers, type PreviewReadPeer } from './preview-peer-read'
 import { createSg2PrivateForecastRequestHost, createSg2PrivateBenchmarkHost, createSg2SupplierSummaryHost, createSg2PrivateCategoryHost, createSg2PrivateMarketHost, createSg2PrivateForecastCurrentHost, createSg2PrivateForecastVerificationHost, createSg2PrivateForecastReadinessHost } from './private-host'
 import { createStoredMarketHistoryReader,type StoredMarketBinding } from '@/lib/market-data/stored-read'
 import type { BenchmarkPreviewResult,BenchmarkAnalyticsSeriesResult,BenchmarkRangePreset } from '@/lib/benchmark/contracts'
@@ -62,6 +63,7 @@ type PrivateConfiguration = Readonly<{
   discovery?:NonNullable<ReturnType<typeof readDiscoveryConfiguration>>
   assistant?:AssistantConfiguration
   organisationContext?:Readonly<{schemaDigest:string;selectionSchemaDigest?:string}>
+  previewReadPeers?: readonly PreviewReadPeer[]
   binding: AccessStoreBinding; module: { id: 'benchmark'; schemaDigest: string; auditSchemaDigest: string }
   dashboardEmbed?: NativeDashboardBinding
   supplierSummary?: Readonly<{ origin: string; configurationVersion: string }>
@@ -143,6 +145,7 @@ export function readSg2PrivateSelectionConfiguration(env: EnvironmentInput = pro
   }
   const discovery=readDiscoveryConfiguration(env)
   const assistant=readAssistantConfiguration(env)
+  const previewReadPeers = marketRead && forecastRead ? readPreviewReadPeers(env.PROFITIA_CODESPACE_READ_PEERS) : []
   const configuration: PrivateConfiguration = { ...(organisationContext?{organisationContext}:{}), ...(discovery?{discovery}:{}),...(assistant?{assistant}:{}), provider: 'clerk', databaseUrl: url.toString(), identity: { ...identity.application,
     requestBoundary: { publicOrigins: [...identity.application.authorizedParties], internalOrigins: ['http://0.0.0.0:10000', 'https://0.0.0.0:10000', 'http://localhost:10000', 'https://localhost:10000'] } },
     application: { appId: 'spendguru', profileId: organisationContext?'SPENDGURU_SAAS':'PORR_SUITE', environment: 'development',
@@ -153,6 +156,7 @@ export function readSg2PrivateSelectionConfiguration(env: EnvironmentInput = pro
       branchId: target.branchId, databaseName: target.databaseName, role: target.runtimeRole, schemaDigest: target.accessSchemaDigest },
     module: { id: 'benchmark', schemaDigest: target.moduleSchemaDigest, auditSchemaDigest: target.auditSchemaDigest },
     ...(marketRead?{marketRead}:{}), ...(forecastRead ? { forecastRead } : {}), ...(dashboardEmbed ? { dashboardEmbed } : {}),
+    ...(previewReadPeers.length ? { previewReadPeers } : {}),
     ...(env.PROFITIA_FORECAST_REQUEST_ENABLED === 'true' ? { forecastRequest: {
       configurationVersion: env.PROFITIA_FORECAST_DISPATCH_ENABLED==='true'?target.forecastDispatch.foregroundConfigurationVersion:target.forecastRequest.configurationVersion,
       boundaryDigest: target.forecastRequest.boundaryDigest,
@@ -231,7 +235,7 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
         const{getBenchmarkPreview}=await import('@/lib/benchmark/service')
         return getBenchmarkPreview(seriesName,range,readHistory)
       },
-      analytics:Object.freeze({executor:createSg2PrivateMarketHost(host,'analytics'),
+      analytics:Object.freeze({executor:createSg2PrivateMarketHost({...host,previewReadPeers:config.previewReadPeers},'analytics'),
         series:async({seriesName,range}:{seriesName:string;range:BenchmarkRangePreset})=>{
           const{getBenchmarkAnalyticsSeries}=await import('@/lib/benchmark/service')
           return getBenchmarkAnalyticsSeries(seriesName,range,readHistory)
@@ -252,7 +256,7 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
       })
     const host:Parameters<typeof createSg2PrivateForecastCurrentHost>[0]={prisma,auditPrisma,clerk,identity:config.identity,binding:config.binding,module:config.module,
       application:{...config.application,configurationVersion:source.configurationVersion,operations:['forecast.read'],features:['forecast']}}
-    return Object.freeze({executor:createSg2PrivateForecastCurrentHost(host),
+    return Object.freeze({executor:createSg2PrivateForecastCurrentHost({...host,previewReadPeers:config.previewReadPeers}),
       readiness:Object.freeze({executor:createSg2PrivateForecastReadinessHost(host),
         read:async(selection:ForecastReadinessSelectionValue)=>(await loadReaders()).readiness(selection)}),
       current:async(selection:ForecastCurrentSelectionValue)=>(await loadReaders()).current(selection),
@@ -284,7 +288,7 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
     await runtime.ready()
     return runtime
   }:undefined
-  const organisationReader=config.organisationContext?createSg2OrganisationContextReader({prisma,auditPrisma,clerk,application:config.application,identity:config.identity,binding:config.binding,schemaDigest:config.organisationContext.schemaDigest,...(config.organisationContext.selectionSchemaDigest?{selectionSchemaDigest:config.organisationContext.selectionSchemaDigest}:{})}):undefined
+  const organisationReader=config.organisationContext?createSg2OrganisationContextReader({prisma,auditPrisma,clerk,application:config.application,identity:config.identity,binding:config.binding,schemaDigest:config.organisationContext.schemaDigest,previewReadPeers:config.previewReadPeers,...(config.organisationContext.selectionSchemaDigest?{selectionSchemaDigest:config.organisationContext.selectionSchemaDigest}:{})}):undefined
   const runtime = Object.freeze({ provider: 'clerk' as const, executor,
     get defaultOrganisationId(){if(organisationReader)unavailable();return config.application.organisationId!},
     ...(organisationReader?{currentOrganisation:(request:Request)=>organisationReader.read(request),...(config.organisationContext?.selectionSchemaDigest?{organisationEntry:{choices:organisationReader.choices,select:organisationReader.select}}:{})}:{}),
