@@ -59,27 +59,3 @@ Oba użyteczne hosty to 2 rdzenie, 8 GB RAM i 32 GB dysku z auto-stop po 30 min.
 | Lokalna iteracja | Baza `bcef3b72dad512d926cb797439251fe3d81a405b`, bloby `b9bf43b56f8707e63646e0053785593e86cfb524` i `be2a8f755530a8112ba91faf12ded04aa33ec45e`. Oba odczyty miały identyczny identyfikator wejść i zachowały wartość źródłowej prognozy. Zmiana reguły obliczenia nie wymagała merge ani wdrożenia Render. |
 | Odnowienie Preview | W istniejącym Codespace Forecasts uruchom `bash /workspaces/.c04-market-preview-20261129/start.sh` i otwórz prywatny port 3671. Metadane jednostki i waluty pochodzą z powiązanej historii, gdy zapis Current pomija te pola. Pilot ma dopuszczenie do 1.12.2026 21:24 CET. Adres prywatny pozostaje w przekazaniu dla Ownera. |
 | Koszt i utrzymanie | Zachowano istniejący 2-rdzeniowy Codespace. Odczyt 30.11 potwierdził limit bezczynności 30 min i deklarowaną retencję 30 dni. Rachunek płatnika C04 pozostaje niezweryfikowany. E2 ma osobny budżet D-19. |
-
-
-## v1.2 · C05 / E2 · potwierdzone wyniki techniczne · 30.11.2026
-
-**E2 W TOKU.** Poniższe wyniki rozliczają wykonane próby. Zakończenie wymaga pełnych dowodów §6.6, w tym wspólnej ścieżki Market Data / Forecast Core, pozyskania nowych obserwacji Macrobond oraz końcowego odbioru Ownera. [Karta i DoD](arch-parallel-development-20261129.md#66-c05--e2--complete-end-to-end-development-connectivity)
-
-| Dostawca | Rodziny z rzeczywistym odczytem w Forecasts | HUMAN i SERVICE |
-|---|---|---|
-| Brave | `news-discovery` | 1/1 w obu kontekstach |
-| NewsAPI | `news-discovery` | 1/1 w obu kontekstach |
-| Trading Economics | `external-forecasts`, `indicators`, `market-observations`, `news-discovery` | 4/4 w obu. `economic-calendar` wyłączony decyzją D-21, zachowano odmowę dostawcy. |
-| EIA | `data-catalog`, `publication-calendar`, `series-observations` | 3/3 w obu. W PCI także pozytywny HUMAN katalogu i serii oraz SERVICE katalogu. |
-| CFTC | `data-catalog`, `positioning-observations` | 2/2 w obu kontekstach |
-| commodities.sh | `data-catalog`, `publication-calendar` | 2/2 w obu kontekstach |
-
-Dwa odrębne podpisy i autoryzacje pozwoliły na równoczesne odczyty. Użycie niewłaściwej organizacji przez PCI odrzucono przed wywołaniem dostawcy. W PCI sesja HUMAN odczytała dwie obserwacje EIA z 13 i 20 listopada w MBBL. Ta sama para i ten sam receipt dały lokalnie 0,27% dla reguły bazowej oraz 5,28% dla scenariusza zwiększenia ostatniej obserwacji o 5%. Wcześniejszy stan `UNCERTAIN` rozliczono przed pojedynczą bezpłatną próbą. [Matryca Forecasts i wcześniejszy dowód PCI](https://github.com/profitia/project-history-repository/commit/6a50e8f0421b6184ad550fa934ae363d98ddc58b) · [Odczyt HUMAN w PCI, dwie reguły i dopuszczenia](https://github.com/profitia/project-history-repository/commit/b666c0289f14ffee76113f90da6447849d287154)
-
-Oba Codespaces mają auto-stop po 30 minutach bezczynności i retencję 30 dni. Rejestracje i odczytane licencje dla 13 rodzin są ważne do 30.12.2026 03:31:52 CET. Ręczne odnowienie w kontrolowanym procesie i rotacja per komponent są opisane w instrukcji. Automatyzacja odnowień obu komponentów nie została potwierdzona. [Instrukcja uruchomienia, odtwarzania i wycofania](../../../runbooks/parallel-development-workspaces-v1.md#dedykowany-codespace-projektu-bsdc)
-
-Lokalna próba dokładnej projekcji E1 z 15 rejestracjami obsłużyła połączenia 2, 5 i 15 klientów, bez błędów transakcji i bez odczytów dostawców. Średnie opóźnienie wyniosło 0,191 ms, 0,330 ms i 0,764 ms. Współbieżność 15 dała 0,255% transakcji powyżej 50 ms. Cofnięcie jednej testowej rejestracji nie odebrało dostępu drugiej. Wynik dotyczy lokalnej projekcji PostgreSQL. Obciążenie zewnętrzne ogranicza transport Hub, liczba równoległych projektów nie zdwaja przepustowości dostawców. Koszt compute przy obecnej stawce przed przydziałem to model 0,36 USD/h przy 2, 0,90 USD/h przy 5 i 2,70 USD/h przy 15 równocześnie pracujących Codespaces.
-
-Użycie komercyjne zarezerwowano dla 13 wykonanych prób przy limicie 30. Rozliczenie dostawców i koszt nowego pobrania Macrobond wymagają potwierdzenia aktualnej puli lub taryfy. Na ekranie GitHub za 30.11 dla Codespaces obserwowano dzienny koszt 0,79 USD i wykorzystanie budżetu konta w 100%. Kwota dzienna obejmuje również użycie inne niż E2. Limity D-19 zachowują moc.
-
-Zapis historii Macrobond ma własną, zainstalowaną ścieżkę w Development. Jej binding obecnie wskazuje starsze wydanie Runtime. Przed pojedynczą próbą odświeżenia należy potwierdzić pulę dostawcy, zachować dokładny binding i zsynchronizować go z kwalifikowanym wydaniem. Próba jednej serii używa odczytu metadanych i serii oraz wymiany tokenu w razie potrzeby. [Kontrakt zapisu historii](../../../../apps/sg-runtime/docs/market-history-ingestion.md)
