@@ -14947,6 +14947,92 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-PARALLEL-E2-SG2-COMPONENT-PROJECTION-20261130",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-PARALLEL-E2-SG2-COMPONENT-PROJECTION-20261130",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a2274a-0fb9-7a60-b27a-4a92c7b2bca9:E2-NIGHT-EXACT-SOURCE-1113ddb0-19c1-449d-9551-93285ff29018",
+      "sourceSha": "55832533d37267abe9af67266a565e5130a5b22d",
+      "baseSha": "b1fb8c586e40d4c0610574139181599ccc5484c5",
+      "validFrom": "2026-11-30T21:46:49Z",
+      "validUntil": "2026-12-05T20:40:59Z",
+      "files": [
+        {
+          "path": "packages/platform-contracts/migrations/profile/013-codespace-stored-market-peer.sql",
+          "blob": "c6d69e2da6e2374ebf6a94157dd7c77974fe30ab",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        }
+      ]
+    },
+    {
+      "id": "SG2:SG2-ARCH-PARALLEL-E2-REGISTRY-TRANSPORT-20261130",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "SG2-ARCH-PARALLEL-E2-REGISTRY-TRANSPORT-20261130",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a2274a-0fb9-7a60-b27a-4a92c7b2bca9:E2-NIGHT-EXACT-SOURCE-1113ddb0-19c1-449d-9551-93285ff29018",
+      "sourceSha": "9213ad7e9e8c2d0180b3dbec6671f6ccd97baf91",
+      "baseSha": "b1fb8c586e40d4c0610574139181599ccc5484c5",
+      "validFrom": "2026-11-30T21:46:49Z",
+      "validUntil": "2026-12-05T20:40:59Z",
+      "files": [
+        {
+          "path": "apps/sg-runtime/lib/platform/organisation-context.ts",
+          "blob": "e19074e7bcb2ba132724d77f681b237041db8eec",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/preview-peer-read.ts",
+          "blob": "9b869ac5b8dddcb36fd81fa89a2d0b21d07232fb",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/private-host.ts",
+          "blob": "be300bdc53e2ea86b5ebc4004520e551e244e6e0",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/private-runtime.ts",
+          "blob": "9cdea70691665b8f4369996c3803fb7b6967aa0b",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/identity-runtime.test.ts",
+          "blob": "6fc9a2f0bdeea3ce0d24ff55681f949662a55355",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
