@@ -253,33 +253,65 @@ jobs:
           retention-days: 30
 
   operations:
-    name: ${{ matrix.project }} operation integration
+    name: SG2 operation integration
     needs: [controlled-sg2, gv02-main-route]
-    # This public job has no package credential; SG2 verifies a separately bound proof.
+    # The public job verifies a separately bound SG2 proof without package access.
     if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
       contents: read
       actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - project: SG2
-            directory: apps/sg-runtime
-            database: sg2_operation_test
-            adapter: apps/sg-runtime/lib/benchmark/operation-context.ts
-          - project: SRM
-            directory: apps/srm
-            database: srm_app
-            adapter: apps/srm/src/server/operation-report-data.ts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve explicit adoption without silently skipping an existing adapter
+        id: adoption
+        env:
+          DIRECTORY: apps/sg-runtime
+          ADAPTER: apps/sg-runtime/lib/benchmark/operation-context.ts
+        run: |
+          if [ -f "$DIRECTORY/operation-integration.json" ]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          elif [ -f "$ADAPTER" ]; then
+            echo 'Adapter exists without explicit contract adoption' >&2
+            exit 1
+          else
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo 'Operation-context integration is not adopted by this source; no runtime proof claimed.'
+          fi
+      - name: Checkout authority controller for public SG2 proof verification
+        if: steps.adoption.outputs.enabled == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event_name == 'pull_request' && 'main' || github.sha }}
+          path: trusted-control
+          persist-credentials: false
+      - name: Verify controlled SG2 proof for the exact candidate without package access
+        if: steps.adoption.outputs.enabled == 'true' && needs.gv02-main-route.outputs.r1 != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node trusted-control/scripts/governance/controlled-package-ci.mjs verify
+
+  srm-operations:
+    name: SRM operation integration
+    # SRM owns its test and proof and can start independently of the SG2 producer.
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     services:
       postgres:
         image: postgres:16
         env:
           POSTGRES_USER: architecture_test_owner
           POSTGRES_PASSWORD: isolated_ci_only
-          POSTGRES_DB: ${{ matrix.database }}
+          POSTGRES_DB: srm_app
         ports: ['5432:5432']
         options: >-
           --health-cmd pg_isready
@@ -296,8 +328,8 @@ jobs:
       - name: Resolve explicit adoption without silently skipping an existing adapter
         id: adoption
         env:
-          DIRECTORY: ${{ matrix.directory }}
-          ADAPTER: ${{ matrix.adapter }}
+          DIRECTORY: apps/srm
+          ADAPTER: apps/srm/src/server/operation-report-data.ts
         run: |
           if [ -f "$DIRECTORY/operation-integration.json" ]; then
             echo 'enabled=true' >> "$GITHUB_OUTPUT"
@@ -309,41 +341,28 @@ jobs:
             echo 'Operation-context integration is not adopted by this source; no runtime proof claimed.'
           fi
       - name: Install public test-fixture dependencies
-        if: steps.adoption.outputs.enabled == 'true' && matrix.project == 'SRM'
+        if: steps.adoption.outputs.enabled == 'true'
         run: npm --prefix apps/architecture-lab ci --ignore-scripts --no-audit --no-fund
-      - name: Checkout authority controller for public SG2 proof verification
-        if: steps.adoption.outputs.enabled == 'true' && matrix.project == 'SG2'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.event_name == 'pull_request' && 'main' || github.sha }}
-          path: trusted-control
-          persist-credentials: false
-      - name: Verify controlled SG2 proof for the exact candidate without package access
-        if: steps.adoption.outputs.enabled == 'true' && matrix.project == 'SG2' && needs.gv02-main-route.outputs.r1 != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node trusted-control/scripts/governance/controlled-package-ci.mjs verify
       - name: Clean application dependency installation
-        if: steps.adoption.outputs.enabled == 'true' && matrix.project == 'SRM'
-        working-directory: ${{ matrix.directory }}
+        if: steps.adoption.outputs.enabled == 'true'
+        working-directory: apps/srm
         run: npm ci --install-links --no-audit --no-fund
       - name: Actual API, ordinary-role persistence, revocation and audit rollback
-        if: steps.adoption.outputs.enabled == 'true' && matrix.project == 'SRM'
-        working-directory: ${{ matrix.directory }}
+        if: steps.adoption.outputs.enabled == 'true'
+        working-directory: apps/srm
         env:
           SG2_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test
           SRM_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/srm_app
         run: npm run test:operation-context
       - name: Typecheck and application build without deployment
-        if: steps.adoption.outputs.enabled == 'true' && matrix.project == 'SRM'
-        working-directory: ${{ matrix.directory }}
+        if: steps.adoption.outputs.enabled == 'true'
+        working-directory: apps/srm
         run: npm run typecheck && npm run build
       - name: Record exact isolated validation source
-        if: steps.adoption.outputs.enabled == 'true' && matrix.project == 'SRM'
-        working-directory: ${{ matrix.directory }}
+        if: steps.adoption.outputs.enabled == 'true'
+        working-directory: apps/srm
         env:
-          PROJECT_KEY: ${{ matrix.project }}
+          PROJECT_KEY: SRM
           CANDIDATE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           node --input-type=module <<'JS'
@@ -353,9 +372,9 @@ jobs:
           fs.writeFileSync('/tmp/operation-context-proof.json',JSON.stringify({projectKey:process.env.PROJECT_KEY,targetEnvironment:'development',scope:'ISOLATED_API_AND_PERSISTENCE',validationSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),candidateHeadSha:process.env.CANDIDATE_HEAD_SHA,contract:receipt.contract,productDeploymentPerformed:false,customerIdentityAdapterVerified:false},null,2));
           JS
       - uses: actions/upload-artifact@v4
-        if: steps.adoption.outputs.enabled == 'true' && matrix.project == 'SRM' && success()
+        if: steps.adoption.outputs.enabled == 'true' && success()
         with:
-          name: operation-context-${{ matrix.project }}
+          name: operation-context-SRM
           path: /tmp/operation-context-proof.json
           retention-days: 30
 

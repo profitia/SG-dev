@@ -5,12 +5,14 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {execFileSync} from 'node:child_process'
+import {createHistoricalGitReader} from '../../architecture-lab/test/immutable-git-reader.mjs'
+export {createHistoricalGitReader}
 import {assistantM2Predecessor} from './assistant-m2-integrity.mjs'
 import {srmAssistantM2Predecessor} from '../../srm/scripts/assistant-m2-integrity.mjs'
-const root=fileURLToPath(new URL('../../../',import.meta.url)),cache=new Map()
+const root=fileURLToPath(new URL('../../../',import.meta.url))
 const current=p=>fs.readFileSync(path.join(root,p))
-const historical=(sha,p)=>{const key=sha+':'+p;if(!cache.has(key))cache.set(key,execFileSync('git',['show',key],{cwd:root,maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe']}));return Buffer.from(cache.get(key))}
+
+export const readHistoricalGitSource=createHistoricalGitReader(root)
 function sourceInput(input){
  const absolute=input instanceof URL?fileURLToPath(input):path.resolve(input),relative=path.relative(root,absolute).split(path.sep).join('/')
  assert(relative&&!relative.startsWith('../')&&!path.isAbsolute(relative),'Source must stay inside the repository')
@@ -20,9 +22,9 @@ function sourceInput(input){
 // Callers create a new reader for a new assertion; there is no current-source cache.
 export function createM2AcceptedSourceReader(){
  const receipt=JSON.parse(current('apps/sg-runtime/operation-integration.json'))
- const sdk=sdkContinuationPredecessor(receipt,current,historical,{projectKey:'SG2'})
- const consumer=assistantM2Predecessor(sdk?sdk.previousBytes:current,historical);assert(consumer,'Exact M2 consumer manifest required')
- const producer=srmAssistantM2Predecessor(consumer.previousBytes,historical);assert(producer,'Exact SRM producer manifest required')
+ const sdk=sdkContinuationPredecessor(receipt,current,readHistoricalGitSource,{projectKey:'SG2'})
+ const consumer=assistantM2Predecessor(sdk?sdk.previousBytes:current,readHistoricalGitSource);assert(consumer,'Exact M2 consumer manifest required')
+ const producer=srmAssistantM2Predecessor(consumer.previousBytes,readHistoricalGitSource);assert(producer,'Exact SRM producer manifest required')
  return function readAcceptedSource(input,encoding){
   const {absolute,relative}=sourceInput(input)
   let repositoryPath=relative

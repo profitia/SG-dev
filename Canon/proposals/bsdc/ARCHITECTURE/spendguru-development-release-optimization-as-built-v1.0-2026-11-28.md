@@ -1,5 +1,11 @@
 # SpendGuru — Development & Release Optimization
-## Aneks AS-BUILT v1.0 | Zamrożony stan rozwiązania na 28.11.2026
+## Kumulatywny FINAL-AS-BUILT v1.2 | Uzupełnienie po C02 z 30.11.2026
+
+Wersja v1.2 dopisuje [wynik #1374](#uzupełnienie-po-c02--1374). Archiwalny [FINAL-AS-BUILT v1.1](https://github.com/profitia/SG-dev/blob/86e15f6c1797333a6aa162d60590f39c89ce113d/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md) zachowuje odbiór C02.
+
+Wersja v1.1 dopisuje zweryfikowany Quick Win E6 w [sekcji C02](#c02--przyrost-quick-win-e6). Wersję [v1.0, C01 freeze](https://github.com/profitia/SG-dev/blob/89d3861d7ea9a09588a9818853d9a066e698f0c2/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md) zachowuje repozytorium po niezmiennym SHA.
+
+### C01 | Zamrożony stan rozwiązania na 28.11.2026
 
 | Metryka dokumentu | Wartość |
 | --- | --- |
@@ -476,3 +482,86 @@ Kryterium oceny ewentualnej optymalizacji: porównywalny przypadek prowadzi zwyk
 [CICLOSE]: https://github.com/profitia/SG-dev/actions/runs/46191987193
 [PHRORIGINAL]: https://github.com/profitia/project-history-repository/commit/3bd9e6301b3e092143cb1fbded1c80c15818c703
 [CLOSEOUT]: https://github.com/profitia/project-history-repository/blob/d85627a33f6ab1827b67ca9fea329e86774236ec/reports/2026/11/28/ARCHITECTURE/ARCH-DEV-RELEASE-OPT-20261121-E4-E5-PLATFORM-QUALIFICATION/DEC-24-CLOSEOUT-PR1346.json
+
+## C02 — przyrost Quick Win E6
+
+> Zamrożony przyrost C02. Dwa dokładnie zakwalifikowane chronione merge, pełna walidacja trzech profili i jeden kumulatywny zapis w tej samej inicjatywie.
+
+### Wdrożony zakres i granice
+
+C02 przywraca równoległość tam, gdzie ścieżki CI nie muszą współdzielić dowodu. Adresatami są właściciele i wykonawcy ARCHITECTURE, SG2 oraz SRM w `profitia/SG-dev`. Mandat, zakres, pozostające obowiązki i odrębna pauza C04 są w [tej samej Karcie Projektu](./spendguru-development-release-optimization.md#11-c02--quick-win-e6-dla-ci-dokumentacji-i-continuity-trzech-profili). Zamknięcie C01 zgodnie z DEC-24, E2 i odroczenia zachowują wcześniejszy stan.
+
+Zmiana weszła przez [chroniony PR #1368](https://github.com/profitia/SG-dev/pull/1368). Zamrożony kod resulting main to `fc99d99f0869b361d389be372fa7fd055319db30`, drzewo `7c4cdd009d65b55aa0bffaa022fd5b463a4bb1cc`. Zakres obejmuje konfigurację istniejącego GitHub Actions oraz testy i metadane źródłowe. Nie wykonywano wydania ani migracji. Usługi produktu i ich identyfikatory wdrożenia pozostają w historycznej części dokumentu.
+
+### Co zmieniło się w wykonaniu
+
+| Element | Rzeczywisty przebieg | Granica odpowiedzialności |
+| --- | --- | --- |
+| SG2 i AppShell | Dwa pliki fixture używają istniejącego weryfikowanego czytnika raz na grupę synchronicznych odczytów. Jedna próba potwierdziła dokładny digest całych 93 wejść X-Ray. Zachowano kontrolę rzeczywistych bajtów, błędy zmiany fizycznego pliku i asercje odmowy wejścia bez ważnego dowodu konta. | SG Runtime, bez cache obiegającego mutujące fixture ani zmiany uruchomionego runtime. |
+| ARCHITECTURE | Jedna istniejąca próba aktywnej i historycznej kwalifikacji współdzieli surowe bajty historycznego `SHA:path`. Każdy przypadek dostaje kopię do własnej mutacji. 11/11 ukierunkowanych prób przeszło. | Architecture Platform i GSL. Produkcyjny kontroler i semantyka historycznych odmów zachowane. |
+| SRM | W tym samym workflow oddzielny job SRM uruchamia własny test API/DB, zwykłą rolę, kontrolę odwołania i rollbacku, typecheck, build i artefakt. Rusza bez oczekiwania na kontrolowany job SG2. | Własny izolowany PostgreSQL i niezmieniony format `operation-context-SRM`. |
+| Źródło i dowód SG2 | Na main pozostaje osobny zaufany producent SG2. Weryfikator ma dotychczasowych poprzedników i warunki dowodu. Instalacja, credential-free execution i dowód exact pozostają odrębnymi krokami. | Tryb main, bez nowych poświadczeń, uprawnień, statusu R1 ani ręcznego bypasu. |
+
+Obie nowe migawki Git SDK wiążą dokładny zestaw bazowy oraz kontynuację. Na fizycznych danych sprawdzono 1701 i 1704 wejścia, 61 zachowanych receipts w każdym widoku i osiem niezmienionych blobów C04. W rejestrze pozostają rzeczywiste odmowy natywnego przedscaleniowego SG2 i R1 Ready. Jednorazowe exact GSL #1368 dotyczy konkretnych testów, metadanych i workflow. Ochrona strict i pusta lista bypass zostały potwierdzone przed zwykłym merge.
+
+### Wznowienie i odwracalność
+
+Przy następnej zmianie sprawdź rzeczywistą deltę, właściwy profil i aktywny routing. Zwykły PR lub push uruchamia adekwatne istniejące kontrole. Odczytuj dowód SG2 i dowód SRM osobno oraz wiąż je z rzeczywistą kompozycją, nie z nazwą gałęzi. Odmowa, brak artefaktu, nowy digest polityki albo zmienione SHA wymagają rozliczenia na aktualnej podstawie. E6 nie uruchamia globalnej ścieżki R1.
+
+W izolacji odtworzono pełną deltę i sprawdzono, że revert równoważnego merge odtwarza drzewo bazy `eff3e52720d985e9753aa682d791391a75734c01`. Przy rzeczywistym rollbacku aktualny diff i ochronę trzeba zweryfikować ponownie. C04 zachowuje własny PR i osiem oryginalnych blobów. Wznowienie należy do właściwego wykonawcy po odbiorze wszystkich trzech profili i rekwalifikacji Source na właściwej authority.
+
+### Pomiary na resulting main
+
+Obserwowany start trzech jobów potwierdza usunięcie kolejki SRM. W bazowym przebiegu `46303701217` SRM zaczynał 5 h 13 min 49 s po rozpoczęciu SG2. W `46389234096` wystartował 2 s wcześniej niż SG2. Jego własny job trwał 28 min 42 s, a historyczny job 21 min 21 s. Skrócenie drogi do dowodu SRM wynika więc z równoległości, przy zachowaniu pełnych testów i artefaktu. [Bazowy przebieg](https://github.com/profitia/SG-dev/actions/runs/46303701217) · [Dowód SRM po zmianie](https://github.com/profitia/SG-dev/actions/runs/46389234096/artifacts/15365657697)
+
+Pełny job ARCHITECTURE na tej samej podstawie trwał 31 min 45 s i przeszedł. W pełnym przebiegu bazowym trwał 38 min. W drugim wcześniejszym przebiegu obserwowano 26 min 50 s. Porównanie obejmuje pojedyncze rzeczywiste przebiegi z różną dostępnością runnerów. [ARCHITECTURE po zmianie](https://github.com/profitia/SG-dev/actions/runs/46389234096/job/141747223749)
+
+Pełny kontrolowany SG2 trwał 2 h 34 min 41 s wobec 5 h 13 min 46 s (−50,7%). Główny zestaw zaliczył 1385/1385 prób bez pominięć, po nim przeszły pozostałe zestawy, typecheck i build. Osobny natywny weryfikator zaliczył exact check. Oryginalny ZIP `15375891999` potwierdza izolowany checkout i fizyczne wejścia przed i po wykonaniu bez poświadczeń. Jego SHA-256 to `b6a12c7c59a19135c202c5a4b5fdbce448148152d4da83abaacb36592c0e5bb4`. [Pełny SG2](https://github.com/profitia/SG-dev/actions/runs/46389234096/job/141747224318) · [Weryfikator](https://github.com/profitia/SG-dev/actions/runs/46389234096/job/141829668472) · [Dowód SG2](https://github.com/profitia/SG-dev/actions/runs/46389234096/artifacts/15375891999)
+
+Ścieżka krytyczna Platform CI spadła z 5 h 35 min 12 s do 2 h 35 min 17 s, a zużycie runnerów dla wspólnych jobów z 374,18 do 215,95 min. Główny zestaw SG2 skrócił się z 4 h 56 min 53 s do 2 h 15 min 56 s. Pierwsza optymalizacja stanowi zachowany punkt pomiarowy. Ścisły cel 60 minut rozlicza druga optymalizacja poniżej.
+
+#### Druga optymalizacja C02/E6 — #1371
+
+**30.11.2026 o 14:46:10 CET, decyzja Ownera GSL.** Jednorazowa alternatywna kwalifikacja HEAD `d8f1e39010a4b7c08291463e5710bf51e69f8d99`, bazy `b31a81fb45606c449955ba6ddd0d708dad0118f1`, drzewa `ccf7f401a8645e32ee49c41f6c2c457c1fbe5478` i SHA-256 delty `6f0ec92ac9f1ea554ce71a47cfce214555d864e549568d298e5df783e10c9a10`. Oryginalny dowód `15375891999` wykorzystano w zakresie niezależnie potwierdzonych, niezmienionych wejść. Świeży obowiązkowy baseline po Ready przeszedł. Zachowano natywną odmowę `CONTROLLED_VALIDATION_REQUIRED_FOR_EXACT_SHA` oraz odrębną odmowę obserwacyjnego koordynatora R1 dla tego zakresu. Zwykły chroniony merge nastąpił o 14:51:10 CET przy aktywnej ochronie strict i pustej liście bypassów. [PR #1371](https://github.com/profitia/SG-dev/pull/1371) · [Odmowa przed merge](https://github.com/profitia/SG-dev/actions/runs/46422738937/job/141861795190) · [Wymagany baseline](https://github.com/profitia/SG-dev/actions/runs/46431999693/job/141893904618).
+
+Sześć zmienionych ścieżek obejmuje testy SG2, współdzielony czytnik w zakresie testów i rekord wejść SDK utrzymywany przez ARCHITECTURE. Historyczny odczyt używa niezmiennego obiektu Git oraz dowodu braku ścieżki w konkretnym drzewie. Niedostępny obiekt i błąd Git nadal powodują odmowę. Powtarzane synchroniczne odczyty X-Ray współdzielą kontekst w obrębie jednej istniejącej grupy asercji. Próby fizyczne objęły 1701 i 1704 wejścia, po 61 historycznych potwierdzeń i osiem zachowanych blobów C04. Równoległy start SRM i separacja dowodów pozostały zachowane.
+
+| Porównywalny pomiar | Baseline | #1368 | #1371 |
+| --- | ---: | ---: | ---: |
+| Pełny kontrolowany job SG2 | 5 h 13 min 46 s | 2 h 34 min 41 s | 28 min 12 s |
+| ARCHITECTURE, pełny job | 38 min 00 s | 31 min 45 s | 38 min 39 s |
+| SRM, praca pełnego joba | 21 min 21 s | 28 min 42 s | 16 min 35 s |
+| Start SRM względem startu SG2 | +5 h 13 min 49 s | −2 s | −2 s |
+| Platform CI, pierwszy start → ostatni PASS | 5 h 35 min 12 s | 2 h 35 min 17 s | 38 min 39 s |
+
+Na authority `2ac722dc2329c0322dbd6d764293c0cdd46162fa` pełny kontrolowany job SG2 trwał **28 min 12 s** (−91,0% względem baseline), a od jego startu do PASS natywnego weryfikatora upłynęło **28 min 45 s**. Warunek `<3600 s` **PASS**. Wspólny zestaw jobów zużył 374,18 → 215,95 → 84,33 runner-min. Testy właściwe, typecheck i build w izolowanym jobie SG2 trwały 27 min 00 s. ARCHITECTURE spędził 21 min 44 s w testach kontraktów i 16 min 19 s w routingu i izolacji. Wyniki pochodzą z pojedynczego pełnego przebiegu na każdej rewizji. [Platform CI](https://github.com/profitia/SG-dev/actions/runs/46432629543) · [SG2](https://github.com/profitia/SG-dev/actions/runs/46432629543/job/141896107336) · [Natywny weryfikator](https://github.com/profitia/SG-dev/actions/runs/46432629543/job/141913952209) · [ARCHITECTURE](https://github.com/profitia/SG-dev/actions/runs/46432629543/job/141896105530) · [SRM](https://github.com/profitia/SG-dev/actions/runs/46432629543/job/141896104866).
+
+Pełne pokrycie w trzynastu zestawach Node wyniosło 1591 → 1592 zaliczonych prób. Główny zestaw zmienił się z 1385 do 1385 i nie wykazał pominiętych testów. Liczba komunikatów Git o braku ścieżki historycznej wyniosła 26627 → 18521. To liczba komunikatów w logach. Weryfikatory potwierdziły fizyczny stan źródła przed i po wykonaniu, usunięcie poświadczeń, prawidłowe SHA i niezależny dowód SRM. [Oryginalny SG2 15388700602](https://github.com/profitia/SG-dev/actions/runs/46432629543/artifacts/15388700602), `sha256:2ca259d9559ca21a319942098f6ccf50f8234dd76c3add702b66807075f4d87c` · [Oryginalny SRM 15385458915](https://github.com/profitia/SG-dev/actions/runs/46432629543/artifacts/15385458915), `sha256:e6184cd9ac23d6ff223d1195ec2987374bf1b6d59fda6398371dc12a212b0477`.
+
+Od odczytu mandatu do pełnego technicznego PASS #1371 minęło 7 h 30 min 32 s. Do tego punktu projekt wykorzystał pięć PR-ów #1367–1371, trzy rozstrzygnięcia GSL, jedną decyzję o dalszej optymalizacji i jedną operację Ownera przy pierwszej publikacji chronionego workflow. Nie uruchomiono dodatkowego płatnego runnera ani deploymentu. Według taryfy publiczne standardowe runnery kosztują 0 USD za compute. Faktura za współdzielony storage pozostaje poza odczytem. [Taryfa GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+
+**Utrzymanie i wznowienie.** Granica zaufania pozostaje w dotychczasowym workflow i kontrolerze. Odczyt historyczny wyniku pozytywnego lub negatywnego pozostaje związany z konkretnym niezmiennym obiektem Git. Świeże fizyczne wejścia oraz decyzje autoryzacyjne są sprawdzane na aktualnym stanie. Rollback konkretnej delty reprodukuje bazę w izolacji, a ewentualny rollback z bieżącego main wymaga sprawdzenia jego kompozycji. Wymagane publikacje PMOS/PHR i MEMOROS SG2, decyzje i handoff C04 rozlicza [istniejąca Karta, §11.9](./spendguru-development-release-optimization.md#119-odbiór-końcowy-c02). C04 zachowuje odrębną kwalifikację i kontrolowaną pauzę.
+
+## Uzupełnienie po C02 — #1374
+
+Wspólny czytnik historyczny testów w ARCHITECTURE, SG2 i SRM ogranicza powtarzanie odczytów tego samego pełnego SHA i ścieżki. Nieobecność można zapamiętać po potwierdzeniu niezmiennego commita i wpisu drzewa. Sam błąd dostępu, brak obiektu, inna awaria i bieżące odczyty authority zachowują osobną obsługę. Odczyt `origin/main` w istniejących testach jest bezpośredni i świeży. AppShell współdzieli historyczne wejścia wewnątrz jednej asercji. Rekord SDK potwierdza 1702/1705 wejść, 61 historycznych receipts i osiem niezmienionych ścieżek C04.
+
+Workflow, wykonywalny kontroler, wdrożenia oraz ścieżki produktowe pozostały poza deltą. Odwrócenie patcha w izolacji odtworzyło bazę; ewentualny revert na żywym main wymaga sprawdzenia bieżącej kompozycji. Historyczne odmowy pierwszej rewizji pozostały w GitHub Actions.
+
+Zwykły chroniony merge [#1374](https://github.com/profitia/SG-dev/pull/1374) na `ce7aabb6af94ff76898a8157acba4c4bc75ee629`, drzewo `a5757ece607fe05ce869c79d7e88149e9bf4fd8d`. Jednorazowy exact GSL wiąże HEAD `972dda20add1e6bd553f3864ad6be46a6f79cd4d`, BASE `86e15f6c1797333a6aa162d60590f39c89ce113d` i SHA-256 delty `eded3ccea57dc2d3f0985c56b0c67c92ee9c266381dabd8c3047ecc7bede209e`. Oryginał `15388700602` zastosowano do zweryfikowanych niezmienionych wejść. Zachowano historyczny FAIL `CONTROLLED_VALIDATION_REQUIRED_FOR_EXACT_SHA` i odmowę koordynatora R1 `ROUTING_NOT_PROVEN`. Wszystkie trzy właściwe routing gates oraz wymagany check App 15368 uzyskały PASS. Strict i zero bypassów potwierdzone. [Baseline exact](https://github.com/profitia/SG-dev/actions/runs/46471201166/job/142033210601) · [Odmowa SG2](https://github.com/profitia/SG-dev/actions/runs/46461998703/job/142000439939) · [Odmowa koordynatora](https://github.com/profitia/SG-dev/actions/runs/46471202328/job/142033223061).
+
+| Profil | #1371 | #1374 | Testy PASS / ogółem | Komunikaty o braku ścieżki w historii | Dowód |
+| --- | ---: | ---: | --- | ---: | --- |
+| ARCHITECTURE | 38 min 39 s | 31 min 41 s | 2760/2761, 1 wcześniej pomijana próba | 3200 → 2289 | [Job](https://github.com/profitia/SG-dev/actions/runs/46471781005/job/142035263218) |
+| SG2 | 28 min 12 s | 37 min 26 s | 1592/1592 | 18521 → 17488 | [Job](https://github.com/profitia/SG-dev/actions/runs/46471781005/job/142035264885) |
+| SRM | 16 min 35 s | 22 min 56 s | 777/777 | 9359 → 7557 | [Job](https://github.com/profitia/SG-dev/actions/runs/46471781005/job/142035262995) |
+
+**Platform CI PASS.** Przebieg skrócił się o 43 s, do 37 min 56 s. Ścieżka krytyczna przesunęła się z ARCHITECTURE na SG2. Kolejka od utworzenia przebiegu do pierwszego joba trwała 2 s, a od merge do ukończenia wymaganych jobów upłynęło 38 min 02 s. Wspólne joby zużyły 84,33 → 93,15 runner-min. Z dodatkowym sprawdzeniem Dashboard w tym samym Platform CI zużyły 85,35 → 94,00 runner-min. SG2 od startu kontrolowanego joba do PASS natywnego weryfikatora trwał 28 min 45 s → 37 min 53 s. SRM uruchomił się niezależnie, 3 s przed starcie SG2. [Platform CI](https://github.com/profitia/SG-dev/actions/runs/46471781005) · [Natywny weryfikator SG2](https://github.com/profitia/SG-dev/actions/runs/46471781005/job/142059780561) · [sg2-controlled-operation-proof 15404929730](https://github.com/profitia/SG-dev/actions/runs/46471781005/artifacts/15404929730) · [operation-context-SRM 15405965823](https://github.com/profitia/SG-dev/actions/runs/46471781005/artifacts/15405965823) · [Osobny standardowy SRM CI](https://github.com/profitia/SG-dev/actions/runs/46471781052).
+
+Pomiar dotyczy po jednym porównywalnym automatycznym pełnym Platform CI na zatwierdzonym resulting main. Liczby w tabeli opisują komunikaty diagnostyczne, a nie liczbę procesów Git. Pełne kwalifikacje zachowały dotychczasowe pokrycie. Łącznie do odbioru technicznego wystąpiło 10 automatycznych przebiegów, w tym jeden pełny Platform CI na resulting main. Wykonano zero ręcznych ponowień. Zużyto 227.08 runner-min od pierwszej rewizji do odbioru technicznego, włącznie z osobnym SRM CI i kontrolami po Ready. Owner wydał jedną decyzję exact GSL i nie wykonał operacji technicznej. Koszt compute standardowych runnerów publicznego repozytorium to 0 USD według taryfy. Rachunek za storage nie był dostępny. [Taryfa GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+
+**Profil kosztu.** Główna grupa SG2 wzrosła z 19 min 09 s do 26 min 08 s. W SRM krok API i persistence wzrósł z 15 min 14 s do 21 min 26 s. ARCHITECTURE skrócił blok kontraktów z 21 min 44 s do 17 min 08 s i blok routingu z 16 min 19 s do 13 min 58 s. Krótszy Platform CI współwystąpił z większą sumą czasu runnerów. Pojedyncza para przebiegów wskazuje, gdzie zmienił się czas, ale nie rozstrzyga ile wynikało ze zmienności runnerów. Wynik techniczny przyjęto z pełnym pokryciem i dwoma oryginalnymi dowodami.
+
+**Równoległy development i C04.** Przed scaleniem C04 nie miał aktywnej kwalifikacji. Na technicznym main `ce7aabb6af94ff76898a8157acba4c4bc75ee629` odizolowana lokalna kompozycja z zachowaniem linii C04 ma drzewo `fac69cf31f9827c21a92258a507c3f1707ebf62e` i PASS natywnego sprawdzenia wszystkich ośmiu ścieżek Source. Właściwy wykonawca wiąże własny dowód z bieżącym authority SHA i odciskiem polityki. Dopuszczenie C04 obowiązuje do 01.12.2026 05:38:46 CET. Zespół tej optymalizacji nie publikował gałęzi ani nie uruchamiał CI C04. [PR C04](https://github.com/profitia/SG-dev/pull/1362).
+
+**Backlog Continuous Integration Coordinator & Selective Batch Release.** Powiązać stosowalność dowodów z dokładną kompozycją, zestawem wejść, polityką, środowiskiem i niezależnym wystawcą. Wcześnie sprawdzać konflikty oraz termin Source przed rezerwacją runnera. Grupować zgodne zmiany do wspólnej kwalifikacji wyłącznie po wykazaniu tożsamości odpowiednich wejść. Implementacja wymaga odrębnego mandatu.

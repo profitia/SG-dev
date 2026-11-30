@@ -14868,11 +14868,11 @@
       "taskId": "SG2-ARCH-C04-PREVIEW-PEER-20261129",
       "targetEnvironment": "development",
       "scope": "SOURCE_VALIDATION_ONLY",
-      "approvalRef": "owner:chat:01a2274a-0fb9-7a60-b27a-4a92c7b2bca9:C04-RESUME-AND-COMPLETION-20261130",
+      "approvalRef": "owner:chat:01a2274a-0fb9-7a60-b27a-4a92c7b2bca9:C04-RESUME-AFTER-OPTIMIZATION-20261130",
       "sourceSha": "bcef3b72dad512d926cb797439251fe3d81a405b",
       "baseSha": "4c96da971742c9ddc248c6b96cd5556d8518fbd4",
       "validFrom": "2026-11-30T04:38:46Z",
-      "validUntil": "2026-12-01T04:38:46Z",
+      "validUntil": "2026-12-05T04:38:46Z",
       "files": [
         {
           "path": "apps/sg-runtime/lib/platform/organisation-context.ts",
