@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "7be4cbf2de742d4a8c051f97ce8b0450be7d9ab4",
+  "sourceSnapshotSha": "044fb36b7d9f6cf41d0bbaf498cedc40b4150d09",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -1415,7 +1415,7 @@
     "packages/platform-contracts/test/organisation-profile.test.mjs": "3a6ddbf6ee633a7245d14608792ec412d5acd3c72879e0104e3105476990091c",
     "packages/platform-contracts/test/organisation-sdk-compatibility.json": "022f0a4c774cc93856c7219518ac99d23712cd3961bab508fa0d2b25c9113ea1",
     "packages/platform-contracts/test/organisation-sdk-compatibility.mjs": "a8f7cd566aade0fb8dab811ca47eeef0c585a66a032cbfee7bbe64d2923c000f",
-    "packages/platform-contracts/test/organisation-sdk-compatibility.test.mjs": "faa2a35ced5e11c344856d1a14b9935447f74d4c8d1d1c43d61f68ccae022f7c",
+    "packages/platform-contracts/test/organisation-sdk-compatibility.test.mjs": "fa8300a1b3c7abfb07b533e7313a1fb5bb69fa0bbb5b482b9473d27de2cdbfc8",
     "packages/platform-contracts/test/peer-operation.test.mjs": "250ecb45110ddb6133370bb88731f097ced7b2c61f6daf29a23de1bf696e64eb",
     "packages/platform-contracts/test/platform-ingestion.test.mjs": "c69f2d13d3b8aa47f5d7a0615120281d94caff27d5d23e6550eab1456e860c7f",
     "packages/platform-contracts/test/private-operation-host.test.mjs": "6735e3552dfbe9cd8b31da7ff028b057e1f850002bfda657d848f287e23a9cda",
@@ -1700,7 +1700,7 @@
     "packages/srm-xray/tsconfig.json": "11849720cf7010564984d2489e26ba1ba98cc4c263edb5e019a01ca81aadb4d9",
     "scripts/governance/controlled-package-ci-path-coverage.test.mjs": "73ef688cd5a0a29bc617ece99d95ef9c8005322d7d2d43bd64f8e4acbacf978a",
     "scripts/governance/controlled-package-ci.mjs": "984b30a59c2e063b8ae60f40a3c14daf11751e13a01c1968d0f0e3b8139f6248",
-    "scripts/governance/controlled-package-ci.test.mjs": "d802e905f674dfaee93a767e3309376f44f4156628802cde8325e2ddfb7a895b",
+    "scripts/governance/controlled-package-ci.test.mjs": "b598b9461b33670343df7386c2cf3fc389fe497e5bcca8a946da568960b819ed",
     "scripts/governance/development-execution.mjs": "9fd9a11c305b9169605e7343cdfe90f6e55c886c912aca0781d7ff0a87cb7a0c",
     "scripts/governance/governance.test.mjs": "6c5db28602878ee9d01a72c0b7529d126b3f55fdc83335ecbe78d74c775a120a",
     "scripts/governance/platform-source-hub-foundation.test.mjs": "0c4dbbc6747b40486ae2a96ea74d1b737b3575c96ac095615f26454f6ae09aea",
@@ -2226,7 +2226,7 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "1b4ea16d258e92972f2e4f7b42194d0b14a84629",
+    "sourceSnapshotSha": "2cf98542b1fde1408c1cac4593c98a96273c6fa1",
     "baseAbsences": [
       "apps/sg-runtime/lib/platform/preview-peer-read.ts",
       "apps/sg-runtime/scripts/run-codespace-market-preview.mjs",
