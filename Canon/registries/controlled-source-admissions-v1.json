@@ -15412,6 +15412,40 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "SG2:SG2-BSDC-PRECOMPUTED-FORECASTS-E1-BRENT-CYCLE-20261201",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "SG2-BSDC-PRECOMPUTED-FORECASTS-E1-BRENT-CYCLE-20261201",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a20840-4865-7f62-b88e-da24c0fa4a9e:E1-1421-EXACT-SOURCE-20261201",
+      "sourceSha": "04a3ebd8fdc8f74adece0715cb9cfd4aeab417ef",
+      "baseSha": "3333a7b1ff2760163f117838244624c8587a8d54",
+      "validFrom": "2026-12-01T20:31:38.903Z",
+      "validUntil": "2026-12-02T04:31:38.903Z",
+      "files": [
+        {
+          "path": "apps/sg-runtime/lib/forecast/source-worker.ts",
+          "blob": "7212b1c9f311cac214b7ebc8d7a4e0021c48795c",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/source-worker.integration.test.mjs",
+          "blob": "d97f88439cd6ab4b6c0fd53dbe443c5f7a27b552",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."

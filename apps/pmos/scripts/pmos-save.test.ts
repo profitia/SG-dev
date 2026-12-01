@@ -5,7 +5,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 
-import { CloseoutState, createArtifactLock, hashObject, verifyArtifactLock } from '../../../packages/governance/src'
+import { ArtifactKind, ArtifactNature, ArtifactStatus, CloseoutState, createArtifactLock, hashObject, verifyArtifactLock } from '../../../packages/governance/src'
 
 import {
   applyRequiredPhrPublicationOutcome,
@@ -888,7 +888,7 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
     const app = path.resolve(__dirname, '..')
     recoveryCommand(path.join(app, 'node_modules/.bin/prisma'), ['db', 'push', '--skip-generate', '--schema', path.join(app, 'prisma/schema.prisma')], app, { ...process.env, DATABASE_URL: url, DIRECT_URL: url })
     const authority = JSON.parse(fs.readFileSync(path.join(app, 'test-fixtures/phr-publication-authority-v1.json'), 'utf8')) as { files: Record<string, { sha256: string; content: string }> }
-    async function fixture(project = 'ARCHITECTURE') {
+    async function fixture(project = 'ARCHITECTURE', deliveredMemoros = false) {
       const id = ++sequence, dir = path.join(root, `case-${id}`)
       fs.mkdirSync(dir)
       const stateRoot = path.join(dir, 'pmos'), repositoryPath = path.join(dir, 'phr'), remote = path.join(dir, 'profitia/project-history-repository.git')
@@ -906,7 +906,8 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
       const profile = resolvePmosProjectProfile({ projectName: project }), taskId = `${profile.projectKey}-PUBLISHED-RECOVERY-FIXTURE-${id}`
       const conversationId = deriveTaskConversationId(profile.projectKey, taskId)
       const artifact = { ...makeArtifact(), metadata: { conversationId, hostConversationId: 'fixture-host-001', taskId, project: profile.projectName, workspace: profile.workspaces[0], scope: 'implementation', targetEnvironment: 'development', timestamp: '2026-11-02T10:58:28.028Z' }, analysis: { executionSummary: 'Synthetic completed source', reasoningSummary: 'Isolated publication crash fixture' }, findings: { findings: ['Offline fixture'], blockers: [], residualRisks: [] }, completionEvidence: { closeoutState: 'PMOS_SAVE_SUCCEEDED', pmosSaveStatus: 'SUCCEEDED', runtimeContextRefreshStatus: 'NOT_STARTED', archiveCompletenessStatus: 'PASS', executionTrailStatus: 'PARTIAL', handoffPublicationStatus: 'NOT_STARTED' } } as any
-      const registration = await client.promptExecution.create({ data: { taskId, conversationId, title: 'Synthetic original task', project: profile.projectName, workspace: profile.workspaces[0], executionEnvironment: 'local', scope: 'implementation', promptContent: artifact.task.originalTaskRequest, status: 'running', changedFiles: [], gateSnapshot: { hostConversationId: artifact.metadata.hostConversationId, targetEnvironment: 'development', TARGET_ENVIRONMENT_GATE: 'PASS', PMOS_CONTROL_PLANE_GATE: 'PASS' } } })
+      const registrationProject = profile.projectKey === 'SG2' ? profile.projectKey : profile.projectName
+      const registration = await client.promptExecution.create({ data: { taskId, conversationId, title: 'Synthetic original task', project: registrationProject, workspace: profile.workspaces[0], executionEnvironment: 'local', scope: 'implementation', promptContent: artifact.task.originalTaskRequest, status: 'running', changedFiles: [], gateSnapshot: { hostConversationId: artifact.metadata.hostConversationId, targetEnvironment: 'development', TARGET_ENVIRONMENT_GATE: 'PASS', PMOS_CONTROL_PLANE_GATE: 'PASS' } } })
       artifact.contextLinks = { promptExecutionIds: [registration.id] }
       await client.conversationArtifact.create({ data: { conversationId, taskId, project: profile.projectName, timestamp: new Date(artifact.metadata.timestamp), domains: [], tags: [], userPrompt: artifact.task.originalTaskRequest, llmResponse: artifact.analysis.executionSummary, summary: 'Not finalized', flightRecordJson: artifact as Prisma.InputJsonValue } })
       const base = `2026-11-02-11:58_${taskId.toLowerCase()}`, stem = path.join(stateRoot, '.pmos/conversations', base)
@@ -923,7 +924,74 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
       const candidateProfile = profile.memorosEnabled ? resolvePmosProjectProfile({ projectName: 'ARCHITECTURE' }) : profile
       const candidateSource = profile.memorosEnabled ? { ...artifact, metadata: { ...artifact.metadata, project: candidateProfile.projectName } } : artifact
       const candidate = buildPhrOnlyPublicationCandidate({ artifact: candidateSource, closeout: evidence, closeoutRef, projectProfile: candidateProfile })
-      const result = writePhrPublicationAttempt({ publication: buildPhrPublicationInput({ artifact, closeout: candidate.closeout, handoff: candidate.handoff, closeoutRef, conversationArtifactPath: `apps/pmos/.pmos/conversations/${base}.json` }), repositoryPath })
+      const conversationArtifactPath = `apps/pmos/.pmos/conversations/${base}.json`
+      let result: ReturnType<typeof writePhrPublicationAttempt> | null
+      if (deliveredMemoros) {
+        assert.ok(profile.memorosEnabled)
+        const ack = {
+          threadId: 'fixture-thread',
+          sourceRecordId: 'fixture-source',
+          title: 'Recovery fixture',
+          projectId: 'fixture-project',
+          contractVersion: 'v1',
+          sourceTable: 'conversation_artifacts',
+          sourceRecordExternalId: conversationId,
+          alreadyImported: false,
+          knowledgeProcessingId: 'fixture-processing',
+          knowledgeProcessingStatus: 'knowledge_ready',
+          consumerReadinessStatus: 'ready',
+        } as const
+        const publicationArtifact = {
+          id: `${conversationId}:PUBLICATION:MEMOROS:v1`,
+          taskId,
+          conversationId,
+          artifactKind: ArtifactKind.PUBLICATION,
+          artifactNature: ArtifactNature.DERIVED,
+          version: 'v1',
+          status: ArtifactStatus.DELIVERED,
+          createdAt: artifact.metadata.timestamp,
+          sourceRefs: [{ sourceArtifactKind: ArtifactKind.CLOSEOUT, sourceArtifactRef: closeoutRef }],
+          payload: {
+            targetSystem: 'MEMOROS',
+            endpoint: 'https://memoros.example.invalid',
+            projectId: ack.projectId,
+            attemptedAt: artifact.metadata.timestamp,
+            publishedAt: artifact.metadata.timestamp,
+            sourceConversationArtifactId: 'fixture-conversation-artifact',
+            sourceConversationId: conversationId,
+            sourceHandoffArtifactId: null,
+            ack,
+            consumerReadiness: null,
+            error: null,
+          },
+        } satisfies NonNullable<Parameters<typeof publishRequiredSpendGuruPhrBeforePendingClear>[0]['publicationArtifact']>
+        await client.artifact.create({ data: { ...publicationArtifact, createdAt: new Date(publicationArtifact.createdAt) } })
+        const published = publishRequiredSpendGuruPhrBeforePendingClear({
+          pendingArtifactPath: path.join(stateRoot, '.pmos/pending-artifact.json'),
+          artifact,
+          closeout: { ...candidate.closeout, factPreservationNotes: [], manualRecoveryInstructions: [] },
+          closeoutRef,
+          conversationArtifactPath,
+          sidecarPath: path.join(dir, 'publication-receipt.json'),
+          repositoryPath,
+          projectProfile: profile,
+          publicationArtifact,
+          publicationAck: ack,
+        })
+        const handoff = published.handoffForPublication
+        await client.artifact.create({
+          data: {
+            ...handoff,
+            createdAt: new Date(Date.parse(artifact.metadata.timestamp) + 1000),
+            payload: handoff.payload as unknown as Prisma.InputJsonValue,
+            copyReadyText: handoff.payload.copyReadyText,
+          },
+        })
+        result = published.publication.result
+      } else {
+        result = writePhrPublicationAttempt({ publication: buildPhrPublicationInput({ artifact, closeout: candidate.closeout, handoff: candidate.handoff, closeoutRef, conversationArtifactPath }), repositoryPath })
+      }
+      assert.ok(result)
       assert.equal(result.status, 'PUBLISHED', result.error ?? '')
       const args = { stateRoot, repositoryPath, commitSha: result.commitSha!, bundlePath: result.bundlePath!, projectKey: profile.projectKey, taskId }
       const options = () => createPublishedRecoveryOperations({ client, stateRoot, profile, taskId, databaseIdentity: async () => { assert.equal(new URL(url).hostname, '127.0.0.1') } })
@@ -957,11 +1025,12 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
       const sg2 = await fixture('SG2')
       await assert.rejects(resumePublishedCloseout({ ...sg2.args, operations: sg2.options() }), /MEMOROS/)
     })
-    for (const kind of ['foreign-pending', 'wrong-task', 'wrong-conversation', 'unconfirmed-commit', 'corrupt-bundle', 'digest-mismatch', 'missing-publication']) await t.test(`reject ${kind}`, async () => {
+    for (const kind of ['foreign-pending', 'wrong-task', 'wrong-conversation', 'foreign-registration-project', 'unconfirmed-commit', 'corrupt-bundle', 'digest-mismatch', 'missing-publication']) await t.test(`reject ${kind}`, async () => {
       const f = await fixture(), args = { ...f.args }
       if (kind === 'foreign-pending') recoveryJson(path.join(f.stateRoot, '.pmos/pending-artifact.json'), { ...f.artifact, metadata: { ...f.artifact.metadata, taskId: 'FOREIGN-TASK' } })
       if (kind === 'wrong-task') args.taskId = 'FOREIGN-TASK'
       if (kind === 'wrong-conversation') await client.promptExecution.update({ where: { id: f.registration.id }, data: { conversationId: 'foreign-conversation' } })
+      if (kind === 'foreign-registration-project') await client.promptExecution.update({ where: { id: f.registration.id }, data: { project: 'SRM' } })
       if (kind === 'missing-publication') args.bundlePath = 'history/2026/11/02/absent'
       if (kind === 'unconfirmed-commit' || kind === 'corrupt-bundle' || kind === 'digest-mismatch') {
         fs.writeFileSync(path.join(f.bundle, 'conversation-artifact.json'), '{}\n')
@@ -993,6 +1062,33 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
       fs.writeFileSync(file, JSON.stringify(value))
       assert.throws(() => acquirePmosLock(file, 'other-conversation'), /lock held/)
       release()
+    })
+    await t.test('SG2 closeout without the roadmap column preserves the existing HANDOFF date and is repeatable', async () => {
+      const f = await fixture('SG2', true)
+      // Reproduce the observed SG2 schema difference on disposable loopback PostgreSQL.
+      await client.$executeRaw`ALTER TABLE "prompt_executions" DROP COLUMN "roadmap_node_id"`
+      const readRegistration = () => client.promptExecution.findUniqueOrThrow({
+        where: { id: f.registration.id },
+        select: { status: true, completedAt: true },
+      })
+      const readHandoffDate = async () => (await client.artifact.findUniqueOrThrow({
+        where: { id: `${f.conversationId}:HANDOFF:v1` },
+        select: { createdAt: true },
+      })).createdAt
+      const originalHandoffDate = await readHandoffDate()
+      assert.notEqual(originalHandoffDate.toISOString(), f.artifact.metadata.timestamp)
+      assert.equal((await readRegistration()).status, 'running')
+      assert.equal((await resumePublishedCloseout({ ...f.args, operations: f.options() })).status, 'RECOVERED')
+      const registration = await readRegistration()
+      assert.equal(registration.status, 'completed')
+      assert.ok(registration.completedAt)
+      assert.equal(fs.existsSync(path.join(f.stateRoot, '.pmos/pending-artifact.json')), false)
+      assert.equal((await resumePublishedCloseout({ ...f.args, operations: f.options() })).status, 'ALREADY_COMPLETE')
+      assert.deepEqual(await readRegistration(), registration)
+      assert.deepEqual(await readHandoffDate(), originalHandoffDate)
+      assert.equal(await client.artifact.count({ where: { taskId: f.taskId, artifactKind: 'HANDOFF' } }), 1)
+      assert.deepEqual(recoveryHashes(f.bundle), f.hashes)
+      assert.equal(recoveryCommand('git', ['rev-parse', 'HEAD'], f.repositoryPath), f.args.commitSha)
     })
   } finally {
     await client.$disconnect()

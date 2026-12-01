@@ -95,6 +95,7 @@ import {
   normalizePmosProjectName,
   normalizePmosWorkspaceName,
   requireCanonicalMemorosProjectId,
+  requirePmosProjectProfile,
   resolvePmosProjectProfile,
   runMemorosPublicationIfEnabled,
   type PmosProjectProfile,
@@ -2789,7 +2790,18 @@ export function createPublishedRecoveryOperations(params: {
 }): RecoveryOperations {
   const { client, stateRoot, profile, taskId } = params
   const local = (...parts: string[]) => path.join(stateRoot, ...parts)
-  let registration: Awaited<ReturnType<typeof client.promptExecution.findUnique>> = null
+  // Recovery uses the registration contract, even on databases without roadmap columns.
+  const registrationSelect = {
+    id: true,
+    taskId: true,
+    conversationId: true,
+    project: true,
+    workspace: true,
+    gateSnapshot: true,
+    status: true,
+  } as const satisfies Prisma.PromptExecutionSelect
+  let registration: Prisma.PromptExecutionGetPayload<{ select: typeof registrationSelect }> | null = null
+  let persistedHandoffCreatedAt: string | null = null
   let memoros: MemorosPublicationArtifactV1 | null = null
   let publicationProof: PublishedProof | null = null
   const readHandoff = async (conversationId: string): Promise<GptHandoffArtifactV1 | null> => {
@@ -2801,14 +2813,22 @@ export function createPublishedRecoveryOperations(params: {
   }
   return {
     async load() {
-      registration = await client.promptExecution.findUnique({ where: { taskId } })
+      registration = await client.promptExecution.findUnique({ where: { taskId }, select: registrationSelect })
       if (!registration?.conversationId) throw new Error('Original task registration is missing.')
       const row = await client.conversationArtifact.findUnique({ where: { conversationId: registration.conversationId } })
       if (!row?.flightRecordJson) throw new Error('Original ConversationArtifact is not durably persisted.')
-      return { registrationStatus: registration.status, artifact: reconstructFlightRecordFromDbOrThrow({ conversationId: row.conversationId, flightRecordJson: row.flightRecordJson }), handoff: await readHandoff(row.conversationId) }
+      const handoff = await readHandoff(row.conversationId)
+      persistedHandoffCreatedAt = handoff?.createdAt ?? null
+      return { registrationStatus: registration.status, artifact: reconstructFlightRecordFromDbOrThrow({ conversationId: row.conversationId, flightRecordJson: row.flightRecordJson }), handoff }
     },
     async assertIdentity(state) {
-      if (!registration || registration.project !== profile.projectName || registration.workspace !== (state.artifact.metadata as unknown as { workspace: string }).workspace || state.artifact.metadata.taskId !== taskId || normalizePmosProjectName(state.artifact.metadata.project) !== profile.projectName) throw new Error('Recovery registration/project/workspace identity mismatch.')
+      if (!registration?.project
+        || requirePmosProjectProfile(registration.project).projectKey !== profile.projectKey
+        || registration.workspace !== (state.artifact.metadata as unknown as { workspace: string }).workspace
+        || state.artifact.metadata.taskId !== taskId
+        || normalizePmosProjectName(state.artifact.metadata.project) !== profile.projectName) {
+        throw new Error('Recovery registration/project/workspace identity mismatch.')
+      }
       assertTaskConversationBinding(registration.project, taskId, state.artifact.metadata.conversationId, registration.gateSnapshot, state.artifact.metadata.hostConversationId)
       assertPmosCloseoutIdentity(state.artifact.metadata.project, registration.project, registration.gateSnapshot, (state.artifact.metadata as unknown as { targetEnvironment?: string }).targetEnvironment)
       if (params.databaseIdentity) await params.databaseIdentity()
@@ -2833,7 +2853,13 @@ export function createPublishedRecoveryOperations(params: {
     },
     buildHandoff(artifact, closeout, pending) {
       if (!publicationProof) throw new Error('A verified existing publication is required before HANDOFF finalization.')
-      const handoff = createGptHandoffArtifact({ artifact, closeout, closeoutRef: `apps/pmos/.pmos/recovery/closeouts/${buildArtifactBaseName(artifact)}.closeout.json`, createdAt: artifact.metadata.timestamp, finalizationContext: buildHandoffFinalizationContext({ profile, pendingArtifactSlotFinal: pending, phrPublicationStatus: 'IDEMPOTENT', publicationArtifact: memoros, publicationAck: memoros?.payload.ack ?? null }) })
+      const handoff = createGptHandoffArtifact({
+        artifact,
+        closeout,
+        closeoutRef: `apps/pmos/.pmos/recovery/closeouts/${buildArtifactBaseName(artifact)}.closeout.json`,
+        createdAt: persistedHandoffCreatedAt ?? new Date(artifact.metadata.timestamp).toISOString(),
+        finalizationContext: buildHandoffFinalizationContext({ profile, pendingArtifactSlotFinal: pending, phrPublicationStatus: 'IDEMPOTENT', publicationArtifact: memoros, publicationAck: memoros?.payload.ack ?? null }),
+      })
       handoff.payload.currentState = [...(handoff.payload.currentState ?? []), 'PHR_PUBLICATION_ACK = VERIFIED_EXISTING', `PHR_PUBLICATION_ID = ${publicationProof.publicationId}`, `PHR_PUBLICATION_COMMIT = ${publicationProof.commitSha}`, `PHR_BUNDLE_HASH = ${publicationProof.bundleHash}`]
       return handoff
     },
@@ -2887,13 +2913,27 @@ export function createPublishedRecoveryOperations(params: {
     },
     async completeRegistration() {
       if (!registration) throw new Error('Original registration was not loaded.')
-      const row = await client.promptExecution.findUnique({ where: { id: registration.id } })
+      const row = await client.promptExecution.findUnique({
+        where: { id: registration.id },
+        select: { id: true, taskId: true, conversationId: true, status: true },
+      })
       if (row?.status === 'completed') return
       if (!row || !['running','queued'].includes(row.status) || row.taskId !== taskId || row.conversationId !== registration.conversationId) throw new Error('Registration ownership changed.')
       const completed = await client.conversationArtifact.findUnique({ where: { conversationId: row.conversationId! } })
       const flight = completed?.flightRecordJson as unknown as FlightRecordV1
       if (!flight || flight.completionEvidence.closeoutState !== 'CLOSEOUT_COMPLETE') throw new Error('Final conversation evidence is not persisted.')
-      await client.promptExecution.update({ where: { id: row.id }, data: { status: 'completed', completedAt: new Date(), executionSummary: flight.analysis.executionSummary, changedFiles: [...new Set([...flight.actions.artifactsCreated, ...flight.actions.artifactsModified])], blockers: flight.findings.blockers.join('\n') || null, nextSteps: flight.actions.recommendations.join('\n') || null } })
+      await client.promptExecution.update({
+        where: { id: row.id },
+        data: {
+          status: 'completed',
+          completedAt: new Date(),
+          executionSummary: flight.analysis.executionSummary,
+          changedFiles: [...new Set([...flight.actions.artifactsCreated, ...flight.actions.artifactsModified])],
+          blockers: flight.findings.blockers.join('\n') || null,
+          nextSteps: flight.actions.recommendations.join('\n') || null,
+        },
+        select: { id: true },
+      })
     },
     appendCompleted(base) {
       const events = readExecutionTrailEvents(base, stateRoot)
