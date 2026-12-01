@@ -95,6 +95,7 @@ import {
   normalizePmosProjectName,
   normalizePmosWorkspaceName,
   requireCanonicalMemorosProjectId,
+  requirePmosProjectProfile,
   resolvePmosProjectProfile,
   runMemorosPublicationIfEnabled,
   type PmosProjectProfile,
@@ -2818,7 +2819,13 @@ export function createPublishedRecoveryOperations(params: {
       return { registrationStatus: registration.status, artifact: reconstructFlightRecordFromDbOrThrow({ conversationId: row.conversationId, flightRecordJson: row.flightRecordJson }), handoff: await readHandoff(row.conversationId) }
     },
     async assertIdentity(state) {
-      if (!registration || registration.project !== profile.projectName || registration.workspace !== (state.artifact.metadata as unknown as { workspace: string }).workspace || state.artifact.metadata.taskId !== taskId || normalizePmosProjectName(state.artifact.metadata.project) !== profile.projectName) throw new Error('Recovery registration/project/workspace identity mismatch.')
+      if (!registration?.project
+        || requirePmosProjectProfile(registration.project).projectKey !== profile.projectKey
+        || registration.workspace !== (state.artifact.metadata as unknown as { workspace: string }).workspace
+        || state.artifact.metadata.taskId !== taskId
+        || normalizePmosProjectName(state.artifact.metadata.project) !== profile.projectName) {
+        throw new Error('Recovery registration/project/workspace identity mismatch.')
+      }
       assertTaskConversationBinding(registration.project, taskId, state.artifact.metadata.conversationId, registration.gateSnapshot, state.artifact.metadata.hostConversationId)
       assertPmosCloseoutIdentity(state.artifact.metadata.project, registration.project, registration.gateSnapshot, (state.artifact.metadata as unknown as { targetEnvironment?: string }).targetEnvironment)
       if (params.databaseIdentity) await params.databaseIdentity()
