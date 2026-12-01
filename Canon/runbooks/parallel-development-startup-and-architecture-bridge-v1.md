@@ -38,6 +38,16 @@ Most jedynie wybiera istniejący profil i deleguje pełny governance-preflight. 
 
 SG2/SRM używają tych samych poleceń z własnym --project/workspace. Nadwzorowanie tej samej wspólnej ścieżki/kontraktu wymaga kontrolowanej integracji i świeżego main, nie blokady całego biznesowego developmentu.
 
+## Autonomia w mandacie i wznowienie
+
+Przy wznowieniu odczytaj Kartę, aktywny mandat, aktualne wejścia i ostatni checkpoint zadania. Zachowaj pierwotny limit, termin i rejestrację PMOS. Sprawdź wymagane kontrole tylko w zakresie rzeczywistej zmiany. Wybór metody, standardowy preflight, operacje Git, odwracalne korekty, kwalifikacja oraz integracja i wydanie objęte ważnym mandatem należą do uprawnionego wykonawcy. Stosuj [klasy decyzji Full Autopilot](../../docs/agent-instructions/full-autopilot-v2.md#3-trzy-klasy-decyzji--podejmuj-je-właściwie) i [reguły mandatu oraz zaufanego Source](../v3.0-profitia-agent-execution-canon.md#101-mandat-i-ponowne-używanie-zgód).
+
+Przed eskalacją ustal konkretny warunek, uprawnionego decydenta i dostępność istniejącej delegacji, niezależnej kwalifikacji lub recovery. Odśwież bajtowo identyczny transport samodzielnie, jeśli aktualna reguła oraz wiązania danej decyzji na to pozwalają. Kwalifikacja techniczna i decyzja wymagają odrębnego potwierdzenia tam, gdzie przewiduje to reguła zaufania. Zapisz podstawę, właściwe dowody i pierwszą niewykonaną operację obok istniejącego checkpointu PMOS. W Kartach z BR-09 odnotuj rodzaj rzeczywistej interwencji i przyczynę możliwej do uniknięcia eskalacji. Wyłącz z oczekiwania niezależne zadania.
+
+Ustal stosowalność ścieżki Source na podstawie rzeczywistego wpływu i aktywnych reguł. Narzędzie odczytowe i działający kontroler zaufania mogą mieć wspólny katalog. Wybierz kwalifikację wynikającą z użycia kodu, rejestru własności i aktualnych kanonów. Odmowę zapisz z zakresem operacji, dla której wystąpiła. Gdy obowiązują szczególne dopuszczenia, wykonuj je właściwym mechanizmem niezależnej kwalifikacji.
+
+Przed ponownym uruchomieniem kontrolowanego SG2 odczytaj identyfikator oryginalnego runu z checkpointu zadania oraz bieżący stan workflow na `main`. Ręczny dispatch z kandydatem w wejściu może mieć HEAD workflow równy `main`, bez powiązania z listą checków commita PR. Jeżeli aktywny przebieg może dotyczyć tego samego kandydata, rozstrzygnij jego zakres w istniejącym śladzie wykonania i poczekaj na oryginalny dowód. Weryfikuj go natywnie dla dokładnej kompozycji. W tym czasie koordynuj pozostałe niezależne zadania.
+
 ## Źródła, zależności i powrót
 
 Po każdej zmianie main sprawdź status/branch/HEAD i zachowaj cudzą pracę. Nie resetuj dirty checkout. Pracuj w osobnej gałęzi task; uzgodnij main przed merge/closeout. Każdy release ma własny zaakceptowany source SHA. Merge tooling nie wdraża SG2/SRM produktów.
