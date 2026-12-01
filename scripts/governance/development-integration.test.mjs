@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { changeList, freezeComposition, selectComposition } from './development-integration.mjs'
+import { changeList, freezeComposition, isHistoricalQualification, qualificationFromChecks, selectComposition } from './development-integration.mjs'
 
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'composition-test-'))
@@ -132,4 +132,55 @@ test('creates an exact local transport only for the confirmed composition and ow
   assert.equal(git('rev-parse', result.transport.commit + '^'), base)
   assert.equal(git('rev-parse', 'HEAD'), a.head)
   assert.throws(() => freezeComposition(root, result, freeze), /EEXIST/)
+})
+
+test('requires a current baseline from the issuer pinned by repository protection', () => {
+  const head = 'a'.repeat(40)
+  const required = [{ context: 'sgdev-gv02-pr-baseline', integration_id: 15368 }]
+  const pass = { id: 1, name: required[0].context, app: { id: 15368 },
+    head_sha: head, status: 'completed', conclusion: 'success' }
+  assert.equal(qualificationFromChecks(head, [pass], required).reason, 'READY_FOR_EXACT_QUALIFICATION')
+  assert.equal(qualificationFromChecks(head, [{ ...pass, app: { id: 99 } }], required).reason, 'REQUIRED_BASELINE_MISSING')
+  assert.equal(qualificationFromChecks(head, [{ ...pass, head_sha: 'b'.repeat(40) }], required).reason, 'REQUIRED_BASELINE_MISSING')
+  assert.equal(qualificationFromChecks(head, [pass], []).reason, 'BASELINE_ISSUER_UNVERIFIED')
+  assert.equal(qualificationFromChecks(head, [pass, { ...pass, id: 2, conclusion: 'failure' }], required).reason,
+    'BASELINE_REQUIRES_REVIEW')
+})
+
+test('does not duplicate running qualification or convert an observed proof outcome into admission', () => {
+  const head = 'a'.repeat(40)
+  const required = [{ context: 'sgdev-gv02-pr-baseline', integration_id: 15368 }]
+  const baseline = { id: 1, name: required[0].context, app: { id: 15368 },
+    head_sha: head, status: 'completed', conclusion: 'success' }
+  const proof = { ...baseline, id: 2, name: 'SG2 operation integration' }
+  const from = other => qualificationFromChecks(head, [baseline, other], required).reason
+  assert.equal(from({ ...proof, status: 'in_progress', conclusion: null }), 'WAITING_FOR_EXISTING_QUALIFICATION')
+  assert.equal(from(proof), 'REVIEW_EXACT_NATIVE_EVIDENCE_OR_REFUSAL')
+  assert.equal(from({ ...proof, conclusion: 'failure' }), 'REVIEW_EXACT_NATIVE_EVIDENCE_OR_REFUSAL')
+  assert.equal(from({ ...proof, name: 'governance', conclusion: 'failure' }), 'GOVERNANCE_REFUSAL_REQUIRES_REVIEW')
+  assert.equal(from({ ...proof, conclusion: 'skipped' }), 'READY_FOR_EXACT_QUALIFICATION')
+  assert.equal(from({ ...proof, head_sha: 'b'.repeat(40), conclusion: 'failure' }), 'READY_FOR_EXACT_QUALIFICATION')
+})
+
+test('excludes a stale refusal only when provider metadata ties it to a previous base of the exact PR', () => {
+  const head = 'a'.repeat(40)
+  const previous = 'b'.repeat(40)
+  const current = 'c'.repeat(40)
+  const project = { head, pr: 123 }
+  const check = { id: 2, name: 'SG2 operation integration', app: { id: 15368 },
+    head_sha: head, status: 'completed', conclusion: 'failure' }
+  const run = { path: '.github/workflows/platform-contracts-ci.yml', event: 'pull_request',
+    repository: { full_name: 'profitia/SG-dev' }, head_sha: head,
+    pull_requests: [{ number: 123, head: { sha: head }, base: { sha: previous } }] }
+  assert.equal(isHistoricalQualification(check, run, project, current), true)
+  assert.equal(isHistoricalQualification(check, run, project, previous), false)
+  assert.equal(isHistoricalQualification(check, run, { ...project, pr: 456 }, current), false)
+  assert.equal(isHistoricalQualification(check, { ...run, event: 'workflow_dispatch' }, project, current), false)
+  const required = [{ context: 'sgdev-gv02-pr-baseline', integration_id: 15368 }]
+  const baseline = { ...check, id: 1, name: required[0].context, conclusion: 'success' }
+  const latest = { ...check, id: 3 }
+  const classify = checks => qualificationFromChecks(head, [baseline, ...checks], required,
+    observed => observed.id === latest.id && isHistoricalQualification(observed, run, project, current))
+  assert.equal(classify([latest]).reason, 'READY_FOR_EXACT_QUALIFICATION')
+  assert.equal(classify([latest, check]).checkId, check.id)
 })

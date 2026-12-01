@@ -246,6 +246,47 @@ function observeProject(repo, requested, pr, base, admissions, now, trustedRoot)
   return item
 }
 
+// Required admission checks and outputs of qualification serve different phases.
+// In particular, a failed producer/verifier check needs its native refusal
+// interpreted before a second qualified run is considered.
+const proofContexts = ['SG2 controlled operation integration', 'SG2 operation integration',
+  'Architecture qualification', 'SRM operation integration']
+
+export function isHistoricalQualification(check, run, project, base) {
+  if (!run || run.path !== '.github/workflows/platform-contracts-ci.yml' || run.event !== 'pull_request'
+      || run.repository?.full_name !== authorityRepository || run.head_sha !== project.head
+      || check.head_sha !== project.head) return false
+  const refs = run.pull_requests?.filter(pr => pr.number === project.pr && pr.head?.sha === project.head)
+  return refs?.length === 1 && oid.test(refs[0].base?.sha ?? '') && refs[0].base.sha !== base
+}
+
+export function qualificationFromChecks(head, checks, required, isHistorical = () => false) {
+  const baseline = required.find(check => check.context === 'sgdev-gv02-pr-baseline'
+    && Number.isSafeInteger(check.integration_id) && check.integration_id > 0)
+  const exact = checks.filter(check => check.head_sha === head)
+  const latest = (name, app, ignore = () => false) => exact.filter(check => check.name === name && check.app?.id === app)
+    .sort((a, b) => b.id - a.id).find(check => !ignore(check))
+  const stop = (status, reason, check) => ({
+    status, reason, ...(check ? { checkId: check.id, context: check.name } : {}),
+  })
+  if (!baseline) return stop('NOT_READY', 'BASELINE_ISSUER_UNVERIFIED')
+  const test = latest(baseline.context, baseline.integration_id)
+  if (!test) return stop('NOT_READY', 'REQUIRED_BASELINE_MISSING')
+  if (test.status !== 'completed') return stop('NOT_READY', 'WAITING_FOR_BASELINE', test)
+  if (test.conclusion !== 'success') return stop('NOT_READY', 'BASELINE_REQUIRES_REVIEW', test)
+
+  const governance = latest('governance', baseline.integration_id)
+  if (governance?.status === 'completed' && ['failure', 'timed_out', 'action_required'].includes(governance.conclusion)) {
+    return stop('NOT_READY', 'GOVERNANCE_REFUSAL_REQUIRES_REVIEW', governance)
+  }
+  const proofChecks = proofContexts.map(name => latest(name, baseline.integration_id, isHistorical)).filter(Boolean)
+  const waiting = [governance, ...proofChecks].find(check => check && check.status !== 'completed')
+  if (waiting) return stop('NOT_READY', 'WAITING_FOR_EXISTING_QUALIFICATION', waiting)
+  const completed = proofChecks.find(check => !['skipped', 'neutral'].includes(check.conclusion))
+  if (completed) return stop('NOT_READY', 'REVIEW_EXACT_NATIVE_EVIDENCE_OR_REFUSAL', completed)
+  return stop('READY', 'READY_FOR_EXACT_QUALIFICATION')
+}
+
 export function capture(input, api, now = Date.now(), trustedRoot = authorityRoot) {
   const projects = requestProjects(input)
   const apiRoot = 'repos/' + authorityRepository
@@ -259,7 +300,12 @@ export function capture(input, api, now = Date.now(), trustedRoot = authorityRoo
 
   const policyDigest = controlPolicyDigest(trustedRoot)
   const admissions = readTrustedAdmissions(trustedRoot)
+  const branchRules = () => repoRef('/rules/branches/main')
+  const requirements = rules => rules.filter(rule => rule.type === 'required_status_checks')
+    .flatMap(rule => rule.parameters?.required_status_checks ?? [])
+  const required = requirements(branchRules())
   const pulls = projects.map(currentPr)
+  const runMetadata = new Map()
   const scratch = mkdtempSync(path.join(realpathSync(tmpdir()), 'sgdev-composition-'))
   try {
     git(scratch, 'clone', '--quiet', '--bare', '--shared', '--no-tags', trustedRoot, '.')
@@ -277,11 +323,25 @@ export function capture(input, api, now = Date.now(), trustedRoot = authorityRoo
         id: check.id, app: check.app?.id ?? null, name: check.name,
         status: check.status, conclusion: check.conclusion,
       }))
+      item.historicalQualificationCheckIds = []
+      item.qualification = qualificationFromChecks(item.head, observed.check_runs, required, check => {
+        const runId = /^https:\/\/github\.com\/profitia\/SG-dev\/actions\/runs\/(\d+)\/job\/\d+$/.exec(check.details_url ?? '')?.[1]
+        if (!runId) return false
+        if (!runMetadata.has(runId)) {
+          try { runMetadata.set(runId, repoRef('/actions/runs/' + runId)) }
+          catch { runMetadata.set(runId, null) }
+        }
+        if (!isHistoricalQualification(check, runMetadata.get(runId), item, base)) return false
+        item.historicalQualificationCheckIds.push(check.id)
+        return true
+      })
+      if (!item.hold && item.qualification.status !== 'READY') item.hold = item.qualification
     }
     const plan = selectComposition(scratch, base, items)
     requireValue(currentMain() === base && projects.every((project, index) =>
       JSON.stringify(pullIdentity(currentPr(project))) === JSON.stringify(pullIdentity(pulls[index]))),
     'GITHUB_INPUTS_CHANGED_DURING_OBSERVATION')
+    requireValue(JSON.stringify(required) === JSON.stringify(requirements(branchRules())), 'GITHUB_REQUIRED_CHECKS_CHANGED_DURING_OBSERVATION')
     const changed = input.previous ? {
       base: input.previous.base !== base,
       policy: input.previous.policyDigest !== policyDigest,
