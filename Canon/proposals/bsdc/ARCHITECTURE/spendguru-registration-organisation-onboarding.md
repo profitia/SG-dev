@@ -1,9 +1,10 @@
 # Karta Projektu BSDC — SpendGuru Registration & Organisation Onboarding
 
-**Rewizja robocza v0.2 · 2026-12-01 · KONSOLIDACJA PO RECENZJI PORR STAGING · DECYZJE OWNERA 01.12.2026 · DO FORMALNEJ AKCEPTACJI**  
-**Metodologia: BSDC Canon v1.3, §9 · Launcher v1.3 · WORKING / NOT_ACCEPTED**
+**Rewizja v0.2 · 2026-12-01 · projekt i roadmapa zaakceptowane przez Ownera**
 
-> Retrospektywna formalizacja i wznowienie istniejącej inicjatywy, nie ponowne rozpoczęcie projektu. Dokument jest propozycją projektową do wspólnego uzgodnienia, nie mandatem wykonawczym. Na życzenie Ownera najpierw konsultujemy tę rewizję z Codexem; publikacja trwałego PDR nastąpi właściwą ścieżką po uzgodnieniu. `PERSISTENCE_BLOCKED` — odroczenie trwałego zapisu z decyzji Ownera o iteracjach konsultacyjnych, nie potwierdzony brak technicznych uprawnień. Do tego czasu ten plik jest roboczym materiałem konsultacyjnym, nie drugim autorytetem ani potwierdzonym zapisem GitHub. Nie tworzymy równoległej Karty, jeśli dalsze rozpoznanie wykaże istniejący PDR.
+**Metodologia: BSDC Canon v1.3, §9 · Launcher v1.3 · OWNER_APPROVED**
+
+> Retrospektywna formalizacja i wznowienie istniejącej inicjatywy. Owner zaakceptował projekt oraz kompletną roadmapę END-TO-END w rewizji v0.2 i upoważnił do publikacji Karty. C01/E1 oraz odrębna dostawa PORR w Staging wymagają własnych dyspozycji wykonawczych.
 
 | Pole | Wartość |
 | --- | --- |
@@ -11,12 +12,12 @@
 | projectKey | `ARCHITECTURE` (zarejestrowany aktywny profil) |
 | Profil prowadzący / współpracujący | ARCHITECTURE — Architecture Platform; SG2 — SG Runtime/AppShell i konsumenci; SRM — adapter Registry/MGBI i konsumenci; CIC — własny profil/authority dla Etapu II |
 | Repozytorium / authority ref | `profitia/SG-dev/main`; CIC: `profitia/conversational-intelligence-core/main` zgodnie z własnym governance |
-| Kanoniczna ścieżka Karty | `Canon/proposals/bsdc/ARCHITECTURE/spendguru-registration-organisation-onboarding.md` — resolver `RESOLVED / ALIGNED / ALLOWED`, ARCHITECTURE / SG2-BASE-019 (REPORTED); publikacja nadal odroczona przez Ownera. |
+| Kanoniczna ścieżka Karty | `Canon/proposals/bsdc/ARCHITECTURE/spendguru-registration-organisation-onboarding.md` · ARCHITECTURE, `RESOLVED / ALIGNED / ALLOWED`, powierzchnia `SG2-BASE-019` wg odczytu resolvera. |
 | Owner biznesowy | Owner SpendGuru / Profitia |
-| Status projektu / etap BSDC | `WORKING / NOT_ACCEPTED` · konsultacja A–F; historyczny rezultat Stage I PARTIAL/BLOCKED |
+| Status projektu / etap BSDC | `OWNER_APPROVED` dla projektu i roadmapy · C01/E1 `NIE_ROZPOCZĘTY` · historyczny wynik Stage I PARTIAL/BLOCKED. |
 | Utworzono / zaktualizowano | 2026-12-01 / 2026-12-01; historyczne rozpoczęcie 2026-11-10 |
-| Ostatnia zweryfikowana rewizja Karty | BRAK — plik roboczy v0.2, nieopublikowany |
-| Akceptacja projektu i roadmapy | BRAK formalnej akceptacji całej rewizji i freeze; DEC-PENDING-01–04 rozstrzygnięte przez Ownera 01.12.2026; wcześniejsze decyzje produktu zachowują ważność w ich zakresie |
+| Ostatnia zweryfikowana rewizja Karty | Zamrożona rewizja wejściowa v0.2 [`a338f902c90a4467b26816d0b77232e39bff8c8b`](https://github.com/profitia/SG-dev/blob/a338f902c90a4467b26816d0b77232e39bff8c8b/Canon/proposals/bsdc/ARCHITECTURE/spendguru-registration-organisation-onboarding.md). Wynik odczytu publikacji z `main` jest w handoffie publikacyjnym. |
+| Akceptacja projektu i roadmapy | `OWNER_APPROVED` · 01.12.2026 · DEC-APPROVAL-01 · dokładna zaakceptowana rewizja v0.2 [`a338f902c90a4467b26816d0b77232e39bff8c8b`](https://github.com/profitia/SG-dev/blob/a338f902c90a4467b26816d0b77232e39bff8c8b/Canon/proposals/bsdc/ARCHITECTURE/spendguru-registration-organisation-onboarding.md). |
 | Kanon rozwiązania | [Registration & Organisation Onboarding v1.0][ONB]; historyczne decyzje [OWNER-DEC][DEC]; kanon w manifeście, nie dowód adopcji runtime |
 | Cykl realizacji / aktualny etap | `C01` — pierwszy formalny cykl BSDC, kontynuacja prac historycznych; DESIGN, żaden nowy etap nieuruchomiony |
 | Dedykowany Codespace | `DO_USTALENIA` — uzgodniona nazwa docelowa `ARCH-IDENTITY`; nieobecny na liście sprawdzonej przez Codexa; ID, link, operator i faktyczne przydzielenie niepotwierdzone. |
@@ -110,7 +111,7 @@ Poniższy zapis rekonstruuje istniejący projekt, nie nadaje mu wstecznie etapó
 
 **Tożsamość i ciągłość.** Zachowujemy `ARCH-REGISTRATION-ORGANISATION-STAGE-I-20261110`. Codex odczytał historyczny parent PMOS `cmwb5rbpa000012rdxjs5g20i` oraz statusy `running` dla aktywacji 13.11 (`ARCH-REGISTRATION-STAGE-I-DEVELOPMENT-ACTIVATION-20261113`, `cmwepib3b000076a3f6bcjy5q`), kontynuacji 17.11 (`ARCHITECTURE-REGISTRATION-STAGE-I-CONT-20261117`), naprawy Auth (`ARCH-REGISTRATION-AUTH-REPAIR-20261118`) oraz powiązanych kontynuacji SG2/SRM; przekazanie Codespace i konsultacyjna kontynuacja SG2 13.11 `completed`. Źródło [H13-REVIEW] i recenzja Codexa; statusy PMOS REPORTED (nie odczytano ponownie chronionych rekordów przez ChatGPT). `running` nie oznacza aktualnego mandatu. Powiązać przy wznowieniu, nie powielać i nie otwierać zamkniętych tasków.
 
-**PDR/AS-BUILT:** wcześniejszy niezależny research ChatGPT nie wykazał Karty w drzewie BSDC. Codex poszerzył sprawdzenie o pełne drzewa [SG-REVIEW] i [PHR-REVIEW], wyszukiwanie po historycznym ID i nazwie; nie znalazł wcześniejszego trwałego PDR ani odebranego AS-BUILT. To zakres wykonanego wyszukiwania, nie gwarancja braku każdego nieopublikowanego WIP. Jeden PDR, pierwszy formalny C01; bez C00. Jeżeli znajdzie się istniejący PDR, kontynuować go zgodnie z §6.6. `PERSISTENCE_BLOCKED` — trwały zapis świadomie odroczony do uzgodnienia.
+**PDR/AS-BUILT:** wcześniejszy niezależny research ChatGPT nie wykazał Karty w drzewie BSDC. Codex poszerzył sprawdzenie o pełne drzewa [SG-REVIEW] i [PHR-REVIEW], wyszukiwanie po historycznym ID i nazwie; nie znalazł wcześniejszego trwałego PDR ani odebranego AS-BUILT. To zakres wykonanego wyszukiwania, nie gwarancja braku każdego nieopublikowanego WIP. Jeden PDR, pierwszy formalny C01; bez C00. Jeżeli znajdzie się istniejący PDR, kontynuować go zgodnie z §6.6. Po zakończeniu konsultacji Owner dopuścił publikację jednej Karty pod wskazaną ścieżką (DEC-APPROVAL-01).
 
 **PORR:** historyczny [audyt PORR][PORR-BASE] z 11.11 niezależnie odczytany przez ChatGPT ma status `CANONICAL_PORR_ID_UNRESOLVED`, brak jednoznacznego dopasowania po nazwie/slug. Nie dowodzi braku organizacji. Ustalić rzeczywiste powiązania wdrożeń, członkostwa, pakietu i rejestrowej tożsamości przed aktywacją/assignmentem; bez duplikacji.
 
@@ -159,35 +160,35 @@ Statusy dotyczą kompletności ustaleń DESIGN, nie dowodów wykonania. `USTALON
 | --- | --- | --- |
 | A1 | USTALONE | Potrzeba od konta do przestrzeni zespołu, [ONB] §1, §15; §1 Karty. |
 | A2 | USTALONE | Odbiorcy i Owner; §1, [ONB]. |
-| A3 | W_TRAKCIE | Dwa mierzalne przebiegi: nowa organizacja i istniejący PORR; §5.1/5.5. Granice adresu Development i cyklu uzgodnione; odrębny cel Staging i lista modułów PORR §1, wymagają kwalifikacji technicznej. |
+| A3 | USTALONE | Dwa mierzalne przebiegi C01 i osobne kryteria dostawy PORR, §1 i §5.1/5.5. Granice cyklu i adresu utrwalono decyzjami Ownera. |
 | A4 | USTALONE | Priorytet Stage I, zakres Stage II, jawne wyłączenia; termin PORR 11.12 i rezerwowy manual fallback, §1, DEC-NEW-01/04. |
 | B1 | W_TRAKCIE | Kod, kontrakty, [SG-REVIEW], [PHR-REVIEW], [PORR-BASE], bieżące dowody Codexa; aktualne flagi, schematy, granty i E2E nadal otwarte. |
 | B2 | USTALONE | §2.2 oddziela VERIFIED od REPORTED; 503 nie identyfikuje przyczyny, luki invite i handoff, PORR ID nierozstrzygnięty. |
 | B3 | USTALONE | Reuse/extension/integration wybrane zamiast nowej usługi; §2.3, [ONB] §3. |
-| B4 | W_TRAKCIE | Rekomendowana jedna ścieżka Stage I: readiness → minimalna delta → Development E2E → rozliczenie; Preview do iteracji, koszt DO_OSZACOWANIA. |
+| B4 | USTALONE | Owner przyjął ścieżkę readiness → minimalna delta → Development E2E → rozliczenie. Preview do iteracji, koszt i czas do oszacowania w T01, §5.2. |
 | C1 | USTALONE | Główny scenariusz, invite, multi-org, powrót; §2.3, [ONB] §6–12. |
 | C2 | USTALONE | NIP, slug, dane i pochodzenie, negatywne ścieżki, atomowość; §2.3/4. |
 | C3 | USTALONE | Etap I i II oraz wyłączenia, adopcja Identity tylko na potrzebę; §1. |
 | C4 | W_TRAKCIE | [P976], [MAGIC-REG], rewizja 471024743705894912 wg Codexa; mobile/motywy i symulacje historyczne; aktualny Canon Live Binding otwarty. |
-| C5 | W_TRAKCIE | Dwa przebiegi i FINAL-01–08; adres Development i dwa scenariusze pilota zaakceptowane; szczegółowe limity/odbiorcy i dowód dostawy Staging pozostają do ustalenia. |
+| C5 | USTALONE | Warunki funkcjonalnego odbioru A/B i FINAL-01–08 określono w §5.5. Odbiorcy i limity operacji oraz dowody wykonania pozostają otwarte. |
 | D1 | USTALONE | Własności i profile z [ONB] i rejestru; §4. CIC osobny authority. |
-| D2 | W_TRAKCIE | Rejestr ALIGNED potwierdzony; resolver Codexa REPORTED: PDR/AS-BUILT ALLOWED przez SG2-BASE-019, próbka produktu wg ownerów. Exact routing przyszłej delty i dopuszczenie publikacji otwarte. |
+| D2 | W_TRAKCIE | Resolver potwierdził obecny routing PDR i planowanej ścieżki AS-BUILT dla ARCHITECTURE. Exact routing ścieżek przyszłej delty produktowej pozostaje do weryfikacji. |
 | D3 | W_TRAKCIE | §4 rzeczywiste ścieżki i granice producentów; exact ścieżki zmian/G1 po ustaleniu delty. |
 | D4 | W_TRAKCIE | §4.2 kolejność readiness, kontrakty bootstrap/lifecycle/peer/selection i delivery; rzeczywiste instalacje i prawa niepotwierdzone. |
 | D5 | USTALONE | §4.2–4.3: dane prywatne, IdP, tenant, BOOTSTRAP HUMAN, E1, izolacja zapisów i źródeł; dowód adopcji pozostaje otwarty. |
 | D6 | W_TRAKCIE | §4.3 izolacja DB/Clerk/outbox/assignment, koszty, LKG i recovery; faktyczna gotowość ARCH-IDENTITY niepotwierdzona. |
-| E1 | W_TRAKCIE | C01 jeden etap E1 Stage I (4 taski); C02 plan Stage II, granica cyklu uzgodniona przez Ownera. |
-| E2 | W_TRAKCIE | §5.2 konkretne taski rezultatowe i kryteria końcowe; minimalna delta ustalana w wykonaniu. |
+| E1 | USTALONE | Jeden etap E1 dla pełnego Stage I w Development i pierwszy FINAL-AS-BUILT. C02 zachowuje Stage II w tej samej Karcie, §5.2 i DEC-PENDING-01. |
+| E2 | USTALONE | Cztery taski rezultatowe C01, warunki zakończenia i planowane dowody w §5.2. T01 ustala rzeczywistą deltę wykonawczą. |
 | E3 | W_TRAKCIE | §5.2–5.3 profile, granice i zależności; brak aktywnego mandatu i exact dopuszczeń. |
-| E4 | W_TRAKCIE | §5.5 dwa przebiegi, ukierunkowane dowody, negatywne testy, nie powielać pełnych E2E. |
+| E4 | USTALONE | Plan dowodów obejmuje oba rzeczywiste przebiegi, odmowy, regresje, stosowalność CI oraz odczyt uruchomionej wersji, §5.2–5.5. Wyniki wykonania pozostają otwarte. |
 | E5 | W_TRAKCIE | Skrócona ścieżka Stage I; czas i koszt DO_OSZACOWANIA. Termin PORR 11.12; lead time fallback od ostatniej zależności przez najdłuższy łańcuch operacji, odbiór i bufor; 07.12 godz. 12:00 CET — proponowany najpóźniejszy Go/No-Go pełnej dostawy Staging, 08–10.12 okno odbioru/korekt; wcześniejsza decyzja przy dłuższym łańcuchu, warunki §1. Brak pomiaru pełnego przebiegu. |
-| E6 | W_TRAKCIE | Zintegrowana roadmapa C01/C02, taski, DoD, rejestr, STOP, FINAL-AS-BUILT i LCC; granica cyklu rozstrzygnięta; formalna akceptacja Karty i kwalifikacja odrębnej ścieżki Staging nadal otwarte. |
-| F1 | W_TRAKCIE | §6–7 historia, recenzja, decyzje DEC-PENDING-01–04 rozstrzygnięte 01.12; brak niejawnego rozszerzenia scope; otwarta techniczna gotowość Staging. |
+| E6 | USTALONE | Owner przyjął zintegrowaną roadmapę C01/C02 z Business DoD, zależnościami, numerowanymi taskami, rejestrem, FINAL-AS-BUILT, LCC, osobnymi GO i STOP, §5 i DEC-APPROVAL-01. |
+| F1 | USTALONE | Decyzje, ograniczenia i niepewności zapisano w §6–7. Gotowość Staging, przewidywane koszty i wykonawcze dopuszczenia pozostają otwarte. |
 | F2 | W_TRAKCIE | §9 BSDC v1.3, routing i E6 uzupełnione; następna recenzja tylko rzeczywistej delty. |
-| F3 | W_TRAKCIE | v0.2 do wspólnego uzgodnienia; akceptacja projektu i roadmapy BRAK, freeze BRAK. |
-| F4 | W_TRAKCIE | §8: przyszły C01/E1-T01, ARCH, warunki startu, wrappery i rejestr; wykonawczy handoff po akceptacji/mandacie. |
+| F3 | USTALONE | Owner zaakceptował projekt i roadmapę 01.12.2026, DEC-APPROVAL-01. Dokładna rewizja v0.2 [`a338f902c90a4467b26816d0b77232e39bff8c8b`](https://github.com/profitia/SG-dev/blob/a338f902c90a4467b26816d0b77232e39bff8c8b/Canon/proposals/bsdc/ARCHITECTURE/spendguru-registration-organisation-onboarding.md). |
+| F4 | USTALONE | §8 wskazuje C01/E1-T01, prowadzący profil, źródła, granice przyszłego GO, otwarte zależności, wrappery i rejestr §5.4. C01/E1 oczekuje na odrębny mandat. |
 
-Bilans DESIGN: 10 USTALONE, 19 W_TRAKCIE, 0 DO_USTALENIA, 0 NIE_DOTYCZY, 0 ZABLOKOWANE. Nie jest to wskaźnik ukończenia produktu ani akceptacja projektu.
+Bilans DESIGN: 20 USTALONE, 9 W_TRAKCIE, 0 DO_USTALENIA, 0 NIE_DOTYCZY, 0 ZABLOKOWANE. Bilans dotyczy ustaleń projektowych. Dowody wykonania pozostają w §5.4–5.5.
 
 ## 4. Architektura i drzewo monorepo
 
@@ -279,7 +280,7 @@ ARCH-IDENTITY: lokalny Identity + minimalny host AppShell i potrzebne kontrakty/
 
 ## 5. Roadmapa realizacji END-TO-END
 
-**Uzgodniona granica cykli v0.2 (PROP-02-R2, DEC-PENDING-01 OWNER_APPROVED):** C01 = jeden etap wykonawczy E1 kończący pełny Stage I w Development i pierwszy FINAL-AS-BUILT; C02 = planowany Stage II, ta sama Karta i ten sam kumulatywny AS-BUILT. Historyczny Etap 0 i prace Stage I pozostają baseline §2.1, nie C00. Dotychczasowe ID tasków roboczej v0.1 nie były uruchomione ani zaakceptowane; zastępuje je poniższa propozycja, z mapą delty §6. Odrębny cel przekazania PORR w Staging §1 i §5.5 nie zmienia automatycznie granic cyklu. Formalna akceptacja całej Karty i wykonawcze GO pozostają odrębne; nie ma nowego mandatu.
+**Uzgodniona granica cykli v0.2 (PROP-02-R2, DEC-PENDING-01 OWNER_APPROVED):** C01 = jeden etap wykonawczy E1 kończący pełny Stage I w Development i pierwszy FINAL-AS-BUILT; C02 = planowany Stage II, ta sama Karta i ten sam kumulatywny AS-BUILT. Historyczny Etap 0 i prace Stage I pozostają baseline §2.1, nie C00. Dotychczasowe ID tasków roboczej v0.1 nie były uruchomione ani zaakceptowane; zastępuje je poniższa propozycja, z mapą delty §6. Odrębny cel przekazania PORR w Staging §1 i §5.5 nie zmienia automatycznie granic cyklu. Akceptację Karty i roadmapy utrwalono w DEC-APPROVAL-01. C01/E1 i C02 wymagają odrębnych dyspozycji wykonawczych.
 
 ### 5.1. Cel końcowy i Business Definition of Done
 
@@ -342,7 +343,7 @@ Rejestr dotyczy nowej formalnej roadmapy, nie kasuje wykonania historycznego §2
 
 | Cykl / ID | Status | Początek / koniec | taskId / owner / mandat | Referencje PR, SHA, CI, runtime, odbiór i rejestry profilowe | Brak / następny krok |
 | --- | --- | --- | --- | --- | --- |
-| C01 / E1 | NIE_ROZPOCZĘTY | — | ARCH / BRAK | parent historyczny `cmwb5rbpa000012rdxjs5g20i`, [I1079], §2.1 | Akceptacja projektu i GO E1 |
+| C01 / E1 | NIE_ROZPOCZĘTY | — | ARCH / BRAK | parent historyczny `cmwb5rbpa000012rdxjs5g20i`, [I1079], §2.1 | Odrębny GO E1 |
 | C01 / E1-T01 | NIE_ROZPOCZĘTY | — | ARCH + SG2/SRM / BRAK | §2.1–2.2, historyczna aktywacja `cmwepib3b000076a3f6bcjy5q`, kontynuacje PMOS, [PD-RUN], [PORR-BASE] | Readiness, WIP, koszt, ARCH-IDENTITY, gotowość manual fallback i Go/No-Go |
 | C01 / E1-T02 | NIE_ROZPOCZĘTY | — | ARCH + SG2/SRM / BRAK | [P1268], [ID-H], [SG2-H], §4 | Minimalna delta i kwalifikacja |
 | C01 / E1-T03 | NIE_ROZPOCZĘTY | — | ARCH + SG2/SRM + Owner / BRAK | [E2E] częściowy historyczny; [PORR-BASE] | Dwa realne przebiegi FINAL-01–08; warunkowy odbiór PORR w manual fallback odrębnie |
@@ -385,7 +386,7 @@ Wszystkie kryteria są DO_POTWIERDZENIA: FINAL-01–08 dla C01, FINAL-09–12 dl
 
 | Cykl | Cel / zmiana i baza | Zatwierdzona rewizja planu | BUSINESS_OUTCOME / formalny closeout | AS-BUILT wersja, data i link do freeze | Odroczone ID / następny krok |
 | --- | --- | --- | --- | --- | --- |
-| C01 | Wznowienie historycznego Stage I, ARCH-IDENTITY, realny odbiór Development | BRAK | Brak nowego odbioru / NIE_ROZPOCZĘTY; historyczny częściowy wynik §2.1 | PLANNED v1.0 po właściwym odbiorze; BRAK freeze | FINAL-01–08, FINAL-AS-BUILT; DEC-PENDING-01 rozstrzygnięta |
+| C01 | Wznowienie historycznego Stage I, ARCH-IDENTITY, realny odbiór Development | v0.2 [`a338f902c90a4467b26816d0b77232e39bff8c8b`](https://github.com/profitia/SG-dev/blob/a338f902c90a4467b26816d0b77232e39bff8c8b/Canon/proposals/bsdc/ARCHITECTURE/spendguru-registration-organisation-onboarding.md) · DEC-APPROVAL-01 | Brak nowego odbioru / NIE_ROZPOCZĘTY; historyczny częściowy wynik §2.1 | PLANNED v1.0 po właściwym odbiorze; BRAK freeze | FINAL-01–08, FINAL-AS-BUILT; DEC-PENDING-01 rozstrzygnięta |
 | C02 (plan, granica uzgodniona) | Stage II, rozszerzenie o AI Context i Last Activity na bazie C01 | BRAK | NIE_ROZPOCZĘTY | Aktualizacja tego samego pliku, kolejna wersja po odbiorze; BRAK freeze | FINAL-09–12 i FINAL-AS-BUILT |
 
 Historyczne dowody sprzed formalizacji pozostają w źródłowym PHR, kodzie i kanonach. Nie wprowadzamy retrospektywnego FINAL-AS-BUILT bez decyzji. Po właściwym odbiorze sporządzić dokument zgodny z §6.5: metryka/freeze, użycie biznesowe, architektura i routing, interfejsy/dane i bezpieczeństwo, stan wdrożenia i kontraktów, uruchomienie/utrzymanie/recovery, dowody i ograniczenia. Kolejne cykle tej samej funkcjonalności zachowują jeden plik, każda wersja ma immutable commit link w Karcie. Nie powtarzać całej checklisty, tylko dotkniętą deltę. ARCH-IDENTITY pozostaje trwałą przestrzenią bieżącej inicjatywy i kolejnych cykli tej samej funkcjonalności, z docelową adopcją pozostałego Identity na żądanie, bez przebudowy działających funkcji. Dla przyszłej odrębnej inicjatywy lub pracy równoległej ponownie rozstrzygnąć dedykację zgodnie z runbookiem i zachować izolację, jak w metryce Karty i DEC-NEW-01; fizyczny host może być odtworzony. Nie zmienia to authority.
@@ -426,6 +427,7 @@ ID poniżej są lokalnymi odnośnikami Karty do udokumentowanych decyzji, a nie 
 | DEC-PENDING-02 | OWNER_APPROVED — `?organisation=` wyłącznie w Development po dowodzie właściwego kontekstu, sesji, izolacji i deep link. | Owner / 01.12.2026 | Nie zmienia docelowego kanonu subdomenowego ani adresu przekazania Staging. |
 | DEC-PENDING-03 | OWNER_APPROVED — dwa scenariusze pilota: nowa organizacja testowa i istniejący PORR; ręczny assignment po potwierdzeniu ID. | Owner / 01.12.2026 | Konkretne dane, konta/odbiorcy, koszty, limity i exact dopuszczenia w T01 przed chronionymi operacjami; żaden ogólny grant. |
 | DEC-PENDING-04 | OWNER_APPROVED — przekazanie PORR 11.12.2026 w Staging, `https://porr.spendguru.app`: Benchmark Finder + Precomputed Forecasts (MUST HAVE, osobne zadanie), PCI (zdefiniowane kategorie, nierozpoczęty zakres), X-Ray, ADP, Procurement Insight (raport ropy i asfaltu MUST HAVE, osobne zadanie). | Owner / 01.12.2026 | §1 i §5.5: zakres biznesowy dostawy, nie nowy mandat ani dowód gotowości. C01 obejmuje Development; Staging wymaga pilnej odrębnej kwalifikacji i autoryzacji. Produkcja poza zakresem. |
+| DEC-APPROVAL-01 | `OWNER_APPROVED` · projekt rozwiązania i kompletna roadmapa END-TO-END · v0.2 [`a338f902c90a4467b26816d0b77232e39bff8c8b`](https://github.com/profitia/SG-dev/blob/a338f902c90a4467b26816d0b77232e39bff8c8b/Canon/proposals/bsdc/ARCHITECTURE/spendguru-registration-organisation-onboarding.md). | Owner / 01.12.2026 | SHA-256 załącznika Ownera `4954a18d99c91715da5e4c27c3a061410f99fbd15b03b8bfacb7cc96c46d2618`. Mandat obejmuje formalne utrwalenie i kontrolowaną publikację Karty oraz handoff dla odrębnego PORR Staging Delivery Readiness. Decyzja obejmuje układ dwóch strumieni. E1 i operacje Staging oczekują na odrębne zlecenia. |
 
 **Druga recenzja v0.2 — 01.12.2026:** Codex rekomenduje akceptację po korektach DEC-NEW-04 i decyzjach Ownera. ChatGPT zweryfikował [DIR-BOOT], [ORG-CREATE], [ENT-SYNC], [ID-HTTP]; wprowadzono korekty §1, §3/E5, §5.2 T01/T03, §5.5–5.6, §6–8. Nie potwierdzono operacyjnej wykonalności fallbacku, aktualnego stanu PORR, środowiska dostawy ani czasu wykonania. Numer v0.2 zachowany. Następnie Owner jawnie rozstrzygnął wszystkie DEC-PENDING-01–04 (01.12.2026); zapis powyżej zachowuje ID i historię. Kwalifikacja techniczna Staging jest nową materialną deltą; gotowość pozostaje niepotwierdzona.
 
@@ -444,23 +446,23 @@ ID poniżej są lokalnymi odnośnikami Karty do udokumentowanych decyzji, a nie 
 
 | ID | Kwestia / wpływ | Owner rozstrzygnięcia i najmniejszy następny krok |
 | --- | --- | --- |
-| OPEN-01 | PDR nieznaleziony w zbadanym zakresie, historyczne ID zachowane; resolver ścieżek pozytywny wg recenzji. Trwały zapis `PERSISTENCE_BLOCKED` — odroczenie przez Ownera. | ChatGPT/Codex: nie powielać PDR, publikacja dopiero po uzgodnieniu i właściwym dopuszczeniu; exact routing przyszłej delty nadal do sprawdzenia. |
+| OPEN-01 | Historyczne ID zachowane. Dokładna ścieżka jednej Karty rozpoznana przez resolver i objęta DEC-APPROVAL-01. | Obowiązujące ścieżki przyszłej delty produktu zweryfikować we właściwym tasku. |
 | OPEN-02 | ARCH-IDENTITY jeszcze nieprzydzielony; domenowy workspace vs zasada project-dedicated, faktyczna izolacja i profil. | Codex ARCH: ocenić reuse istniejącego workspace/WIP, odtwarzalność, potrzebne hosty i zgodność modelu; przydział dopiero po mandacie. |
 | OPEN-03 | 503 ONBOARDING_UNAVAILABLE wg Codexa; aktualne flagi/schematy/grants/peer bindings, zaproszenia i session handoff. | C01/E1-T01/T02: macierz gotowości i minimalna delta; nie zakładać samej aktywacji. Chronione odczyty tylko właściwie dopuszczone. |
 | OPEN-04 | MGBI General, Clerk origin/redirect, Mailgun, realne konta/odbiorcy, ważność Source Admission i grantów, koszt. | Właściciele usług/profili: określić konkretny zakres i dopuszczenia w odpowiednim etapie; historyczny READ02 wygasł, nie przenosić. |
 | OPEN-05 | PORR ID historycznie nierozstrzygnięty; powiązanie istniejącego deploymentu/członkostwa/pakietu. | ARCH T01, Owner T03: jednoznaczny ID przed ręcznym assignmentem; bez duplikatu. Testowa organizacja i PORR odrębne. |
 | OPEN-06 | Aktualne MagicPath wzorce/live binding, dokładne UI i alternatywne stany, potwierdzenie adopcji historycznych czterech korekt. | Codex + ChatGPT: ukierunkowany odczyt realnej delty; bez odtwarzania zaakceptowanego projektu. |
 | OPEN-07 | Aktualne ACG/CIC, właściciele zdarzeń, retencja i cross-repo DoD. | ARCH/CIC/SG2/SRM: §4.3, plan C02; nie blokuje Stage I bez wykazanej zależności. |
-| OPEN-08 | DEC-PENDING-01–03 rozstrzygnięte; formalna akceptacja i trwały zapis Karty oraz konkretne dopuszczenia/limity pilota nadal otwarte. Czas/koszt DO_OSZACOWANIA. | Owner: akceptacja dokładnej rewizji i odrębny GO E1 w odpowiednim momencie. Codex: skonsolidować konkretne dopuszczenia przed chronioną operacją; nie wymagać zgód na rutynową technikę. |
+| OPEN-08 | Projekt i roadmapa zaakceptowane w DEC-APPROVAL-01. Mandat wykonawczy C01/E1 i konkretne dopuszczenia pilota pozostają otwarte. Czas/koszt DO_OSZACOWANIA. | Owner: odrębny GO E1. Codex: skonsolidować konkretne dopuszczenia przed zależną operacją. |
 | OPEN-09 | Dostawa PORR 11.12 w Staging, `https://porr.spendguru.app`, zakres DEC-PENDING-04. NO-GO dla potwierdzenia pełnej gotowości 01.12. Blokery wspólne: ARCH Staging NOT_ONBOARDED, Identity/E1/Limits, UUID i operacje, DNS/TLS/Clerk, MUST HAVE i reszta modułów; szczegóły i rozróżnienie VERIFIED/REPORTED §1. | Właściwi ownerzy prowadzą odrębną równoległą ścieżkę §1 po GO i aktualnych dopuszczeniach; T01/T03 odsyłają do dowodów. Nie czekać na C01. Rekomendowany najpóźniejszy Go/No-Go 07.12 godz. 12:00 CET, wcześniej gdy lead time tego wymaga; brak dopuszczonej operacji lub nierozstrzygnięte ID = NO-GO fallback; niedostępne wspólne warstwy / brak kwalifikowalnego MUST HAVE = NO-GO pełnej dostawy; zmiana terminu/zakresu wyłącznie Owner. |
 
 ## 8. Punkt wznowienia — handoff ChatGPT / Codex
 
 - **Gdzie skończyliśmy:** historyczny częściowy E2E 24.11, zintegrowany kod i potwierdzona obecność usług w poprzednim audycie. Recenzja Codexa 01.12: 503, PMOS i runtime jako REPORTED; ChatGPT potwierdził wybrane fragmenty kodu, historical PORR ID unresolved i wrapper. Karta v0.2 konsoliduje deltę, §2–7. Nie powtarzać całego audytu.
-- **Akceptacja projektu i roadmapy:** cztery decyzje biznesowe DEC-PENDING-01–04 rozstrzygnięte przez Ownera 01.12.2026; formalna akceptacja całej rewizji i freeze BRAK. `PERSISTENCE_BLOCKED` — odroczenie trwałego zapisu na życzenie Ownera. Historia [ONB]/[DEC] zachowana. Druga recenzja rekomendowała akceptację po korektach; ukierunkowana kwalifikacja Staging 01.12 rozliczona w §1 i OPEN-09; formalna akceptacja Karty nie jest potwierdzeniem gotowości dostawy.
-- **Aktualny etap/task i mandat:** C01 DESIGN. Nie uruchomiono E1. Wyłącznie konsultacje i READ ONLY w dopuszczonym zakresie; brak autoryzacji implementacji, CI, deploy, zapisów DB, zasobów, ustawień, płatnych operacji, rejestracji PMOS i publikacji. STOP przed wykonaniem.
+- **Akceptacja projektu i roadmapy** — `OWNER_APPROVED` · DEC-APPROVAL-01 · 01.12.2026 · v0.2 [`a338f902c90a4467b26816d0b77232e39bff8c8b`](https://github.com/profitia/SG-dev/blob/a338f902c90a4467b26816d0b77232e39bff8c8b/Canon/proposals/bsdc/ARCHITECTURE/spendguru-registration-organisation-onboarding.md). DEC-PENDING-01–04 pozostają w historii. Stan gotowości PORR Staging rozliczono w §1 i OPEN-09.
+- **Aktualny etap/task i mandat** — C01/E1 `NIE_ROZPOCZĘTY`. DEC-APPROVAL-01 obejmuje publikację Karty i handoff inicjacyjny. STOP przed rozpoczęciem etapu i operacji Staging.
 - **Punkt wykonania:** ARCH-IDENTITY jeszcze nieprzydzielony; fizyczny checkout/preview/WIP DO_USTALENIA. Metryka i §4. Dated snapshot nie jest release SHA.
-- **Następny krok:** formalna akceptacja tej rewizji Karty i właściwy trwały zapis; osobno decyzja o uruchomieniu C01/E1 i pilnym przygotowaniu skoordynowanej dostawy Staging wg §1/OPEN-09. Właściwi ownerzy nie czekają na ukończenie C01 po otrzymaniu własnych mandatów. Pierwszy przyszły task C01/E1-T01, ARCH prowadzący, SG2/SRM w swoich granicach, po GO i stosowalnych dopuszczeniach. Dla Staging oddzielne dopuszczenia do topologii, domeny/Clerk, danych/fallbacku, promocji modułów i udostępnienia raportu; żadnych mutacji w tym handoffie. [AGENTS], [MANIFEST], [ARCH-AD], [UNIVERSAL], [AUTOPILOT], [BOE], [PD-RUN], [PROMOTION].
+- **Następny krok** — po odrębnym GO rozpocząć C01/E1-T01 w profilu ARCHITECTURE z wkładem SG2/SRM, odpowiednim preflightem, §5.4 i PMOS/PHR według profilu. PORR Staging Delivery Readiness ma odrębny punkt startowy §1/OPEN-09 i własny mandat. Właściwi ownerzy prowadzą go równolegle. [AGENTS], [MANIFEST], [ARCH-AD], [UNIVERSAL], [AUTOPILOT], [BOE], [PD-RUN], [PROMOTION].
 - **Ostatni AS-BUILT i LCC:** brak odebranego AS-BUILT, PLANNED, LCC NOT_STARTED. Uzgodniony pierwszy freeze po pełnym odbiorze C01 Stage I; nie tworzyć pustego pliku ani fikcyjnego linku. Otwarte FINAL i historyczne dowody §2/5.5.
 
 ---
