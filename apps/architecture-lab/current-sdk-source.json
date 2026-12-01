@@ -2111,123 +2111,16 @@
     }
   },
   "sourceAdmission": {
-    "recordId": "registration-stage-i-without-finder-development-20261119-v6",
-    "taskId": "ARCHITECTURE-REGISTRATION-STAGE-I-CONT-20261117",
+    "recordId": "SG2:C03-E7-1345-PCI",
+    "taskId": "ARCH-DEV-RELEASE-OPT-20261121-C03-BR",
     "reviewedMetadata": {
-      "Canon/evidence/2026-11-11-registration-native-draft-http.md": {
-        "sha": "267c92c5aec1f342c2c5ee00123f69505677368a",
+      "apps/architecture-lab/current-sdk-source.json": {
+        "kind": "HISTORICAL_EVIDENCE",
         "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "Canon/evidence/2026-11-12-registration-current-organisation-context.md": {
-        "sha": "063341d8835efe8181f8db1cfe0905c073b42583",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "Canon/evidence/2026-11-12-registration-entitlement-synchronisation.md": {
-        "sha": "a6343fb715241d1ff10d8b65a7f30e08f150295c",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "Canon/evidence/2026-11-12-registration-lifecycle-sdk-source.md": {
-        "sha": "53103686d2137489a629fbde4db40dbf9b2efd82",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "Canon/evidence/2026-11-12-registration-organisation-lifecycle.md": {
-        "sha": "64fd1fb48188968e0a39aa045d5e47324848b758",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "Canon/evidence/2026-11-12-registration-package-activation.md": {
-        "sha": "f7796194c29210cb5837495a295c986bf941b9d7",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "Canon/evidence/2026-11-13-registration-accepted-main-source-view.md": {
-        "sha": "4a2d8187493b5a5c714672c59a9aa10b93b304eb",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "apps/architecture-lab/organisation-lifecycle-sdk-source-adoption.json": {
-        "sha": "00fce51864f7ad775e04941922ea34d851a1d692",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "apps/sg-runtime/.env.example": {
-        "sha": "638963c1ddec22b000a974a92388ed1bad375c1e",
-        "mode": "100644",
-        "kind": "ENVIRONMENT_TEMPLATE"
-      },
-      "apps/sg-runtime/operation-integration.json": {
-        "sha": "bd3b3d6169ef575c2a79ae9c80ee529014f41632",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "apps/sg-runtime/organisation-lifecycle-sdk-source-adoption.json": {
-        "sha": "b076740c12f3287051d155db16f58337a783a33a",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "apps/srm/.env.example": {
-        "sha": "51ee24dbda054f0fa697dbb215aacb52a37a4475",
-        "mode": "100644",
-        "kind": "ENVIRONMENT_TEMPLATE"
-      },
-      "apps/srm/operation-integration.json": {
-        "sha": "7d399125fbb50f8b4f0b00db2662c05b1096995f",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "apps/srm/organisation-lifecycle-sdk-source-adoption.json": {
-        "sha": "61dd27d4db4bbd7d24b2e5528a087d0c664ecb99",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "packages/platform-contracts/test/organisation-lifecycle-sdk-compatibility.json": {
-        "sha": "c2975eac3462633beaac0eb2b08e03336abf8ba8",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "packages/platform-contracts/test/organisation-sdk-compatibility.json": {
-        "sha": "56bc3a56206000e881c2cdeab01ccc8c1d8a040d",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
-      },
-      "scripts/governance/controlled-package-ci.test.mjs": {
-        "sha": "42f02a04af6fd5105e3c8476260d4478a7321010",
-        "mode": "100644",
-        "kind": "SDK_COMPATIBILITY_REGRESSION"
-      },
-      "scripts/governance/platform-source-hub-foundation.test.mjs": {
-        "sha": "c6fd6b3608a2cd4e5d170737b660076871359c0d",
-        "mode": "100644",
-        "kind": "SDK_COMPATIBILITY_REGRESSION"
-      },
-      "apps/architecture-lab/benchmark-unmetered-source.json": {
-        "sha": "4c165bf726fdd3196e158603cb12c43f4ecde890",
-        "mode": "100644",
-        "kind": "HISTORICAL_EVIDENCE"
+        "sha": "8dbc548f96624f9527649d305742fbd4c4d50ed6"
       }
     },
-    "localPackages": {
-      "@profitia/platform-contracts": {
-        "beforeBlob": "284cef836ddfd8835d50a1b3bc6ba6dd7d7d0ce3",
-        "afterBlob": "6d7bef9ad41689aa185a0c9213d65327ade3b4f9"
-      },
-      "@profitia/platform-current-e1-authority": {
-        "beforeBlob": "33d3e034c26e80045ed39f6583cfec2e3c219dd3",
-        "afterBlob": "fe793b7a91770216b02ac7bb73ac6fb43cc37912"
-      },
-      "@profitia/platform-source-hub-contracts": {
-        "beforeBlob": "3c1405dbedccfb72249026fe94c28ee6b357dab4",
-        "afterBlob": "7347bdc0f358ae39b56528ef7edf63f7473c2c31"
-      },
-      "@profitia/maps-embed": {
-        "beforeBlob": "cf1314b91a842d46a4692ed48823d3503db70059",
-        "afterBlob": "ba219d23b6f5cd9c59d98de79c71ce0a4e34bdbf"
-      }
-    }
+    "localPackages": {}
   },
   "applicationInputContinuation": {
     "sourceSnapshotSha": "9213ad7e9e8c2d0180b3dbec6671f6ccd97baf91",
