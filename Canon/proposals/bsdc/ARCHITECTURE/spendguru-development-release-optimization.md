@@ -731,10 +731,14 @@ Kompatybilna grupa może korzystać ze wspólnej pełnej kwalifikacji tam, gdzie
 | BR-06 | Pełny kontrolowany SG2 poniżej 60 min | Automatyczny przebieg, pełne pokrycie, oryginał i natywny weryfikator |
 | BR-07 | Skoordynowane rzeczywiste wydanie Development i odbiór funkcjonalny | Exact SHA, identyfikatory deploymentów, LKG, smoke, rzeczywiste Preview i odbiór; orientacyjny cel około 90 min od freeze |
 | BR-08 | Obowiązkowe kontrole i izolacja | Strict, zero bypassów, odmowy driftu, obcego dowodu i niezgodnych zależności, brak niedozwolonych zapisów |
-| BR-09 | Autonomia i mierzalny koszt | Ready → freeze → qualification → merge → live → acceptance, czas oczekiwania, runner-min, koszt, retry i interwencje Ownera; model 10–15 jawnie odróżniony od pomiaru pięciu |
+| BR-09 | Autonomia, mierzalny koszt i **zero możliwych do uniknięcia interwencji Ownera** | Ready → freeze → qualification → merge → live → acceptance, czas oczekiwania, runner-min, koszt i retry. Osobno decyzje biznesowe, formalnie wymagane autoryzacje oraz zbędne eskalacje techniczne lub czynności operatorskie. Model 10–15 odrębny od pomiaru pięciu. |
 | BR-10 | Odtwarzalna instrukcja i ważne continuity | Zdalny odczyt Karty, kolejnego kumulatywnego AS-BUILT oraz PMOS/PHR i MEMOROS według profilu |
 
 **Ślad rozpoczęcia.** Aktualny punkt wyjścia przy preflighcie to `953b7d36a1b4e417763933bd18e18bf1e010be61`. Rejestracja PMOS ARCHITECTURE `cmx3si1hl0000g80ok3jysz4x`, task `ARCH-DEV-RELEASE-OPT-20261121-C03-BR`, preflight z `--require-begin` PASS. Historyczne wyniki zamkniętych cykli zachowują status. Odczyt gotowości i kolejne dowody będą dopisane do tego samego rejestru.
+
+**Decyzja Ownera · 01.12.2026 · BR-09.** W zaakceptowanym zakresie, budżecie i oknie 120 godzin agent samodzielnie wybiera metodę, naprawia odwracalne usterki oraz wykonuje dopuszczone preflight, kwalifikację, integrację i czynności operatorskie. Przed eskalacją ustala właściwy kanon i dokładny warunek, sprawdza istniejący mandat, Source, delegację, niezależną kwalifikację i recovery oraz dokumentuje, dlaczego żaden z nich nie wystarcza. Przekazuje jedną rzeczową decyzję tylko dla operacji formalnie zastrzeżonej lub rzeczywiście wykraczającej poza mandat. Pozostałe prace trwają. [Instrukcja wznowienia i pracy](../../../runbooks/parallel-development-startup-and-architecture-bridge-v1.md#autonomia-w-mandacie-i-wznowienie).
+
+**Pomiar od początku C03, stan na 01.12.2026.** Jedna decyzja biznesowa uruchomiła cykl. Dwie decyzje exact GSL objęły odpowiednio #1388 i pierwotny #1391. W tym cyklu nie odnotowano technicznej operacji wykonanej przez Ownera. Powtarzalna autoryzacja exact dla odczytowego narzędzia to zidentyfikowane tarcie procesu. Przypadek jest otwarty w BR-09 do potwierdzenia, czy właściwy GSL może przyjąć kolejne ograniczone pakiety w ramach jednej rejestrowanej delegacji. Zapis decyzji lub checkpoint PMOS nie nadaje uprawnień. Zachowano dwie dotychczasowe decyzje i ich granice.
 
 ### Checkpoint koordynacji i przekazanie kompozycji
 

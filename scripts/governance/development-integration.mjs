@@ -255,36 +255,60 @@ const proofContexts = ['SG2 controlled operation integration', 'SG2 operation in
 export function isHistoricalQualification(check, run, project, base) {
   if (!run || run.path !== '.github/workflows/platform-contracts-ci.yml' || run.event !== 'pull_request'
       || run.repository?.full_name !== authorityRepository || run.head_sha !== project.head
-      || check.head_sha !== project.head) return false
-  const refs = run.pull_requests?.filter(pr => pr.number === project.pr && pr.head?.sha === project.head)
-  return refs?.length === 1 && oid.test(refs[0].base?.sha ?? '') && refs[0].base.sha !== base
+      || check.head_sha !== project.head || check.status !== 'completed' || run.status !== 'completed') return false
+  const refs = Array.isArray(run.pull_requests)
+    ? run.pull_requests.filter(pr => pr.number === project.pr && pr.head?.sha === project.head)
+    : []
+  return refs?.length === 1 && refs[0].base?.ref === 'main'
+    && oid.test(refs[0].base?.sha ?? '') && refs[0].base.sha !== base
 }
 
 export function qualificationFromChecks(head, checks, required, isHistorical = () => false) {
   const baseline = required.find(check => check.context === 'sgdev-gv02-pr-baseline'
     && Number.isSafeInteger(check.integration_id) && check.integration_id > 0)
   const exact = checks.filter(check => check.head_sha === head)
-  const latest = (name, app, ignore = () => false) => exact.filter(check => check.name === name && check.app?.id === app)
-    .sort((a, b) => b.id - a.id).find(check => !ignore(check))
+  const fromIssuer = exact.filter(check => check.app?.id === baseline?.integration_id).sort((a, b) => b.id - a.id)
+  const latest = name => fromIssuer.find(check => check.name === name)
   const stop = (status, reason, check) => ({
     status, reason, ...(check ? { checkId: check.id, context: check.name } : {}),
   })
   if (!baseline) return stop('NOT_READY', 'BASELINE_ISSUER_UNVERIFIED')
-  const test = latest(baseline.context, baseline.integration_id)
+  const test = latest(baseline.context)
   if (!test) return stop('NOT_READY', 'REQUIRED_BASELINE_MISSING')
   if (test.status !== 'completed') return stop('NOT_READY', 'WAITING_FOR_BASELINE', test)
   if (test.conclusion !== 'success') return stop('NOT_READY', 'BASELINE_REQUIRES_REVIEW', test)
 
-  const governance = latest('governance', baseline.integration_id)
+  const governance = latest('governance')
   if (governance?.status === 'completed' && ['failure', 'timed_out', 'action_required'].includes(governance.conclusion)) {
     return stop('NOT_READY', 'GOVERNANCE_REFUSAL_REQUIRES_REVIEW', governance)
   }
-  const proofChecks = proofContexts.map(name => latest(name, baseline.integration_id, isHistorical)).filter(Boolean)
+  const proofChecks = fromIssuer.filter(check => proofContexts.includes(check.name)
+    && !(check.status === 'completed' && ['skipped', 'neutral'].includes(check.conclusion))
+    && !isHistorical(check))
   const waiting = [governance, ...proofChecks].find(check => check && check.status !== 'completed')
   if (waiting) return stop('NOT_READY', 'WAITING_FOR_EXISTING_QUALIFICATION', waiting)
-  const completed = proofChecks.find(check => !['skipped', 'neutral'].includes(check.conclusion))
+  const completed = proofChecks[0]
   if (completed) return stop('NOT_READY', 'REVIEW_EXACT_NATIVE_EVIDENCE_OR_REFUSAL', completed)
   return stop('READY', 'READY_FOR_EXACT_QUALIFICATION')
+}
+
+export function readCheckRuns(api, endpoint) {
+  const read = page => api(endpoint + '?filter=all&per_page=100&page=' + page)
+  const first = read(1)
+  const count = first.total_count
+  const pages = Math.ceil(count / 100)
+  const checks = []
+  const append = (page, reply) => {
+    requireValue(reply.total_count === count && Array.isArray(reply.check_runs)
+      && reply.check_runs.length === Math.min(100, count - (page - 1) * 100), 'INCOMPLETE_CHECK_RUNS')
+    checks.push(...reply.check_runs)
+  }
+  requireValue(Number.isSafeInteger(count) && count >= 0, 'INCOMPLETE_CHECK_RUNS')
+  append(1, first)
+  for (let page = 2; page <= pages; page++) append(page, read(page))
+  requireValue(checks.every(check => Number.isSafeInteger(check?.id) && check.id > 0)
+    && new Set(checks.map(check => check.id)).size === count, 'INCOMPLETE_CHECK_RUNS')
+  return checks
 }
 
 export function capture(input, api, now = Date.now(), trustedRoot = authorityRoot) {
@@ -316,15 +340,19 @@ export function capture(input, api, now = Date.now(), trustedRoot = authorityRoo
     const items = projects.map((project, index) => observeProject(scratch, project, pulls[index], base, admissions, now, trustedRoot))
     for (const item of items) {
       if (item.observedHead !== item.head) continue
-      const observed = repoRef('/commits/' + item.head + '/check-runs?per_page=100')
-      requireValue(Number.isInteger(observed.total_count) && observed.total_count === observed.check_runs?.length,
-        'INCOMPLETE_CHECK_RUNS')
-      item.checks = observed.check_runs.map(check => ({
+      let observed
+      try { observed = readCheckRuns(repoRef, '/commits/' + item.head + '/check-runs') }
+      catch {
+        item.qualification = { status: 'NOT_READY', reason: 'CHECK_RUNS_INCOMPLETE_OR_UNAVAILABLE' }
+        if (!item.hold) item.hold = item.qualification
+        continue
+      }
+      item.checks = observed.map(check => ({
         id: check.id, app: check.app?.id ?? null, name: check.name,
         status: check.status, conclusion: check.conclusion,
       }))
       item.historicalQualificationCheckIds = []
-      item.qualification = qualificationFromChecks(item.head, observed.check_runs, required, check => {
+      item.qualification = qualificationFromChecks(item.head, observed, required, check => {
         const runId = /^https:\/\/github\.com\/profitia\/SG-dev\/actions\/runs\/(\d+)\/job\/\d+$/.exec(check.details_url ?? '')?.[1]
         if (!runId) return false
         if (!runMetadata.has(runId)) {

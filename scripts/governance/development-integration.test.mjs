@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { changeList, freezeComposition, isHistoricalQualification, qualificationFromChecks, selectComposition } from './development-integration.mjs'
+import { changeList, freezeComposition, isHistoricalQualification, qualificationFromChecks, readCheckRuns, selectComposition } from './development-integration.mjs'
 
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'composition-test-'))
@@ -169,13 +169,18 @@ test('excludes a stale refusal only when provider metadata ties it to a previous
   const project = { head, pr: 123 }
   const check = { id: 2, name: 'SG2 operation integration', app: { id: 15368 },
     head_sha: head, status: 'completed', conclusion: 'failure' }
-  const run = { path: '.github/workflows/platform-contracts-ci.yml', event: 'pull_request',
+  const run = { path: '.github/workflows/platform-contracts-ci.yml', event: 'pull_request', status: 'completed',
     repository: { full_name: 'profitia/SG-dev' }, head_sha: head,
-    pull_requests: [{ number: 123, head: { sha: head }, base: { sha: previous } }] }
+    pull_requests: [{ number: 123, head: { sha: head }, base: { ref: 'main', sha: previous } }] }
   assert.equal(isHistoricalQualification(check, run, project, current), true)
   assert.equal(isHistoricalQualification(check, run, project, previous), false)
   assert.equal(isHistoricalQualification(check, run, { ...project, pr: 456 }, current), false)
   assert.equal(isHistoricalQualification(check, { ...run, event: 'workflow_dispatch' }, project, current), false)
+  assert.equal(isHistoricalQualification({ ...check, status: 'in_progress' }, run, project, current), false)
+  assert.equal(isHistoricalQualification(check, { ...run, status: 'in_progress' }, project, current), false)
+  assert.equal(isHistoricalQualification(check, {
+    ...run, pull_requests: [{ number: 123, head: { sha: head }, base: { ref: 'isolated', sha: previous } }],
+  }, project, current), false)
   const required = [{ context: 'sgdev-gv02-pr-baseline', integration_id: 15368 }]
   const baseline = { ...check, id: 1, name: required[0].context, conclusion: 'success' }
   const latest = { ...check, id: 3 }
@@ -183,4 +188,35 @@ test('excludes a stale refusal only when provider metadata ties it to a previous
     observed => observed.id === latest.id && isHistoricalQualification(observed, run, project, current))
   assert.equal(classify([latest]).reason, 'READY_FOR_EXACT_QUALIFICATION')
   assert.equal(classify([latest, check]).checkId, check.id)
+})
+
+test('skipped and neutral check instances cannot hide active or refused current qualification', () => {
+  const head = 'a'.repeat(40)
+  const required = [{ context: 'sgdev-gv02-pr-baseline', integration_id: 15368 }]
+  const baseline = { id: 1, name: required[0].context, app: { id: 15368 },
+    head_sha: head, status: 'completed', conclusion: 'success' }
+  const proof = { ...baseline, id: 2, name: 'SG2 operation integration' }
+  const placeholders = [{ ...proof, id: 3, conclusion: 'neutral' }, { ...proof, id: 4, conclusion: 'skipped' }]
+  const classify = proofCheck => qualificationFromChecks(head, [baseline, ...placeholders, proofCheck], required)
+  assert.equal(classify({ ...proof, status: 'in_progress', conclusion: null }).reason, 'WAITING_FOR_EXISTING_QUALIFICATION')
+  assert.equal(classify({ ...proof, conclusion: 'failure' }).checkId, proof.id)
+})
+
+test('collects all provider pages and rejects an incomplete or changing check snapshot', () => {
+  const endpoint = '/commits/' + 'a'.repeat(40) + '/check-runs'
+  const discovered = []
+  const first = Array.from({ length: 100 }, (_, index) => ({ id: index + 1 }))
+  const second = [{ id: 101 }]
+  const api = request => {
+    discovered.push(request)
+    return { total_count: 101, check_runs: request.endsWith('page=1') ? first : second }
+  }
+  assert.equal(readCheckRuns(api, endpoint).length, 101)
+  assert.deepEqual(discovered, [1, 2].map(page => endpoint + '?filter=all&per_page=100&page=' + page))
+  assert.throws(() => readCheckRuns(() => ({ total_count: 101, check_runs: [] }), endpoint), /INCOMPLETE_CHECK_RUNS/)
+  assert.throws(() => readCheckRuns(request =>
+    ({ total_count: 101, check_runs: request.endsWith('page=1') ? first : [{ id: 1 }] }), endpoint), /INCOMPLETE_CHECK_RUNS/)
+  assert.throws(() => readCheckRuns(request =>
+    request.endsWith('page=1') ? { total_count: 101, check_runs: first } :
+      { total_count: 102, check_runs: second }, endpoint), /INCOMPLETE_CHECK_RUNS/)
 })
