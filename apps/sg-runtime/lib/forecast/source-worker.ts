@@ -94,17 +94,35 @@ export function createSg2ForecastSourceWorker(options:Options){
       const selected=candidate.parse(r[0].candidate)
       const payload=payloadSchema.parse({...selected,phase:'CLAIM',step:'CLAIM',leaseOwnerToken:null,argumentsDigest:operationPayloadDigest([...kinds])})
       let claimed:ClaimedForecastPreparationJob|null=null
-      await host.ingest({resourceId:selected.seriesId,payload,idempotencyKey:`worker_claim_${operationPayloadDigest(selected)}`},async(_,tx,context)=>{
-        await verify(tx)
-        const bound=await tx.$queryRawUnsafe<Array<{bound:boolean}>>('SELECT profitia_forecast_worker.bind_effect($1::uuid,$2::uuid,$3) AS bound',
-          context.platformReservation?.effectId,context.decisionId,canonical(payload))
-        if(bound.length!==1||bound[0].bound!==true)return fail()
-        claimed=await(await queueAt(tx,selected.seriesId)).claimNext(id,kinds,{jobId:selected.jobId,expectedLeaseVersion:selected.leaseVersion})
-        if(claimed){
-          const recorded=await tx.$queryRawUnsafe<Array<{recorded:boolean}>>('SELECT profitia_forecast_worker.record_start($1::uuid,$2) AS recorded',context.platformReservation?.effectId,claimed.id)
-          if(recorded.length!==1||recorded[0].recorded!==true)return fail()
-        }
-      })
+      // Verification switches to a stable key that can recover a queued job
+      // after a legacy empty receipt. The exact queue version and lease CAS
+      // still prevent a second execution following an actual committed start.
+      const claimKey=selected.jobKind==='VERIFICATION'?'worker_claim_progress':'worker_claim'
+      const noProgress=new OperationDenied('POLICY_UNAVAILABLE')
+      try{
+        await host.ingest({resourceId:selected.seriesId,payload,idempotencyKey:`${claimKey}_${operationPayloadDigest(selected)}`},async(_,tx,context)=>{
+          await verify(tx)
+          const bound=await tx.$queryRawUnsafe<Array<{bound:boolean}>>('SELECT profitia_forecast_worker.bind_effect($1::uuid,$2::uuid,$3) AS bound',
+            context.platformReservation?.effectId,context.decisionId,canonical(payload))
+          if(bound.length!==1||bound[0].bound!==true)return fail()
+          claimed=await(await queueAt(tx,selected.seriesId)).claimNext(id,kinds,{jobId:selected.jobId,expectedLeaseVersion:selected.leaseVersion})
+          if(claimed){
+            const recorded=await tx.$queryRawUnsafe<Array<{recorded:boolean}>>('SELECT profitia_forecast_worker.record_start($1::uuid,$2) AS recorded',context.platformReservation?.effectId,claimed.id)
+            if(recorded.length!==1||recorded[0].recorded!==true)return fail()
+          }else if(selected.jobKind==='VERIFICATION'){
+            const rows=await tx.$queryRawUnsafe<Array<{queueVersion:string}>>(
+              `SELECT "updatedAt"::text||':'||status AS "queueVersion" FROM public.forecast_preparation_job WHERE id=$1`,selected.jobId)
+            if(rows.length!==1)return fail()
+            // A failed prerequisite or an expired lease can advance the state
+            // without returning a claim. Commit that transition. An unchanged
+            // job must roll back its reservation so future polls can retry it.
+            if(rows[0].queueVersion===selected.queueVersion)throw noProgress
+          }
+        })
+      }catch(error){
+        if(error===noProgress)return null
+        throw error
+      }
       // An SDK replay deliberately does not call its write callback. It cannot
       // create a fresh CPU permission from an old committed start receipt.
       active=claimed;return claimed
