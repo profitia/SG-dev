@@ -634,6 +634,45 @@ test('interactive capability snapshot preserves exact interactive semantics for 
   })
 })
 
+test('worker readiness reads do not overlap and stop after a refusal', async () => {
+  const capability = buildSeriesCapabilityCandidates().find(candidate => (
+    candidate.identity.modelId === 'arima' && candidate.identity.targetSemantics === 'MONTHLY_AVERAGE'
+  ))
+  if (!capability) throw new Error('Expected monthly capability fixture.')
+  const resolution = buildCapabilityResolution({ capabilities: [capability] })
+  const input = { seriesId: capability.identity.seriesId, modelId: 'arima', targetSemantics: 'MONTHLY_AVERAGE' } as const
+  const stages: string[] = []
+  let activeReads = 0
+  let failFull = false
+  const read = async <T>(stage: string, value: T): Promise<T> => {
+    assert.equal(activeReads, 0)
+    activeReads++
+    stages.push(stage)
+    try {
+      await Promise.resolve()
+      if (failFull && stage === 'full') throw new Error('Refused')
+      return value
+    } finally {
+      activeReads--
+    }
+  }
+  const result = { status: 'AVAILABLE', verification: {} } as BenchmarkForecastVerificationResult
+  const service = createInteractiveForecastPreparationService({
+    sequentialReadinessReads: () => true,
+    resolveExactCapability: async () => ({ resolution, capability, trace: buildExactCapabilityTrace() }),
+    readPreparedCurrent: () => read('bands', { status: 'AVAILABLE', currentForecast: {} } as BenchmarkForecastCurrentResult),
+    readPreparedFullVerification: () => read('full', result),
+    readPreparedFastVerification: () => read('fast', result),
+    readPreparedRecentVerification: () => read('recent', result),
+  })
+  await service.capability(input)
+  assert.deepEqual(stages, ['bands', 'full', 'fast', 'recent'])
+  stages.length = 0
+  failFull = true
+  await assert.rejects(() => service.capability(input), /Refused/)
+  assert.deepEqual(stages, ['bands', 'full'])
+})
+
 test('internal forecast capabilities route accepts valid dashboard-preview service credential', async () => {
   const previousToken = process.env.SG_RUNTIME_INTERNAL_FORECAST_SERVICE_TOKEN
   process.env.SG_RUNTIME_INTERNAL_FORECAST_SERVICE_TOKEN = 'test-internal-token'

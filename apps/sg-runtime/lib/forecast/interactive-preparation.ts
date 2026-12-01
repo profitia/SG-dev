@@ -161,6 +161,7 @@ type InteractiveForecastPreparationDependencies = {
   readPreparedRollingDailyFullVerification: typeof readPreparedRollingDailyForecastVerification
   readPreparedRollingDailyFastVerification: typeof readPreparedRollingDailyFastForecastVerification
   readPreparedRecentVerification: (input: ForecastServiceRequest) => Promise<BenchmarkForecastVerificationResult>
+  sequentialReadinessReads: () => boolean
   executionAdmission: ForecastPreparationExecutionAdmission
   now: () => number
 }
@@ -426,7 +427,7 @@ function resolvePreparedStateOnlyReadiness(
 }
 
 async function resolveInteractiveForecastReadiness(
-  dependencies: Pick<InteractiveForecastPreparationDependencies, 'readPreparedCurrent' | 'readRollingCurrentSnapshot' | 'readPreparedFastVerification' | 'readPreparedFullVerification' | 'readPreparedRollingDailyFastVerification' | 'readPreparedRollingDailyFullVerification' | 'readPreparedRecentVerification'>,
+  dependencies: Pick<InteractiveForecastPreparationDependencies, 'readPreparedCurrent' | 'readRollingCurrentSnapshot' | 'readPreparedFastVerification' | 'readPreparedFullVerification' | 'readPreparedRollingDailyFastVerification' | 'readPreparedRollingDailyFullVerification' | 'readPreparedRecentVerification' | 'sequentialReadinessReads'>,
   input: InteractiveForecastIdentity,
   capability: ForecastVariantCapability | null,
   sourceFrequency: InteractiveForecastCapabilityResult['sourceFrequency'],
@@ -486,7 +487,16 @@ async function resolveInteractiveForecastReadiness(
       ...(request.sourceFrequency ? { sourceFrequency: request.sourceFrequency } : {}),
       ...(request.targetCadence ? { targetCadence: request.targetCadence } : {}),
     }
-    const bandReadinessPromise = input.targetSemantics === 'ROLLING_DAILY_POINT_IN_TIME'
+    // Worker reads hold the same metered Source budget and job locks.
+    // Keep their individual transactions, but stop the sequence on denial.
+    let previousRead: Promise<unknown> = Promise.resolve()
+    const read = <T>(work: () => Promise<T>): Promise<T> => {
+      if (!dependencies.sequentialReadinessReads()) return work()
+      const next = previousRead.then(work)
+      previousRead = next
+      return next
+    }
+    const bandReadinessPromise = read(() => input.targetSemantics === 'ROLLING_DAILY_POINT_IN_TIME'
       ? capability.preparedReadAuthority
         ? dependencies.readRollingCurrentSnapshot({
             seriesId: input.seriesId,
@@ -519,20 +529,20 @@ async function resolveInteractiveForecastReadiness(
               && point.metadata.uncertaintyBand.calibrationStatus === 'CALIBRATED'
             )),
           }
-        })
+        }))
     const fullVerificationReader = input.targetSemantics === 'ROLLING_DAILY_POINT_IN_TIME'
       ? dependencies.readPreparedRollingDailyFullVerification
       : dependencies.readPreparedFullVerification
     const fastVerificationReader = input.targetSemantics === 'ROLLING_DAILY_POINT_IN_TIME'
       ? dependencies.readPreparedRollingDailyFastVerification
       : dependencies.readPreparedFastVerification
-    const fullVerificationPromise = fullVerificationReader(rollingDailyFullVerificationRequest)
+    const fullVerificationPromise = read(() => fullVerificationReader(rollingDailyFullVerificationRequest))
     const fastVerificationPromise = fastVerificationReader === fullVerificationReader
       ? fullVerificationPromise
-      : fastVerificationReader(rollingDailyFullVerificationRequest)
+      : read(() => fastVerificationReader(rollingDailyFullVerificationRequest))
     const [resolvedBandReadiness, recentVerification, fastVerification, fullVerification] = await Promise.all([
       bandReadinessPromise,
-      dependencies.readPreparedRecentVerification(recentVerificationRequest),
+      read(() => dependencies.readPreparedRecentVerification(recentVerificationRequest)),
       fastVerificationPromise,
       fullVerificationPromise,
     ])
@@ -590,7 +600,7 @@ async function resolveInteractiveForecastReadiness(
 }
 
 async function projectInteractiveForecastCapability(
-  dependencies: Pick<InteractiveForecastPreparationDependencies, 'readPreparedCurrent' | 'readRollingCurrentSnapshot' | 'readPreparedFastVerification' | 'readPreparedFullVerification' | 'readPreparedRollingDailyFastVerification' | 'readPreparedRollingDailyFullVerification' | 'readPreparedRecentVerification'>,
+  dependencies: Pick<InteractiveForecastPreparationDependencies, 'readPreparedCurrent' | 'readRollingCurrentSnapshot' | 'readPreparedFastVerification' | 'readPreparedFullVerification' | 'readPreparedRollingDailyFastVerification' | 'readPreparedRollingDailyFullVerification' | 'readPreparedRecentVerification' | 'sequentialReadinessReads'>,
   input: InteractiveForecastIdentity,
   resolution: ForecastCapabilityResolution,
   capability: ForecastVariantCapability | null,
@@ -607,6 +617,7 @@ async function projectInteractiveForecastCapability(
           readPreparedRollingDailyFastVerification: dependencies.readPreparedRollingDailyFastVerification,
           readPreparedRollingDailyFullVerification: dependencies.readPreparedRollingDailyFullVerification,
           readPreparedRecentVerification: dependencies.readPreparedRecentVerification,
+          sequentialReadinessReads: dependencies.sequentialReadinessReads,
         },
         input,
         capability,
@@ -668,6 +679,7 @@ export function createInteractiveForecastPreparationService(
         ...(request.targetCadence ? { targetCadence: request.targetCadence } : {}),
       })
     }),
+    sequentialReadinessReads: dependencies.sequentialReadinessReads ?? (() => false),
     executionAdmission: dependencies.executionAdmission ?? createDefaultForecastPreparationExecutionAdmission(),
     now: dependencies.now ?? (() => performance.now()),
   }
