@@ -54,14 +54,16 @@ test('underlying authority refusals preserve safe status without returning a cha
   for (const [reason, status] of [['UNVERIFIED_IDENTITY', 401], ['PERMISSION_DENIED', 403], ['CONTEXT_INVALID', 400],
     ['AUDIT_UNAVAILABLE', 503], ['POLICY_UNAVAILABLE', 503]] as const) {
     let reads = 0
+    let contextReads = 0
     const executor: OperationExecutor<Prisma.TransactionClient> = { contract: OPERATION_CONTRACT,
-      async execute() { throw new OperationDenied(reason) } }
-    const runtime = { provider: 'clerk' as const, executor, defaultOrganisationId: A, dashboardEmbed: binding,
+      async execute(request) { assert.equal(request.organisationId, A); throw new OperationDenied(reason) } }
+    const runtime = { provider: 'clerk' as const, executor, defaultOrganisationId: '22222222-2222-4222-8222-222222222222',
+      currentOrganisation: async () => { contextReads++; return { organisationId: A } }, dashboardEmbed: binding,
       marketRead: { executor, preview: async () => { throw Error('No preview fallback') },
         analytics: { executor, series: async () => { reads++; throw Error('Must not read') } } } }
     const response = await createRuntimeAnalyticsEligibilityHandler(() => runtime)(input())
     assert.equal(response.status, status); assert.equal(response.headers.get('vary'), 'Cookie, Authorization')
-    assert(!(await response.text()).includes('analyticsUrl')); assert.equal(reads, 0)
+    assert(!(await response.text()).includes('analyticsUrl')); assert.equal(reads, 0); assert.equal(contextReads, 1)
   }
 })
 
