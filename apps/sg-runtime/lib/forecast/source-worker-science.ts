@@ -125,7 +125,7 @@ export function createSg2StoredWorkerScience(run:ForecastWorkerTransaction,curre
     prepareRollingDailyOwnership:input=>prepareRollingDailyCurrentOwnership({...input,loadHistory:rollingHistory}),readRollingCurrentSnapshot:readSnapshot,
     readPreparedCurrent:input=>library.readPreparedCurrentForecastRequest(input),readPreparedFullVerification:verification('FULL'),readPreparedFastVerification:verification('FAST'),
     readPreparedRecentVerification:verification('RECENT'),readPreparedRollingDailyFullVerification:verification('FULL'),readPreparedRollingDailyFastVerification:verification('FAST'),
-    executionAdmission:admission,now:()=>performance.now()})
+    sequentialReadinessReads:()=>currentJob().jobKind==='VERIFICATION',executionAdmission:admission,now:()=>performance.now()})
   const production=createForecastProductionOperationsService({resolveCapabilities:seriesId=>policy(seriesId,async p=>(await p.resolveExact({seriesId,
       modelId:currentJob().modelId as 'naive'|'damped_holt'|'ets'|'arima',targetSemantics:currentJob().targetSemantics as 'END_OF_PERIOD'|'MONTHLY_AVERAGE'|'ROLLING_DAILY_POINT_IN_TIME'})).resolution),
     prepareMonthlyCurrent:input=>library.resolveCurrentForecastRequest(input),prepareMonthlyHistorical:async input=>ensureHistoricalVerificationContract(await library.resolveVerificationRequest(input)),
