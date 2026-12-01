@@ -2801,6 +2801,7 @@ export function createPublishedRecoveryOperations(params: {
     status: true,
   } as const satisfies Prisma.PromptExecutionSelect
   let registration: Prisma.PromptExecutionGetPayload<{ select: typeof registrationSelect }> | null = null
+  let persistedHandoffCreatedAt: string | null = null
   let memoros: MemorosPublicationArtifactV1 | null = null
   let publicationProof: PublishedProof | null = null
   const readHandoff = async (conversationId: string): Promise<GptHandoffArtifactV1 | null> => {
@@ -2816,7 +2817,9 @@ export function createPublishedRecoveryOperations(params: {
       if (!registration?.conversationId) throw new Error('Original task registration is missing.')
       const row = await client.conversationArtifact.findUnique({ where: { conversationId: registration.conversationId } })
       if (!row?.flightRecordJson) throw new Error('Original ConversationArtifact is not durably persisted.')
-      return { registrationStatus: registration.status, artifact: reconstructFlightRecordFromDbOrThrow({ conversationId: row.conversationId, flightRecordJson: row.flightRecordJson }), handoff: await readHandoff(row.conversationId) }
+      const handoff = await readHandoff(row.conversationId)
+      persistedHandoffCreatedAt = handoff?.createdAt ?? null
+      return { registrationStatus: registration.status, artifact: reconstructFlightRecordFromDbOrThrow({ conversationId: row.conversationId, flightRecordJson: row.flightRecordJson }), handoff }
     },
     async assertIdentity(state) {
       if (!registration?.project
@@ -2850,7 +2853,13 @@ export function createPublishedRecoveryOperations(params: {
     },
     buildHandoff(artifact, closeout, pending) {
       if (!publicationProof) throw new Error('A verified existing publication is required before HANDOFF finalization.')
-      const handoff = createGptHandoffArtifact({ artifact, closeout, closeoutRef: `apps/pmos/.pmos/recovery/closeouts/${buildArtifactBaseName(artifact)}.closeout.json`, createdAt: artifact.metadata.timestamp, finalizationContext: buildHandoffFinalizationContext({ profile, pendingArtifactSlotFinal: pending, phrPublicationStatus: 'IDEMPOTENT', publicationArtifact: memoros, publicationAck: memoros?.payload.ack ?? null }) })
+      const handoff = createGptHandoffArtifact({
+        artifact,
+        closeout,
+        closeoutRef: `apps/pmos/.pmos/recovery/closeouts/${buildArtifactBaseName(artifact)}.closeout.json`,
+        createdAt: persistedHandoffCreatedAt ?? new Date(artifact.metadata.timestamp).toISOString(),
+        finalizationContext: buildHandoffFinalizationContext({ profile, pendingArtifactSlotFinal: pending, phrPublicationStatus: 'IDEMPOTENT', publicationArtifact: memoros, publicationAck: memoros?.payload.ack ?? null }),
+      })
       handoff.payload.currentState = [...(handoff.payload.currentState ?? []), 'PHR_PUBLICATION_ACK = VERIFIED_EXISTING', `PHR_PUBLICATION_ID = ${publicationProof.publicationId}`, `PHR_PUBLICATION_COMMIT = ${publicationProof.commitSha}`, `PHR_BUNDLE_HASH = ${publicationProof.bundleHash}`]
       return handoff
     },
