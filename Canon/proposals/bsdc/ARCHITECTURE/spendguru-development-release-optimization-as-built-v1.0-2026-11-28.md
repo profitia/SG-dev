@@ -3,6 +3,8 @@
 
 Wersja v1.3 dokumentuje [High Impact CI](#high-impact-ci--1378). Rewizję po #1374 zachowuje [FINAL-AS-BUILT v1.2](https://github.com/profitia/SG-dev/blob/640ab126bdd7807c29aa405aaf59024819ce9dac/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md).
 
+Datowana [obserwacja C03/E7](#c03e7--obserwacja-techniczna-i-pilot-częściowy-01122026) dokumentuje przyjęte techniczne elementy i częściową próbę. Ostatni pełny odbiór pozostaje zamrożony jako [FINAL-AS-BUILT v1.3](https://github.com/profitia/SG-dev/blob/fc300f5554e275a68563d0866f727cc3138c8c75/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md).
+
 Wersja v1.2 dopisuje [wynik #1374](#uzupełnienie-po-c02--1374). Archiwalny [FINAL-AS-BUILT v1.1](https://github.com/profitia/SG-dev/blob/86e15f6c1797333a6aa162d60590f39c89ce113d/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md) zachowuje odbiór C02.
 
 Wersja v1.1 dopisuje zweryfikowany Quick Win E6 w [sekcji C02](#c02--przyrost-quick-win-e6). Wersję [v1.0, C01 freeze](https://github.com/profitia/SG-dev/blob/89d3861d7ea9a09588a9818853d9a066e698f0c2/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md) zachowuje repozytorium po niezmiennym SHA.
@@ -586,3 +588,13 @@ SG2 uwierzytelnia historyczny graf raz w obrębie właściwej grupy asercji. ARC
 [Oryginał SG2 15424325043](https://github.com/profitia/SG-dev/actions/runs/46506086335/artifacts/15424325043) · [Oryginał SRM 15422410293](https://github.com/profitia/SG-dev/actions/runs/46506086335/artifacts/15422410293). Platform CI na resulting main wystartował automatycznie raz. Artefakty tego przebiegu zajmują 2410 B. Compute standardowych runnerów publicznego repozytorium wynosi 0 USD według taryfy. Limit dodatkowego storage 1 USD, faktura poza odczytem. Owner wydał trzy decyzje exact GSL i dwukrotnie opublikował chroniony workflow. [Taryfa GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 
 C02/E6 pozostaje odebranym punktem odniesienia. Backlog koordynacji i zbiorczego wydania jest odrębnym zakresem.
+
+## C03/E7 — obserwacja techniczna i pilot częściowy, 01.12.2026
+
+W C03 odebrano techniczne wdrożenie koordynatora na chronionym `main`. [#1388](https://github.com/profitia/SG-dev/pull/1388) wprowadził izolowaną kompozycję, a [#1391](https://github.com/profitia/SG-dev/pull/1391) dodał obsługę pełnej listy checków, utrzymanie aktywnych kwalifikacji i odróżnienie historycznej odmowy. Wynikowe `9fc7721df2d0a3e283ec068fd35d1f7f3294b1a3` zachowało przyjętą deltę, strict i zero bypassów. Po zmianie podstawy wykorzystano oryginalny dowód dla faktycznie niezmienionych wejść. [Governance CI](https://github.com/profitia/SG-dev/actions/runs/46577849547) · [Pełny SG2 po #1383, 36 min 23 s](https://github.com/profitia/SG-dev/actions/runs/46568136420).
+
+PHR projektu C05 dostarczył rzeczywisty dowód dwóch prywatnych przestrzeni Forecasts i PCI z niezależnym dopuszczeniem, odczytem nowej historii Macrobond i wcześniejszą niezależną iteracją. Brak świeżego Current dla nowej historii rozlicza C05. W dalszym pilocie zachowuje się różnicę między odrębną przestrzenią techniczną PCI a potwierdzonymi pięcioma samodzielnymi projektami BSDC. [Dowód dwóch przestrzeni](https://github.com/profitia/project-history-repository/commit/249f3a0f4a6fce3cc78d35c2f00adc02de1a8c41).
+
+Lokalna próba na siedmiu rzeczywistych PR-ach względem `5f8337182546465446b5a6786224c4d0d58f04c7` wykazała konflikt niezależnie przypiętych grafów SDK w [#1261](https://github.com/profitia/SG-dev/pull/1261) i siedem konfliktów w [#1099](https://github.com/profitia/SG-dev/pull/1099). Para #1344+#1345 ma zgodne technicznie drzewo `dc9efa2d04d9fe4ce6927ad030a29c3bef0da49a`. Jej przyjęcie wymaga własnej aktualnej kwalifikacji i mandatów. W próbie zachowano rzeczywiste HEAD-y, gałęzie i odmowy. Nie wykonano pełnego CI ani wydania pilota.
+
+Szczegóły blokad, stany BR-01–10 i licznik interwencji prowadzi [Karta v0.9](spendguru-development-release-optimization.md#odczyt-biznesowy-i-próba-selekcji--01122026). Obserwacja zapisuje stan wykonania C03. Nowa wersja FINAL-AS-BUILT wymaga rzeczywistego odbioru C03 i właściwego continuity.
