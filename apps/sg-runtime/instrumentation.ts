@@ -1,7 +1,9 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     await import('./sentry.server.config')
-    if(process.env.NEXT_PHASE!=='phase-production-build'){
+    if(process.env.NEXT_PHASE!=='phase-production-build'
+      &&process.env.PROFITIA_BENCHMARK_DISCOVERY_ENABLED!==undefined
+      &&process.env.PROFITIA_BENCHMARK_DISCOVERY_ENABLED!=='false'){
       const {startFinderSourceContinuity}=await import('./lib/benchmark/discovery-continuity')
       await startFinderSourceContinuity()
     }

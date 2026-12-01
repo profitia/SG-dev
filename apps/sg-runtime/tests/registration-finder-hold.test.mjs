@@ -87,7 +87,7 @@ test('resumed Finder preserves current organisation guards and the accepted Assi
  assert.match(runtime,/currentOrganisation/)
  assert.match(read('apps/sg-runtime/lib/benchmark/discovery-runtime.ts'),/benchmarkQuotaSchemaDigest/)
  assert.match(read('apps/sg-runtime/lib/benchmark/discovery-runtime.ts'),/requiredQuotaMode/)
- const addition="    if(process.env.NEXT_PHASE!=='phase-production-build'){\n      const {startFinderSourceContinuity}=await import('./lib/benchmark/discovery-continuity')\n      await startFinderSourceContinuity()\n    }\n"
+ const addition="    if(process.env.NEXT_PHASE!=='phase-production-build'\n      &&process.env.PROFITIA_BENCHMARK_DISCOVERY_ENABLED!==undefined\n      &&process.env.PROFITIA_BENCHMARK_DISCOVERY_ENABLED!=='false'){\n      const {startFinderSourceContinuity}=await import('./lib/benchmark/discovery-continuity')\n      await startFinderSourceContinuity()\n    }\n"
  const instrumentation=read('apps/sg-runtime/instrumentation.ts')
  assert.equal(instrumentation.split(addition).length,2)
  assert.equal(instrumentation.replace(addition,''),readHeld('apps/sg-runtime/instrumentation.ts').toString('utf8'))
