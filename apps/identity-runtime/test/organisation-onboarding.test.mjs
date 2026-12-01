@@ -54,6 +54,27 @@ test('same-organisation members remain visible as skipped rows while other invit
  f.api.activation=async()=>({status:'READY',workspaceUrl:'https://fixture.example.test/pl/dashboard'})
  await flow.finishInvitations();assert.equal(flow.state.step,'ready');assert.equal(flow.state.workspaceUrl,'https://fixture.example.test/pl/dashboard')
 })
+test('a management retry preserves the expected invitation and command, then uses the returned replacement',async()=>{
+ const f=fixture(complete),flow=f.flow(),calls=[]
+ const original='2be588a2-dd0c-4960-9c70-9ab45478bb5d'
+ const renewed='e6a51aed-17a6-43a8-9d1c-e2b813c584d0'
+ f.api.sendInvitations=async input=>{
+  calls.push(input)
+  if(input.emails)return {items:[{index:0,status:'ENQUEUED',invitationId:original}]}
+  if(calls.length===2)throw Error('response lost')
+  if(input.action==='RESEND')return {items:[{index:0,status:'ENQUEUED',invitationId:renewed}]}
+  return {items:[{index:0,status:'REVOKED'}]}
+ }
+ await flow.load();await flow.createOrganisation();await flow.chooseInvitations(true)
+ await flow.sendInvitations(['', 'person@example.test'])
+ await flow.manageInvitation(0,'RESEND');await flow.manageInvitation(0,'RESEND')
+ assert.deepEqual(calls[1],calls[2])
+ assert.equal(calls[1].email,'person@example.test')
+ assert.equal(calls[1].expectedInvitationId,original)
+ await flow.manageInvitation(0,'REVOKE')
+ assert.equal(calls[3].expectedInvitationId,renewed)
+ assert.equal(flow.state.invitationItems[0].status,'REVOKED')
+})
 test('a category-only invited user writes the current organisation profile, preserving the organisation and all other drafts',async()=>{
  const f=fixture(),flow=f.flow();f.snapshot={...f.snapshot,organisation:{organisationId:'existing-target',slug:'existing'},categoriesRequired:true,procurementVersion:'1'}
  await flow.load();assert.equal(flow.state.step,'categories')
