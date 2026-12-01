@@ -272,7 +272,7 @@ test('exact Identity SDK admission still rejects physical substitution before re
 // Fetch-depth0 CI retains this source, and product integration keeps it inmain.
 let finderSourceBytes
 function finderContinuationFixture(){
- const f=fixture(),hostManifest='apps/sg-runtime/package.json',sourceSha='22ba5d7b6818189ba0d88acb0fdf82c56d6fd809'
+ const f=fixture(),hostManifest='apps/sg-runtime/package.json',sourceSha='a1e77c116a388e1eb978a36ddd0fc65a6a73a98b'
  const names=['deployment/benchmark-discovery-targets.json','instrumentation.ts','lib/benchmark/discovery-api.ts','lib/benchmark/discovery-continuity.ts','lib/benchmark/discovery-host.ts','lib/benchmark/discovery-runtime.ts','lib/benchmark/discovery-source.ts','lib/benchmark/errors.ts','lib/benchmark/macrobond.ts','package.json','scripts/verify-finder-development-bindings.mjs','tests/benchmark-discovery-unmetered.integration.test.mjs','tests/finder-development-bindings.test.mjs','tests/market-history.integration.test.mjs','tests/registration-finder-hold.test.mjs'].map(p=>'apps/sg-runtime/'+p)
  const git=(sha,p)=>execFileSync('git',['show',sha+':'+p],{encoding:'utf8',stdio:['ignore','pipe','pipe']})
  finderSourceBytes??=Object.fromEntries(names.map(p=>[p,git(sourceSha,p)]))
