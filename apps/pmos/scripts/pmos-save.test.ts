@@ -966,7 +966,7 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
           },
         } satisfies NonNullable<Parameters<typeof publishRequiredSpendGuruPhrBeforePendingClear>[0]['publicationArtifact']>
         await client.artifact.create({ data: { ...publicationArtifact, createdAt: new Date(publicationArtifact.createdAt) } })
-        result = publishRequiredSpendGuruPhrBeforePendingClear({
+        const published = publishRequiredSpendGuruPhrBeforePendingClear({
           pendingArtifactPath: path.join(stateRoot, '.pmos/pending-artifact.json'),
           artifact,
           closeout: { ...candidate.closeout, factPreservationNotes: [], manualRecoveryInstructions: [] },
@@ -977,7 +977,17 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
           projectProfile: profile,
           publicationArtifact,
           publicationAck: ack,
-        }).publication.result
+        })
+        const handoff = published.handoffForPublication
+        await client.artifact.create({
+          data: {
+            ...handoff,
+            createdAt: new Date(Date.parse(artifact.metadata.timestamp) + 1000),
+            payload: handoff.payload as unknown as Prisma.InputJsonValue,
+            copyReadyText: handoff.payload.copyReadyText,
+          },
+        })
+        result = published.publication.result
       } else {
         result = writePhrPublicationAttempt({ publication: buildPhrPublicationInput({ artifact, closeout: candidate.closeout, handoff: candidate.handoff, closeoutRef, conversationArtifactPath }), repositoryPath })
       }
@@ -1053,7 +1063,7 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
       assert.throws(() => acquirePmosLock(file, 'other-conversation'), /lock held/)
       release()
     })
-    await t.test('SG2 closeout and repeat succeed without the roadmap registration column', async () => {
+    await t.test('SG2 closeout without the roadmap column preserves the existing HANDOFF date and is repeatable', async () => {
       const f = await fixture('SG2', true)
       // Reproduce the observed SG2 schema difference on disposable loopback PostgreSQL.
       await client.$executeRaw`ALTER TABLE "prompt_executions" DROP COLUMN "roadmap_node_id"`
@@ -1061,6 +1071,12 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
         where: { id: f.registration.id },
         select: { status: true, completedAt: true },
       })
+      const readHandoffDate = async () => (await client.artifact.findUniqueOrThrow({
+        where: { id: `${f.conversationId}:HANDOFF:v1` },
+        select: { createdAt: true },
+      })).createdAt
+      const originalHandoffDate = await readHandoffDate()
+      assert.notEqual(originalHandoffDate.toISOString(), f.artifact.metadata.timestamp)
       assert.equal((await readRegistration()).status, 'running')
       assert.equal((await resumePublishedCloseout({ ...f.args, operations: f.options() })).status, 'RECOVERED')
       const registration = await readRegistration()
@@ -1069,6 +1085,7 @@ test('published recovery uses real PostgreSQL/JSONB and the pinned real PHR publ
       assert.equal(fs.existsSync(path.join(f.stateRoot, '.pmos/pending-artifact.json')), false)
       assert.equal((await resumePublishedCloseout({ ...f.args, operations: f.options() })).status, 'ALREADY_COMPLETE')
       assert.deepEqual(await readRegistration(), registration)
+      assert.deepEqual(await readHandoffDate(), originalHandoffDate)
       assert.equal(await client.artifact.count({ where: { taskId: f.taskId, artifactKind: 'HANDOFF' } }), 1)
       assert.deepEqual(recoveryHashes(f.bundle), f.hashes)
       assert.equal(recoveryCommand('git', ['rev-parse', 'HEAD'], f.repositoryPath), f.args.commitSha)
