@@ -2789,7 +2789,17 @@ export function createPublishedRecoveryOperations(params: {
 }): RecoveryOperations {
   const { client, stateRoot, profile, taskId } = params
   const local = (...parts: string[]) => path.join(stateRoot, ...parts)
-  let registration: Awaited<ReturnType<typeof client.promptExecution.findUnique>> = null
+  // Recovery uses the registration contract, even on databases without roadmap columns.
+  const registrationSelect = {
+    id: true,
+    taskId: true,
+    conversationId: true,
+    project: true,
+    workspace: true,
+    gateSnapshot: true,
+    status: true,
+  } as const satisfies Prisma.PromptExecutionSelect
+  let registration: Prisma.PromptExecutionGetPayload<{ select: typeof registrationSelect }> | null = null
   let memoros: MemorosPublicationArtifactV1 | null = null
   let publicationProof: PublishedProof | null = null
   const readHandoff = async (conversationId: string): Promise<GptHandoffArtifactV1 | null> => {
@@ -2801,7 +2811,7 @@ export function createPublishedRecoveryOperations(params: {
   }
   return {
     async load() {
-      registration = await client.promptExecution.findUnique({ where: { taskId } })
+      registration = await client.promptExecution.findUnique({ where: { taskId }, select: registrationSelect })
       if (!registration?.conversationId) throw new Error('Original task registration is missing.')
       const row = await client.conversationArtifact.findUnique({ where: { conversationId: registration.conversationId } })
       if (!row?.flightRecordJson) throw new Error('Original ConversationArtifact is not durably persisted.')
@@ -2887,13 +2897,27 @@ export function createPublishedRecoveryOperations(params: {
     },
     async completeRegistration() {
       if (!registration) throw new Error('Original registration was not loaded.')
-      const row = await client.promptExecution.findUnique({ where: { id: registration.id } })
+      const row = await client.promptExecution.findUnique({
+        where: { id: registration.id },
+        select: { id: true, taskId: true, conversationId: true, status: true },
+      })
       if (row?.status === 'completed') return
       if (!row || !['running','queued'].includes(row.status) || row.taskId !== taskId || row.conversationId !== registration.conversationId) throw new Error('Registration ownership changed.')
       const completed = await client.conversationArtifact.findUnique({ where: { conversationId: row.conversationId! } })
       const flight = completed?.flightRecordJson as unknown as FlightRecordV1
       if (!flight || flight.completionEvidence.closeoutState !== 'CLOSEOUT_COMPLETE') throw new Error('Final conversation evidence is not persisted.')
-      await client.promptExecution.update({ where: { id: row.id }, data: { status: 'completed', completedAt: new Date(), executionSummary: flight.analysis.executionSummary, changedFiles: [...new Set([...flight.actions.artifactsCreated, ...flight.actions.artifactsModified])], blockers: flight.findings.blockers.join('\n') || null, nextSteps: flight.actions.recommendations.join('\n') || null } })
+      await client.promptExecution.update({
+        where: { id: row.id },
+        data: {
+          status: 'completed',
+          completedAt: new Date(),
+          executionSummary: flight.analysis.executionSummary,
+          changedFiles: [...new Set([...flight.actions.artifactsCreated, ...flight.actions.artifactsModified])],
+          blockers: flight.findings.blockers.join('\n') || null,
+          nextSteps: flight.actions.recommendations.join('\n') || null,
+        },
+        select: { id: true },
+      })
     },
     appendCompleted(base) {
       const events = readExecutionTrailEvents(base, stateRoot)
