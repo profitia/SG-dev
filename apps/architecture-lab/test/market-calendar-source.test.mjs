@@ -3,6 +3,7 @@ import {assistantReservationPredecessor,createAcgLegacyRecurringFixture} from '.
 import {ASSISTANT_RESERVATION_SOURCE_SHA} from '../private-recurring-source.mjs'
 import {procurementInsightsCompletionPredecessor} from '../../sg-runtime/tests/procurement-insights-completion-integrity.mjs'
 import {sdkContinuationPredecessor} from '../../../packages/platform-contracts/test/organisation-sdk-compatibility.mjs'
+import {legacyManifestContinuityViews} from '../../../scripts/governance/controlled-package-ci.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -78,7 +79,8 @@ const modifiedAuthorityLedger=change=>{
  return (sha,p)=>sha===publishedAuthority&&p===publishedManifestLedger?Buffer.from(JSON.stringify(ledger)):historical(sha,p)
 }
 test('native Calendar traversal authenticates the exact published authority before its immutable historical predecessor',()=>{
- assert.equal(publishedHash(historical(publishedAuthority,publishedManifestPath)),publishedManifestHash)
+ const [,acceptedAuthority]=legacyManifestContinuityViews(nativeHistoricalCurrent,historical)
+ assert.equal(publishedHash(acceptedAuthority(publishedAuthority,publishedManifestPath)),publishedManifestHash)
  const view=bsdcManifestContinuityCurrent(nativeHistoricalCurrent,historical)
  assert.deepEqual(view(publishedManifestPath),historical(BSDC_MANIFEST_CONTINUITY.baseSha,publishedManifestPath))
 })

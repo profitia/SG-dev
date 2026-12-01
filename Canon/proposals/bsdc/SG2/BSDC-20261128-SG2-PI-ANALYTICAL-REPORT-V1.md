@@ -1,5 +1,9 @@
-# KARTA PROJEKTU BSDC v1.1 — v0.4
+# KARTA PROJEKTU BSDC v1.3 — v0.5
 ## Procurement Insights — Analytical Composer 2.0 & Oil/Asphalt Market Outlook v1.0
+
+**Rewizja v0.5 · 01.12.2026 · migracja metodologiczna BSDC v1.1 → v1.3.** Podstawą projektu i roadmapy jest [zamrożona Karta v0.4](https://github.com/profitia/SG-dev/blob/682a2fb1eee6553850bab9da0253cd7f758452ec/Canon/proposals/bsdc/SG2/BSDC-20261128-SG2-PI-ANALYTICAL-REPORT-V1.md), `OWNER_APPROVED` z 28.11.2026. Migracja uzupełnia metodykę prowadzenia Karty i formalnego zamknięcia cyklu C01. Akceptacja merytoryczna i historyczny mandat publikacyjny odnoszą się do v0.4. Dnia 01.12.2026 Owner zaakceptował migrację i udzielił odrębnego mandatu wyłącznie na publikację v0.5 przez PR #1344. E1 ma status `NOT_STARTED / NOT_AUTHORIZED`, a DEC-04 pozostaje `OPEN`.
+
+**Historyczny zapis akceptacji i mandatu dla v0.4 (28.11.2026)**
 
 > **STATUS: OWNER_APPROVED — dokładna rewizja v0.4 (28.11.2026).** Akceptacja właściciela obejmuje specyfikację Oil & Asphalt Market Outlook v1.0 w §3, zintegrowaną roadmapę E6 w §7 oraz FINAL-01–10. **E1: `NOT_STARTED / NOT_AUTHORIZED`.** DEC-04 pozostaje otwarta przed przyszłą płatną próbą LIVE. Akceptacja Karty i mandat jej publikacji obejmują zapis dokumentu według governance. Odrębna aktywacja kanonu normatywnego i wykonanie E1 podlegają osobnym uprawnieniom.
 >
@@ -16,11 +20,25 @@
 | `projectKey` | `SG2` — prowadzący profil produktu; Insights Domain / Architecture Platform i SG Runtime w granicach aktualnego routingu |
 | `initiativeId` | `BSDC-20261128-SG2-PI-ANALYTICAL-REPORT-V1` |
 | Autor koncepcji | ChatGPT na podstawie uzgodnień biznesowych i feedbacku PORR. Końcowa recenzja techniczna Codexa: `ACCEPT`. |
-| Rewizja | **v0.4 / 2026-11-28**; zastępuje lokalne drafty v0.1–v0.3, NIE zastępuje aktywnych kanonów |
+| Rewizja / utworzono / zaktualizowano | **v0.5** · utworzono 28.11.2026 · migracja 01.12.2026 |
 | Owner biznesowy | Właściciel produktu Profitia; użytkownik docelowy: kupiec/menedżer zakupów, w pierwszej kolejności PORR |
 | Środowisko celu | **SG2 Development ONLY**; bez Staging/Production, bez automatycznej publikacji raportu klientom |
 | Centralna Karta | `Canon/proposals/bsdc/SG2/BSDC-20261128-SG2-PI-ANALYTICAL-REPORT-V1.md` |
-| Metoda | [BSDC Canon v1.1](https://github.com/profitia/SG-dev/blob/main/Canon/v1.1-business-solution-design-and-canonization-canon.md) · [Launcher v1.1](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/bsdc-launcher-v1.1.md) · BOE v1.1 · Universal Execution v1.2 · Full Autopilot v2.0 |
+| Repozytorium / authority | `profitia/SG-dev` / `main` · routing Karty `SG2-BASE-019` / Governance Source Layer / `ALIGNED` |
+| Ostatnia rewizja zweryfikowana na GitHubie przed migracją | [zamrożona Karta v0.4](https://github.com/profitia/SG-dev/blob/682a2fb1eee6553850bab9da0253cd7f758452ec/Canon/proposals/bsdc/SG2/BSDC-20261128-SG2-PI-ANALYTICAL-REPORT-V1.md) · pełny SHA `682a2fb1eee6553850bab9da0253cd7f758452ec` · [PR #1344](https://github.com/profitia/SG-dev/pull/1344) |
+| Akceptacja projektu i roadmapy | `OWNER_APPROVED` z 28.11.2026 dla dokładnego v0.4 (`682a2fb1eee6553850bab9da0253cd7f758452ec`) · decyzje i zakres w §9 |
+| Kanon rozwiązania | Specyfikacja Oil & Asphalt Market Outlook v1.0 w §3, zaakceptowana w v0.4. Aktywacja odrębnego kanonu normatywnego wymaga właściwego dopuszczenia. |
+| Metoda | [BSDC Canon v1.3](https://github.com/profitia/SG-dev/blob/6789cfb4f8a626c4ac7db5ddbd16d693ca698691/Canon/v1.3-business-solution-design-and-canonization-canon.md) · [Launcher v1.3](https://github.com/profitia/SG-dev/blob/6789cfb4f8a626c4ac7db5ddbd16d693ca698691/docs/agent-instructions/bsdc-launcher-v1.3.md) · [Business Outcome Engineering v1.1](https://github.com/profitia/SG-dev/blob/6789cfb4f8a626c4ac7db5ddbd16d693ca698691/docs/agent-instructions/business-outcome-engineering-v1.1.md) · [OWNER–CHATGPT–CODEX v1.0](https://github.com/profitia/SG-dev/blob/6789cfb4f8a626c4ac7db5ddbd16d693ca698691/docs/agent-instructions/owner-chatgpt-codex-collaboration-v1.0.md) |
+| Wykonanie i continuity | [Universal Project Execution v1.3](https://github.com/profitia/SG-dev/blob/6789cfb4f8a626c4ac7db5ddbd16d693ca698691/docs/agent-instructions/profitia-universal-project-execution-v1.3.md) według profilu SG2 Development · [Full Autopilot v2.0](https://github.com/profitia/SG-dev/blob/6789cfb4f8a626c4ac7db5ddbd16d693ca698691/docs/agent-instructions/full-autopilot-v2.md) dla odrębnie uruchomionego etapu |
+| Parallel Development | [Parallel Development Workspaces](https://github.com/profitia/SG-dev/blob/6789cfb4f8a626c4ac7db5ddbd16d693ca698691/Canon/runbooks/parallel-development-workspaces-v1.md#dedykowany-codespace-projektu-bsdc) · izolowana przestrzeń projektu i kwalifikacja faktycznie użytych zależności po uzyskaniu mandatu E1 |
+| Cykl / etap | `C01 / PLANNED` · `E1 NOT_STARTED / NOT_AUTHORIZED` · rejestry §§7.5–7.7 |
+| Dedykowany Codespace | `DO_USTALENIA` przed przyszłą pracą E1. Planowany opiekun przestrzeni: SG2 / Insights Domain. |
+| Lokalizacja wykonania | Izolowany checkout `profitia/SG-dev` w przestrzeni inicjatywy, konfiguracja repozytorium `.devcontainer/sg2/devcontainer.json`. Ścieżka robocza po potwierdzeniu przydziału. |
+| Punkt wznowienia środowiska | Dokumentacja: [PR #1344](https://github.com/profitia/SG-dev/pull/1344) i ostatni zweryfikowany HEAD v0.4, §10.1. Checkout E1: `DO_USTALENIA` po uzyskaniu mandatu i weryfikacji stanu przestrzeni. |
+| Start i odtworzenie środowiska | Konfiguracja SG2 z autoryzowanego checkoutu i procedura [Parallel Development Workspaces](https://github.com/profitia/SG-dev/blob/6789cfb4f8a626c4ac7db5ddbd16d693ca698691/Canon/runbooks/parallel-development-workspaces-v1.md#dedykowany-codespace-projektu-bsdc). Planowane ponowne użycie istniejących połączeń SG2 z Identity/E1, Source Hub, Market Data i, jeśli dopuszczony, Forecast Core. Rejestrację komponentu, uprawniony odczyt i dowody powiązań potwierdzają właściwi ownerzy w dopuszczonym zakresie. Koszt i prawa OpenAI/Brave podlegają DEC-04. |
+| Prywatne Preview | Planowane do prywatnej iteracji nad istniejącym widokiem Raporty i ścieżką prywatnego PDF, jeśli potrzebne w E1. Port, link i stan `DO_USTALENIA`. Właściwe warunki odbioru na docelowym SG2 Development pozostają w §7.3. |
+| Ostatni odebrany AS-BUILT i freeze | `BRAK` |
+| Planowana stała ścieżka AS-BUILT | `Canon/proposals/bsdc/SG2/BSDC-20261128-SG2-PI-ANALYTICAL-REPORT-V1-as-built.md` · `AS_BUILT_STATUS = PLANNED` · §7.6 |
 | Optymalizacja wydań | [ARCH-DEV-RELEASE-OPT-20261121](https://github.com/profitia/SG-dev/blob/main/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization.md): użyć **tylko aktywnych i dopuszczonych** ułatwień, klasyfikacja R1–R4 i wpływ A/B/C |
 | Status A–F | Rozwiązanie (§3) i zintegrowana roadmapa E6 (§7), dokładna rewizja v0.4: **`OWNER_APPROVED`**. Statusy 29 kryteriów w §8. Dowody LIVE pozostają do E1. |
 | Mandat wykonawczy | **E1: `NOT_STARTED / NOT_AUTHORIZED`**. Uruchomienie wymaga osobnej dyspozycji właściciela. |
@@ -401,6 +419,12 @@ SG-dev/ (main authority)
 - **NIE DOTYKAĆ** dla potrzeb PI: workflow CI, Source Admission i frozen governance v5, rulesetów, SDK authority, uprawnień pilota oraz jego release. Prace nad nowym raportem nie mogą modyfikować projektu optymalizacji.
 - Oddzielnie klasyfikować rzeczywistą deltę PR-u (wstępnie R2/R3) i **całą** deltę wydania od LKG. Według recenzji Codexa między wcześniejszym LKG SG2 Runtime a sprawdzonym `main` występowała także delta chronionych plików; finalna kwalifikacja release może zatem wymagać R4 mimo R3 samego PR-u. Tylko aktualny zaufany mechanizm i realne dowody rozstrzygają; nie zakładać R4 ani jej braku przed porównaniem dokładnych wersji.
 
+### 5.2. Ścieżka dokumentacyjna rewizji v0.5
+
+[DEC-24](https://github.com/profitia/SG-dev/blob/6789cfb4f8a626c4ac7db5ddbd16d693ca698691/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md) projektu `ARCH-DEV-RELEASE-OPT-20261121` zdjęła blokadę koordynacyjną [PR #1344](https://github.com/profitia/SG-dev/pull/1344). Pilot [#1339](https://github.com/profitia/SG-dev/pull/1339) został scalony. Wzmianki o jego lease w zaakceptowanej roadmapie zachowują kontekst historyczny. Przy publikacji sprawdź bieżącą bazę, rzeczywiste kolizje i aktualne kontrole danej rewizji.
+
+Kandydat do publikacji obejmuje wyłącznie tę Kartę w routingu SG2 / Governance Source Layer. Na podstawie decyzji Ownera z 01.12.2026 publikacja v0.5 przebiega przez ten sam PR z zachowaniem commita v0.4 w historii. Zastosuj zwykłą chronioną ścieżkę dokumentacyjną, w tym obowiązkowy `sgdev-gv02-pr-baseline` dla aktualnej kompozycji oraz stosowalne kontrole profilowe i continuity. Zapis Karty nie wymaga uruchomienia projektu optymalizacji, pilota R1, prywatnego Preview ani wydania aplikacji. §5.1 utrwala ocenę z 28.11.2026 oraz zasady przyszłej integracji E1.
+
 ## 6. Przepływ end-to-end i scenariusze funkcjonalne (C)
 
 `Uprawniony użytkownik → widok Raporty → zamówienie/subscription API (serwer ustala niezmienne T0 = job.command.asOf, allowPartial:false) → istniejący job/runner → serwerowa autoryzacja Buyer Context → [L1-L3 policy/category/buyer] + Market Research [T0−7d,T0] + Procurement Research przez Source Hub → kwalifikacja praw/dat/głębokości/deduplikacja względem T0 → Market Evidence + Market Data + kwalifikowana perspektywa 12M → deterministyczny Spot–Futures → PRE-GENERATION GATE: gotowe wejścia FINAL-04/05/09/10 → licznik dokładnego body → jedno generacyjne OpenAI (prywatny Analytical Brief + 9 rozdziałów) → Quality Gate → ReportLab PDF + przypisy + prywatny store → status AWAITING_REVIEW → historia zlecenia i autoryzowane prywatne pobranie przez insights.report.download → recenzja materialnego wpływu M/P i rzeczywisty odbiór na SG2 Development`.
@@ -459,6 +483,7 @@ Właściciel zaakceptował **rozwiązanie i pełną roadmapę E6 dokładnej rewi
 | **FINAL-08** | Wymagane źródłowe/testowe/release checks dla klasy integracji i pełnego wydania od LKG przeszły; Development działa na rzeczywiście zbudowanych bajtach, recovery istnieje | PR/SHA/CI, potwierdzenie pakietu, deployment i PHR, rollback LKG |
 | **FINAL-09** | **Market Intelligence — pozytywny efekt:** co najmniej jedno rzeczywiście datowane, licencjonowane wydarzenie z `[T0−7d,T0]` o prawidłowej głębokości materiału **wpływa na ważną tezę/kontrargument raportu**; M01–M08 są zdefiniowane, M09–M15 opcjonalne; `pw` sam nie stanowi dowodu daty | Rzeczywisty Source record + publication timestamp + evidenceRef i weryfikowalny fragment argumentu; dedup URL i raport coverage; wyłącznie `TITLE_ONLY` lub data UNKNOWN → `CZĘŚCIOWY` |
 | **FINAL-10** | **Procurement Intelligence — pozytywny efekt:** przynajmniej jedno zweryfikowane branżowe ustalenie z profilu P (lub jawnie zaakceptowany odpowiednik) ma legalną, wystarczającą głębokość i **realny wpływ na mechanizm, ryzyko lub warunek rekomendacji kupca**. Nie podszywać się `TITLE_ONLY` pod dowód, nie nadpisywać L1–L3 ani danych PORR | Source record + materialDepth + zakres praw + przypięta argumentacja, dwie strony tezy/kontrargumentu, test prompt-injection/cross-tenant; wyłącznie tytuł lub dozwolony fallback L1–L3 bez pozytywnego researchu = `CZĘŚCIOWY` |
+| **FINAL-AS-BUILT** | Dokumentacyjny warunek formalnego zamknięcia C01 w ramach rozliczenia E1, planowany zgodnie z BSDC v1.3 §6.5 | `DO_POTWIERDZENIA` · kompletny i poparty dowodami dokument biznesowy i technologiczny, autoryzowana publikacja, odczyt opublikowanej wersji i pełnego SHA, link freeze i powiązanie z Kartą (§7.6) |
 
 **OWNER_APPROVED — obowiązujący próg jakości / Business DoD (decyzja właściciela z 28.11.2026):** pięć wymiarów (konkluzja, argumentacja, kontekst PORR, język, prawidłowa niepewność), każdy oceniony przez uprawnionego recenzenta w skali 1–5: **minimum 4/5 w każdym wymiarze i zero błędów krytycznych**. Właściciel zatwierdził również pozytywne minimum FINAL-04/05/09/10 oraz **model wykonania jako jedno E1 z pięcioma taskami**. Full Autopilot wymaga osobnego `URUCHOM ETAP E1`; dopuszczenie płatnej próby oraz operacyjne granty/Source/CI/release wymagają odrębnych praw i zgód. Test porównawczy z wersją wyjściową na możliwie tych samych faktach i bazie referencyjnej; ewentualne dodatkowe płatne generacje dopiero po odrębnej zgodzie kosztowej. **Próg nie jest gwarancją identycznego raportu jak ChatGPT** — wymaga rzeczywistej recenzji.
 
@@ -483,7 +508,37 @@ Właściciel zaakceptował **rozwiązanie i pełną roadmapę E6 dokładnej rewi
 
 **Po E1:** rzeczywiste closeout z dowodami FINAL-*, PMOS/PHR. Jeżeli pełne DoD nie zostało spełnione, `CZĘŚCIOWY / ZABLOKOWANY` i wskazanie rzeczywistej blokady; nie ogłaszać SUCCESS na podstawie PR/CI/HTTP 200.
 
-## 8. Checklista BSDC v1.1 — 29 kryteriów, projekt po recenzji końcowej
+### 7.6. FINAL-AS-BUILT i historia cykli realizacji
+
+**Plan formalnego closeoutu C01.** Po osobno zleconym E1 i rzeczywistej ocenie jego wyniku Codex działający w profilu SG2 przygotowuje `FINAL-AS-BUILT` we współpracy z Insights Domain jako właścicielem dokumentacji rozwiązania. Owner rozstrzyga odbiór biznesowy i ewentualny odbiór świadomie ograniczonego zakresu. Publikacja następuje przez właściwy routing Governance Source Layer, w ramach uprawnień obowiązujących dla closeoutu. To wynik dokumentacyjny rozliczenia E1 w ramach dotychczasowego modelu pięciu tasków.
+
+- Dowody gromadź w §7.5 z właściwymi `taskId`, PR, SHA, CI, testami, wdrożeniem, wydatkami, dowodami FINAL-01–10 i referencjami PMOS/PHR. Zachowuj braki, rzeczywiste wyniki negatywne i decyzje o odroczeniu.
+- Pierwszą odebraną wersję kumulatywnego AS-BUILT planuj jako v1.0 pod ścieżką `Canon/proposals/bsdc/SG2/BSDC-20261128-SG2-PI-ANALYTICAL-REPORT-V1-as-built.md`. Zgodnie z §6.5 kanonu opisz metrykę i bazę v0.4, biznesowy AS-IS i wynik, rzeczywiste scenariusze i miary, architekturę, kontrakty i dane, bezpieczeństwo oraz integracje, faktyczny release, eksploatację i LKG/rollback, wznowienie developmentu, dowody, ograniczenia i historię zmian. Wskaż jawnie elementy niewykonane, niezweryfikowane i niestosowalne.
+- `FINAL-AS-BUILT = PASS` wymaga kontroli kompletności i zgodności z rzeczywistymi dowodami, autoryzowanej publikacji na `main`, ponownego odczytu pliku i jego pełnego SHA oraz zapisu daty, wersji i linku freeze w tym wierszu C01. Karta i AS-BUILT odsyłają do siebie, a AS-BUILT wskazuje właściwy kanon rozwiązania, jeśli został odrębnie opublikowany. Handoff dla Ownera zawiera oba stabilne odnośniki i otwarte kryteria. PMOS/PHR rozlicz zgodnie z profilem SG2 Development, zachowując istniejące migawki.
+- Rozlicz osobno `BUSINESS_OUTCOME`, `AS_BUILT_STATUS` i formalny closeout. Pełny closeout wymaga rzeczywistych dowodów funkcjonalnych w uzgodnionym zakresie, `FINAL-AS-BUILT = PASS`, powiązania z freeze i wymaganych zapisów profilowych. Przy świadomie ograniczonym odbiorze zapisz decyzję i niespełnione pierwotne kryteria. Blokada publikacji AS-BUILT pozostawia formalny closeout otwarty i zachowuje ewentualny potwierdzony odbiór biznesowy. `PERSISTENCE_BLOCKED` wymaga wskazania konkretnej przyczyny, zachowania materiału i podania następnej czynności.
+
+| Cykl / status | Cel i baza | Zatwierdzona rewizja planu | BUSINESS_OUTCOME / formalny closeout | AS-BUILT wersja, data i freeze | Odroczone ID / następny krok |
+| --- | --- | --- | --- | --- | --- |
+| C01 / `PLANNED` | Pierwsza realizacja raportu v1.0 na SG2 Development w E1 | [zamrożona Karta v0.4](https://github.com/profitia/SG-dev/blob/682a2fb1eee6553850bab9da0253cd7f758452ec/Canon/proposals/bsdc/SG2/BSDC-20261128-SG2-PI-ANALYTICAL-REPORT-V1.md) · `OWNER_APPROVED` | `NOT_STARTED` · brak odbioru / `NOT_STARTED` | `PLANNED` · brak wersji opublikowanej, daty i freeze | Brak odroczonych ID. Osobna dyspozycja `URUCHOM ETAP E1` po kontrolowanej publikacji Karty. |
+
+Pierwszy zweryfikowany freeze stanie się punktem odniesienia dla ewentualnej dalszej ewolucji. Kolejne cykle zapisuj w tej samej Karcie z celem delty, decyzją, zakresem odbioru i odrębnym mandatem. Utrzymuj jeden kumulatywny AS-BUILT i zachowuj wcześniejsze freeze pod pełnymi SHA. Zachowuj istniejące ID i DoD, rozpatrując wyłącznie kryteria A–F, na które wpływa zmiana. Zmiany po freeze wiąż z właściwymi ID w Karcie. Zmiana zaakceptowanego celu, zakresu lub DoD wymaga decyzji Ownera dotyczącej delty.
+
+### 7.7. Live Check & Correction
+
+| Zakres / środowisko | LCC_STATUS / data | Właściciel eksploatacji | Podstawa przekazania / BUSINESS_OUTCOME / formalny closeout | Baseline / otwarte kryteria |
+| --- | --- | --- | --- | --- |
+| Planowany raport v1.0, SG2 Development | `NOT_STARTED` / — | Planowany SG2 / Insights Domain, do potwierdzenia przy przekazaniu | Brak przekazania do użytkowania. Odbiór i formalny closeout: `NOT_STARTED`. | Brak zweryfikowanego baseline eksploatacyjnego. FINAL-01–10 i FINAL-AS-BUILT otwarte. |
+
+Uzupełnij datę, właściciela, faktycznie przekazany zakres, środowisko i zweryfikowany baseline w istniejącym handoffie. Jeśli Owner dopuszcza użytkowanie przed pełnym odbiorem, zapisz jego decyzję i otwarte kryteria. Od przekazania zakresu obserwacje otrzymują trwałe identyfikatory w poniższym rejestrze. Regresje wiąż z autoryzowaną korektą i wynikiem ponownej weryfikacji, luki DoD z pierwotnymi FINAL i taskami, zależności z właściwym ownerem, a rozszerzenia z decyzją o delcie. LCC może działać po formalnym zamknięciu cyklu. Korekty wymagają właściwego mandatu.
+
+#### Rejestr obserwacji LCC
+
+**Brak wpisów.**
+
+| ID / cykl | Data i źródło | Obserwacja, zakres i wpływ biznesowy | Klasyfikacja / właściciel | Dowód / status | Decyzja, mandat, powiązane ID i następny krok / wynik |
+| --- | --- | --- | --- | --- | --- |
+
+## 8. Checklista BSDC v1.3 — 29 kryteriów
 
 Status `USTALONE` oznacza uzgodnioną definicję projektową. **Dokładna rewizja v0.4 rozwiązania i roadmapy E6 oraz DEC-01, DEC-02, DEC-03 i model wykonania DEC-05 mają status `OWNER_APPROVED`**. Potwierdzenia techniczne i operacyjne weryfikuje się przy dopuszczonych działaniach E1.
 
@@ -513,17 +568,17 @@ Status `USTALONE` oznacza uzgodnioną definicję projektową. **Dokładna rewizj
 | **E3** | W_TRAKCIE | Granice Source, CI, release, E1 i właścicieli opisane; wymagane zgody do potwierdzenia. |
 | **E4** | USTALONE | FINAL-01–10 z pozytywnymi dowodami M/P, realnym spreadem, 12M, autoryzowanym prywatnym PDF, REF-01–08 i przypadkami granicznymi, CI i E2E. |
 | **E5** | W_TRAKCIE | Target 1–2 dni i oszczędne wykonanie; koszt modelu i rzeczywisty harmonogram do zatwierdzenia. |
-| **E6** | USTALONE | Roadmapa E2E, taski, mandaty, rejestr i Business DoD w tej samej Karcie (§7). |
+| **E6** | USTALONE | Roadmapa E2E, taski, mandaty, rejestr i Business DoD w §7. W v0.5 dodano plan FINAL-AS-BUILT do rozliczenia E1, historię C01 i LCC (§§7.6–7.7). |
 | **F1** | USTALONE | Akceptacja v0.4 i decyzje właściciela zapisane w §9. DEC-04 pozostaje otwarta przed płatną próbą LIVE. |
 | **F2** | W_TRAKCIE | Koncepcja zgodna z BSDC/ED, lecz Source projection-depth, routing i adopcja nowego kanonu niezweryfikowane. |
-| **F3** | USTALONE | Właściciel zaakceptował rozwiązanie (§3) oraz roadmapę E6 (§7) dokładnej rewizji v0.4 dnia 28.11.2026. Kontrolowany zapis dokumentu obejmuje bieżący mandat publikacji. |
+| **F3** | USTALONE | Właściciel zaakceptował rozwiązanie (§3) i roadmapę E6 (§7) w dokładnej rewizji v0.4 dnia 28.11.2026. Historyczny mandat publikacji dotyczy tej rewizji. |
 | **F4** | USTALONE | Warunki przyszłego uruchomienia opisane w §§7 i 10. E1: `NOT_STARTED / NOT_AUTHORIZED`. |
 
 ## 9. Źródła, decyzje i otwarte rozstrzygnięcia
 
 **Podstawa recenzji i stan (28.11.2026):** [dokładny main `6e78652794051709a2e6d763aa0df5eb871df63a`](https://github.com/profitia/SG-dev/commit/6e78652794051709a2e6d763aa0df5eb871df63a), recenzja techniczna Codexa `AMEND` (dostarczona przez właściciela), niezależna zgodność z Development Optimization `COMPATIBLE WITH CONDITIONS` (dostarczona przez właściciela); lokalna v0.2 i porównanie źródeł. Autor v0.3 przeglądał ponownie istniejący kod/kanon i potwierdził status GitHub: [#1339](https://github.com/profitia/SG-dev/pull/1339), [#1205](https://github.com/profitia/SG-dev/pull/1205), [#1214](https://github.com/profitia/SG-dev/pull/1214), [#1166](https://github.com/profitia/SG-dev/pull/1166), [#1150](https://github.com/profitia/SG-dev/pull/1150), [#1147](https://github.com/profitia/SG-dev/pull/1147), [#884](https://github.com/profitia/SG-dev/pull/884) pozostawały otwarte podczas kontroli; statusy należy ponownie odczytać przed operacjami.
 
-**Kanon i implementacja:** [BSDC v1.1](https://github.com/profitia/SG-dev/blob/main/Canon/v1.1-business-solution-design-and-canonization-canon.md), [Launcher](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/bsdc-launcher-v1.1.md), [Oil v0.5](https://github.com/profitia/SG-dev/blob/main/Canon/v0.5-procurement-oil-insight-report-canon.md), [Narrative & Editorial](https://github.com/profitia/SG-dev/blob/main/Canon/v1.0-procurement-insights-narrative-and-editorial-canon.md), [Insights Composer](https://github.com/profitia/SG-dev/blob/main/apps/insights-runtime/src/composer.mjs), [Planner](https://github.com/profitia/SG-dev/blob/main/apps/insights-runtime/src/planner.mjs), [Source Adapter](https://github.com/profitia/SG-dev/blob/main/apps/insights-runtime/src/source-adapters.mjs), [Brave Source Hub](https://github.com/profitia/SG-dev/blob/main/apps/platform-source-hub/src/providers/brave.mjs), [Renderer](https://github.com/profitia/SG-dev/blob/main/apps/insights-runtime/src/renderer.mjs), [Runtime source](https://github.com/profitia/SG-dev/blob/main/apps/sg-runtime/lib/insights/autonomous-runtime.ts), [Release Optimization](https://github.com/profitia/SG-dev/blob/main/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization.md).
+**Źródła kanonu produktu i implementacji z przeglądu v0.4:** [Oil v0.5](https://github.com/profitia/SG-dev/blob/main/Canon/v0.5-procurement-oil-insight-report-canon.md), [Narrative & Editorial](https://github.com/profitia/SG-dev/blob/main/Canon/v1.0-procurement-insights-narrative-and-editorial-canon.md), [Insights Composer](https://github.com/profitia/SG-dev/blob/main/apps/insights-runtime/src/composer.mjs), [Planner](https://github.com/profitia/SG-dev/blob/main/apps/insights-runtime/src/planner.mjs), [Source Adapter](https://github.com/profitia/SG-dev/blob/main/apps/insights-runtime/src/source-adapters.mjs), [Brave Source Hub](https://github.com/profitia/SG-dev/blob/main/apps/platform-source-hub/src/providers/brave.mjs), [Renderer](https://github.com/profitia/SG-dev/blob/main/apps/insights-runtime/src/renderer.mjs), [Runtime source](https://github.com/profitia/SG-dev/blob/main/apps/sg-runtime/lib/insights/autonomous-runtime.ts), [Release Optimization](https://github.com/profitia/SG-dev/blob/main/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization.md).
 
 **Rejestr decyzji właściciela — formalna akceptacja dokładnej rewizji v0.4 z 28.11.2026:**
 
@@ -545,9 +600,17 @@ Status `USTALONE` oznacza uzgodnioną definicję projektową. **Dokładna rewizj
 
 1. **Końcowa recenzja techniczna Codexa:** `ACCEPT` dla dokładnej rewizji v0.4.
 2. **Decyzje właściciela:** `OWNER_APPROVED` dla v0.4 rozwiązania i roadmapy E6 oraz DEC-01, DEC-02, DEC-03 i modelu wykonania DEC-05. DEC-04 ma status `OPEN` przed przyszłą płatną próbą LIVE.
-3. **Zapis Karty według BSDC v1.1:** zapis i przyszłe aktualizacje roadmapy, rejestru i dowodów prowadzić w **jednej** Karcie we właściwym routingu. Normatywny Oil v1.0 wydzielić wyłącznie przy wymaganiu właściwej aktywacji. Nie zmieniać historycznego v0.5. Przed **jakimkolwiek merge do `main`** sprawdzić aktualny exact lease pilota #1339 i czy commit wpłynąłby na jego kwalifikację; opóźnienie dotyczy tylko kolidującej operacji, bez sztucznego wstrzymywania przygotowania.
+3. **Zapis Karty według BSDC v1.3:** aktualizacje prowadź w jednym pliku. Zapis v0.5 w istniejącym PR i jego publikacja na `main` są objęte mandatem z 01.12.2026 i podlegają zwykłym kontrolom właściwej rewizji (§5.2). Normatywny Oil v1.0 wydzielić wyłącznie przy wymaganiu właściwej aktywacji. Historyczny Oil v0.5 pozostaje punktem odniesienia.
 4. **Etap wykonawczy wyłącznie po odrębnym mandacie `URUCHOM ETAP E1`:** Codex pracuje w Full Autopilot nad E1-T01–T05 na izolowanym Codespace/worktree, respektując prawa Source/E1, rzeczywiste klasy ryzyka i płatne limity. Integruje i wydaje dopiero według aktualnych warunków release; wynik odbieramy na uprawnionej sesji przez prywatny PDF i rzeczywiste FINAL-01–10.
 5. **Zamknięcie:** wynik `SUCCESS` tylko po wszystkich zaakceptowanych Business DoD. Przy brakach źródeł, licencji, realnego snapshotu albo niedostępnym wydaniu: oznaczyć `CZĘŚCIOWY` z dowodem, kontynuować niezależne dozwolone zadania aktywnego etapu, nie tworzyć automatycznie E2.
+
+### 10.1. Punkt wznowienia po migracji · 01.12.2026
+
+- **Punkt odniesienia przed publikacją v0.5:** [PR #1344](https://github.com/profitia/SG-dev/pull/1344) otwarty, Ready, `BEHIND` względem `main` `2ffe8aa4f7f75a1385f3b4b3b9995f1d0e47ee08`. HEAD to [zamrożona Karta v0.4](https://github.com/profitia/SG-dev/blob/682a2fb1eee6553850bab9da0253cd7f758452ec/Canon/proposals/bsdc/SG2/BSDC-20261128-SG2-PI-ANALYTICAL-REPORT-V1.md), `682a2fb1eee6553850bab9da0253cd7f758452ec`. Wynik publikacji v0.5 identyfikują scalony PR i odczyt Karty z `main`.
+- **Podstawa merytoryczna:** decyzja Ownera z 28.11.2026 przypięta do v0.4, obejmuje specyfikację §3, roadmapę E1-T01–T05 i FINAL-01–10. DEC-01–03 i model DEC-05 przyjęte, DEC-04 `OPEN` przed ewentualnym płatnym LIVE.
+- **Bieżący etap i mandat:** `C01 PLANNED`, `E1 NOT_STARTED / NOT_AUTHORIZED`. Rejestr wykonawczy §7.5 jest punktem odniesienia. Odbiór biznesowy i formalny closeout mają status `NOT_STARTED`.
+- **Pierwsza czynność po wznowieniu:** odczytaj Kartę z `main` i wynik publikacji w #1344. Po zamknięciu publikacji `STOP`. Wykonanie wymaga odrębnego `URUCHOM ETAP E1`.
+- **AS-BUILT i LCC:** `AS_BUILT_STATUS = PLANNED`, brak freeze i delty po freeze. `LCC_STATUS = NOT_STARTED`, rejestr obserwacji pusty (§§7.6–7.7).
 
 ## 11. Rejestr konsolidacji i uzgodnień v0.2 → v0.4 (bez dodatkowego dokumentu)
 
@@ -567,4 +630,4 @@ Status `USTALONE` oznacza uzgodnioną definicję projektową. **Dokładna rewizj
 
 ---
 
-**STATUS KARTY:** `OWNER_APPROVED / v0.4` — rozwiązanie i zintegrowana roadmapa E6. **E1: `NOT_STARTED / NOT_AUTHORIZED`. DEC-04: `OPEN`.** Odrębna aktywacja kanonu normatywnego i przyszła płatna próba LIVE wymagają właściwych osobnych dopuszczeń.
+**STATUS KARTY:** `v0.5 / MIGRACJA METODOLOGICZNA`. Akceptacja rozwiązania i roadmapy E6 pozostaje przypięta do `OWNER_APPROVED / v0.4`. **E1: `NOT_STARTED / NOT_AUTHORIZED`. DEC-04: `OPEN`.** Odrębna aktywacja kanonu normatywnego i przyszła płatna próba LIVE wymagają właściwych osobnych dopuszczeń.

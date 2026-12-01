@@ -11,11 +11,15 @@
       "name": "Active instruction library — approved exact documents",
       "pathPatterns": [
         "docs/agent-instructions/profitia-universal-project-execution-v1.2.md",
+        "docs/agent-instructions/profitia-universal-project-execution-v1.3.md",
         "docs/agent-instructions/business-outcome-engineering-v1.1.md",
         "docs/agent-instructions/full-autopilot-v2.md",
         "docs/agent-instructions/ux-ui-design-canon.md",
         "docs/agent-instructions/bsdc-launcher-v1.0.md",
-        "docs/agent-instructions/bsdc-launcher-v1.1.md"
+        "docs/agent-instructions/bsdc-launcher-v1.1.md",
+        "docs/agent-instructions/bsdc-launcher-v1.2.md",
+        "docs/agent-instructions/bsdc-launcher-v1.3.md",
+        "docs/agent-instructions/owner-chatgpt-codex-collaboration-v1.0.md"
       ],
       "currentOwner": "Governance Source Layer",
       "currentResponsibility": "Canonical approved Universal Wrapper, Business Outcome Engineering, Full Autopilot, UX/UI and BSDC launcher documents for SG2, ARCHITECTURE and SRM; current main is authoritative and the existing library branch is a compatibility entrypoint; no runtime, environment, access or continuity-policy grant.",
@@ -1158,6 +1162,23 @@
         "ARCHITECTURE"
       ],
       "onboardingAuthorization": "G1 GRANTED: explicit owner Stage 1 execution of accepted PDR revision 8, 2026-11-12; ARCH-CIC-QUALITY-STAGE1-G1-20261112; Canon/evidence/2026-11-12-assistant-quality-stage1-g1-onboarding.md. Development source registration only; resources remain human-owner-only; no administrative data/service grant, Stage 2, Staging or Production."
+    },
+    {
+      "id": "ARCH-BASE-005",
+      "capability": "Governance",
+      "name": "Architecture Routing Classifier",
+      "pathPatterns": [
+        "scripts/architecture-classify.mjs"
+      ],
+      "currentOwner": "Governance Source Layer",
+      "currentResponsibility": "Read-only classification of registered architecture routing paths and ownership.",
+      "baselineClassification": "ALIGNED",
+      "parentSurfaceId": "SG2-BASE-020",
+      "cleanupReason": null,
+      "classificationReferenceSha": "6d3d81e1b81fa368be85a966ca65beae511f43ce",
+      "allowedProjectKeys": [
+        "ARCHITECTURE"
+      ]
     }
   ],
   "cleanupFindings": [

@@ -4,10 +4,10 @@ import test from 'node:test';
 import {sdkContinuationPredecessor} from '../../../packages/platform-contracts/test/organisation-sdk-compatibility.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {execFileSync} from 'node:child_process';
+import {createHistoricalGitReader} from './immutable-git-reader.mjs';
 import {recurringSourcePredecessor,recurringSourceFilesystem,RECURRING_SOURCE_RECORD,RECURRING_SOURCE_BASE} from '../private-recurring-source.mjs';
 const root=new URL('../../../',import.meta.url),physical=p=>readFileSync(new URL(p,root));
-const cache=new Map(),history=(sha,p)=>{const key=sha+':'+p;if(!cache.has(key))cache.set(key,execFileSync('git',['show',key],{cwd:root,stdio:['ignore','pipe','pipe']}));return cache.get(key)};
+const history=createHistoricalGitReader(root, {readAuthority: true});
 const knowledge=knowledgeSourcePredecessor(physical,history),current=knowledge?.previousBytes??physical;
 test('current recurring source is closed before the complete immutable predecessor can be used',()=>{
  const view=recurringSourcePredecessor(current,history);assert(view);

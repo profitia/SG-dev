@@ -447,6 +447,5 @@ const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : null
 const currentFilePath = path.resolve(fileURLToPath(import.meta.url))
 
 if (invokedPath && currentFilePath === invokedPath) {
-  const exitCode = await main()
-  process.exit(exitCode)
+  void main().then(exitCode => process.exit(exitCode))
 }

@@ -13,6 +13,7 @@ const {Client}=createRequire(new URL('../../architecture-lab/package.json',impor
 const hash=s=>createHash('sha256').update(s).digest('hex'),read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')
 const sourceSql=read('../../../packages/platform-contracts/migrations/access/008-platform-ingestion.sql'),externalSql=read('../../../packages/platform-contracts/migrations/access/009-external-call-admission.sql'),nativeSql=read('../../../packages/platform-contracts/migrations/access/012-native-external-transport.sql'),unmeteredSql=read('../../../packages/platform-contracts/migrations/access/024-unmetered-public-sources.sql'),writerSql=read('../prisma-market-data/private-write/003-market-history.sql'),readSql=read('../prisma-market-data/private-read/001-stored-history-read.sql')
 const ROLE='sg2_history_fixture',READ_ROLE='sg2_history_read_fixture',DATABASE='sg2_history_'+randomUUID().replaceAll('-','')
+const continuitySql=read('../../../packages/platform-contracts/migrations/access/035-source-technical-continuity.sql')
 
 test('real Source UNMETERED admission and ordinary-role canonical history persistence, audit, idempotency and recovery',async t=>{
  const rootUrl=assertIsolatedTestConnection(process.env.SG2_OPERATION_TEST_OWNER_URL,'sg2_operation_test','architecture_test_owner'),root=new Client({connectionString:rootUrl});await root.connect()
@@ -72,6 +73,12 @@ test('real Source UNMETERED admission and ordinary-role canonical history persis
    await owner.query(readSql);await owner.query("INSERT INTO profitia_market_read.installation VALUES(true,'1.0.0',$1,'isolated-history','isolated-history-branch',$2,$3,'SYNTHETIC_ONLY',now()+interval '1 hour')",[hash(readSql),DATABASE,READ_ROLE])
    await owner.query(`GRANT USAGE ON SCHEMA profitia_market_read TO ${READ_ROLE};GRANT SELECT ON ALL TABLES IN SCHEMA profitia_market_read TO ${READ_ROLE}`)
   })
+  // Finder installs SQL035 in the shared Source database. Qualify the current
+  // history writer against that exact extension without granting it renewal.
+  await controlled('profitia_ingestion_owner',async()=>{
+   await owner.query("SELECT set_config('profitia.install.source_continuity_digest',$1,true)",[hash(continuitySql)])
+   await owner.query(continuitySql)
+  })
   const runtimeUrl=new URL(u);runtimeUrl.username=ROLE;runtimeUrl.password='isolated_ci_only';runtimeUrl.searchParams.set('connection_limit','1')
   prisma=new PrismaClient({datasources:{db:{url:runtimeUrl.href}}});auditPrisma=new PrismaClient({datasources:{db:{url:runtimeUrl.href}}})
   const readUrl=new URL(runtimeUrl);readUrl.username=READ_ROLE;reader=new PrismaClient({datasources:{db:{url:readUrl.href}}})
@@ -80,6 +87,11 @@ test('real Source UNMETERED admission and ordinary-role canonical history persis
   const {createMarketHistoryIngestion}=await import('../lib/market-data/history-ingestion.ts')
   const base={prisma,auditPrisma,readHistory,boundaryDigest:hash(writerSql),application:{appId:'spendguru-market-history',profileId:'PLATFORM_INTERNAL',environment:'development',deploymentId:'synthetic-history',configurationVersion:'history-v1',identityIssuer:'urn:profitia:database-service-runtime:v1',organisationId:null,operations:['knowledge.ingest'],features:['knowledge_ingestion']},binding:{applicationId:'spendguru-market-history',environment:'development',projectId:'isolated-history',branchId:'isolated-history-branch',databaseName:DATABASE,role:ROLE,schemaDigest:hash(sourceSql),unmeteredSchemaDigest:hash(unmeteredSql),deploymentId:'synthetic-history',configurationVersion:'history-v1'},external:{configurationVersion:'history-http-v1',schemaDigest:hash(externalSql),nativeSchemaDigest:hash(nativeSql)},credentials,syntheticOrigin:origin}
   const create=()=>createMarketHistoryIngestion(base),api=create()
+  await t.test('Finder continuity extension leaves History Writer ordinary-role access and renewal separation intact',async()=>{
+   const rights=await prisma.$queryRawUnsafe("SELECT has_function_privilege(current_user,'profitia_ingestion.maintain_source_technical_access(text)','EXECUTE') AS can_renew")
+   assert.equal(rights[0].can_renew,false)
+   assert.equal((await owner.query('SELECT schema_digest FROM profitia_source_continuity.installation')).rows[0].schema_digest,hash(continuitySql))
+  })
   await t.test('generic licensed history crosses actual Source and restricted SQL into the existing canonical reader',async()=>{
    const r=await api.refresh('licensed_alpha','cycle-1');assert.equal(r.history.historical.length,3);assert.equal(r.history.historical[0].value,-37.63);assert.equal(r.receipt.changedObservationCount,3);assert.equal(r.receipt.latestObservationDate,'2026-10-30T00:00:00.000Z');assert.equal(hits,3)
    const replay=await create().refresh('licensed_alpha','cycle-1');assert.equal(replay.replayed,true);assert.equal(hits,3,'completed replay does not repeat provider effects')

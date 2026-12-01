@@ -7543,11 +7543,84 @@ function trustedManifestSuccessorAdmission(current,historical,cfg,receipt,actual
  return {grant,previousManifest:Buffer.from(before)}
 }
 
+// Exact documentation transition only. This reader is for the historical
+// ACG/BSDC source graph, never for Source admission or manifest activation.
+const UNIVERSAL_WRAPPER_V13_BASE = '7c91623e4710e17e5da075a32ba04a8501a4f0f5'
+const UNIVERSAL_WRAPPER_V13_DOCUMENTS = Object.freeze({
+ 'Canon/registries/governance-manifest-v2.json': ['a9c3746dcad97acca504354c3a0a10d02409be65f28f435cb034d1ca5b8fd96d', 'ff648533b950a8c0877cd336c339b428d6e780a10234a1ba232cb8a06b45b0a7'],
+ 'Canon/v1.1-business-solution-design-and-canonization-canon.md': ['1e396b688b9565d0d5478867f15a6830e3392e6783422c3b337e2644d269ae9b', '74a053d4821981d3f97458df1c2d27f5067f1351f0a31446658b31d147747c59'],
+ 'apps/architecture-lab/market-calendar-source.mjs': ['cbb9b7860bd9b8d821e2ebf532e1cec1e02647453a17d8a1d637fd696523132b', '4057279bcaf9c446a51427ce0f54d8182456a12b1cb364c17bd9b6a14fc74c0e'],
+ 'docs/agent-instructions/bsdc-launcher-v1.1.md': ['eaf1e7a814e184f63d1b9d3079a8f1b0783f349cc81cafc3f672c5696713c739', 'c896bf768d11e949f54d7e60cce36a801d9c488a72bffbfa1b76d8cd4348a19a'],
+ 'docs/agent-instructions/profitia-universal-project-execution-v1.2.md': [null, '4bfceb8d50fc4c4a3e54709b31ae276eea2e3b6f8afa3193917b6561beb3b3c9'],
+ 'docs/agent-instructions/profitia-universal-project-execution-v1.3.md': [null, '97ac14532b8e90aa830879dcf9f5089ab760680e46c4b3ffe14d163cb85ac2af'],
+})
+
+// The v1.2 activation is visible to the active loader. Only the closed
+// ACG/BSDC history readers see this authenticated predecessor.
+const BSDC_V12_ACTIVATION_BASE = 'e295103b58d4d9c2c44358b9dbed05c869df107e'
+const BSDC_V12_ACTIVATION_DOCUMENTS = Object.freeze({
+ 'Canon/registries/governance-manifest-v2.json': ['ff648533b950a8c0877cd336c339b428d6e780a10234a1ba232cb8a06b45b0a7', '0557c146598ea549b0c4487784889a27095c6814047a2659d584e44515f2d571'],
+ 'AGENTS.md': ['f7779c112d683a9edfa30a966e55cdafc16e43092dc75765e5f57410634b33bd', '2863ed99d6d868a53d7b156b0dc4e31f61f1428753cd3fbfa36b4bd514d963f7'],
+ 'Canon/registries/current-architecture-baseline-v1.json': ['f615367a4d9b4dd9cf75780aa663335cc2b9f1f8074c5ad0857ef754250be461', '92a97b8dfc7f2809d7c081e3baac19f22340295967c83589da87e81f8cdbc587',
+  'cd86de412d3944a9a8502002a26daf44a94a6e2a6229aca484fb55bdd3befc1d'],
+ 'Canon/v1.2-business-solution-design-and-canonization-canon.md': [null, '3762a01a06b23e5ae490ac6786159e9e52b3ea4c7446fe0f2a75c17d54d4974f'],
+ 'docs/agent-instructions/bsdc-launcher-v1.2.md': [null, 'aecd943e0fd6d4608538123017a48d12eb74a53e45159dec7f94b393ace5f052'],
+})
+
+// Reconstruct earlier evidence only from the exact published BSDC v1.3 inputs.
+const BSDC_V13_ACTIVATION_BASE = 'a98afa2cd3b1da6619c6d552fa731c1384b39af0'
+const BSDC_V13_ACTIVATION_DOCUMENTS = Object.freeze({
+ 'Canon/registries/governance-manifest-v2.json': ['0557c146598ea549b0c4487784889a27095c6814047a2659d584e44515f2d571', 'a03296fdad0f7cd7eaf94689393159346d7c2ec10838d8e8efcdc2a5d802f2d4'],
+ 'AGENTS.md': ['2863ed99d6d868a53d7b156b0dc4e31f61f1428753cd3fbfa36b4bd514d963f7', '58befdd75497a9d85ec314f90591aa48792a289059d3d49d8d177dccb4561519'],
+ 'Canon/registries/current-architecture-baseline-v1.json': ['cd86de412d3944a9a8502002a26daf44a94a6e2a6229aca484fb55bdd3befc1d', '47fe4af32c3ea8ba22bed86fd3258a621bab615f95489796a4d19822ad23edf2', '463ae6177f4a68507b26c3f574d7db3ab065cf3e36f535ff0fec85d17c1024e0'],
+ 'Canon/v1.3-business-solution-design-and-canonization-canon.md': [null, '431bfdbf498afa0dd1c5da20dba85ab0f42b9ab1607f4ca3491c7bf8f2319b9c'],
+ 'docs/agent-instructions/bsdc-launcher-v1.3.md': [null, 'b184cbfd0dfabf430d277bc94c47d78d069ab5c42171c7b23042791b98f56bdf'],
+ 'Canon/runbooks/parallel-development-workspaces-v1.md': ['f9e57a99c242db58c13c3399a7cf82c23118b2414e2148b165801792c104c9e8', '59ebe6ba9327ce9f907565addd35880191d69f83a6f34ccd26fa37fbdddb0320'],
+})
+
+function pinnedDocumentationPredecessor(current, historical, base, documents, failurePrefix) {
+ const manifestPath = BSDC_MANIFEST_CONTINUITY.manifestPath
+ const manifest = Buffer.from(current(manifestPath))
+ if (calendarHash(manifest) !== documents[manifestPath][1]) return null
+
+ const predecessor = new Map()
+ for (const [name, [previousDigest, currentDigest, approvedSuccessorDigest]] of Object.entries(documents)) {
+  const actualDigest = calendarHash(name === manifestPath ? manifest : current(name))
+  if (actualDigest !== currentDigest && actualDigest !== approvedSuccessorDigest) fail(failurePrefix + '_DOCUMENT_BYTES_REJECTED')
+  if (previousDigest === null) continue
+  const previous = Buffer.from(historical(base, name))
+  if (calendarHash(previous) !== previousDigest) fail(failurePrefix + '_PREDECESSOR_REJECTED')
+  predecessor.set(name, previous)
+ }
+ return name => predecessor.has(name) ? Buffer.from(predecessor.get(name)) : current(name)
+}
+
+export function universalWrapperV13LegacyView(current, historical) {
+ return pinnedDocumentationPredecessor(current, historical, UNIVERSAL_WRAPPER_V13_BASE, UNIVERSAL_WRAPPER_V13_DOCUMENTS, 'UNIVERSAL_WRAPPER_V13')
+}
+
+export function legacyManifestContinuityViews(current, historical) {
+ const projectPredecessors = read => {
+  const beforeV13 = pinnedDocumentationPredecessor(read, historical, BSDC_V13_ACTIVATION_BASE, BSDC_V13_ACTIVATION_DOCUMENTS, 'BSDC_V13') ?? read
+  const prior = pinnedDocumentationPredecessor(beforeV13, historical, BSDC_V12_ACTIVATION_BASE, BSDC_V12_ACTIVATION_DOCUMENTS, 'BSDC_V12') ?? beforeV13
+  return universalWrapperV13LegacyView(prior, historical) ?? prior
+ }
+ let authority
+ return [projectPredecessors(current), (ref, name) => {
+  if (ref !== TRUSTED_MANIFEST_MAIN ||
+   !(Object.hasOwn(UNIVERSAL_WRAPPER_V13_DOCUMENTS, name) || Object.hasOwn(BSDC_V12_ACTIVATION_DOCUMENTS, name)
+    || Object.hasOwn(BSDC_V13_ACTIVATION_DOCUMENTS, name))) return historical(ref, name)
+  authority ??= projectPredecessors(p => historical(ref, p))
+  return authority(name)
+ }]
+}
+
 // Owner-approved compatibility for the exact PR1196 ACG/CIC 3.53.0 record.
 // Authenticate current authority, reviewed document and the complete immutable
 // predecessor chain before exposing only its manifest to Editorial's old pins.
 // No other or future manifest inherits this projection.
-function editorialAcgManifestTrustedCurrent(current,historical){
+function editorialAcgManifestTrustedCurrent(read,history){
+ const [current,historical]=legacyManifestContinuityViews(read,history)
  const cfg=BSDC_MANIFEST_CONTINUITY,actual=calendarHash(current(cfg.manifestPath))
  if(actual!=='a9c3746dcad97acca504354c3a0a10d02409be65f28f435cb034d1ca5b8fd96d')return current
  const receipt=current(cfg.recordPath)
@@ -7557,13 +7630,14 @@ function editorialAcgManifestTrustedCurrent(current,historical){
  return p=>p===cfg.manifestPath?Buffer.from(admitted.previousManifest):current(p)
 }
 
-export function bsdcManifestContinuityTrustedCurrent(current,historical){
+export function bsdcManifestContinuityTrustedCurrent(read,history){
  const cfg=BSDC_MANIFEST_CONTINUITY;let bytes
- try{bytes=current(cfg.recordPath)}catch(e){
-  if(e?.code==='ENOENT'||e?.status===128&&["' does not exist in ","' exists on disk, but not in "].some(s=>String(e.stderr??e.message??'').includes("'"+cfg.recordPath+s)))return current
+ try{bytes=read(cfg.recordPath)}catch(e){
+  if(e?.code==='ENOENT'||e?.status===128&&["' does not exist in ","' exists on disk, but not in "].some(s=>String(e.stderr??e.message??'').includes("'"+cfg.recordPath+s)))return read
   throw e
  }
  if(calendarHash(bytes)!==cfg.recordSha256)fail('BSDC_MANIFEST_EVIDENCE_REJECTED')
+ const [current,historical]=legacyManifestContinuityViews(read,history)
  const a=JSON.parse(bytes)
  if(a.scope!=='BSDC_V11_DOCUMENTATION_MANIFEST_CONTINUITY'||a.previousSourceSha!==cfg.baseSha||a.priorReceiptsChanged!==false||a.productRuntimeChanged!==false||a.accessOrDeploymentAuthorized!==false)fail('BSDC_MANIFEST_SCOPE_REJECTED')
  // The closed historical BSDC/Calendar graph used the earlier exact helper.
@@ -8897,11 +8971,15 @@ async function verify() {
   fail('CONTROLLED_VALIDATION_REQUIRED_FOR_EXACT_SHA')
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function runCli() {
   try {
     const commands = {resolve, 'check-candidate': checkCandidate, 'prepare-execution':prepareExecution, 'check-execution-input':verifyExecutionInput, 'credential-preflight':credentialPreflight, 'assert-credential-free':()=>{if(!credentialFree(process.env))fail('CREDENTIAL_PRESENT_IN_EXECUTION_PHASE')}, install, proof, verify}
     const command = commands[process.argv[2]]
     if (!command) fail('UNKNOWN_CONTROLLED_CI_COMMAND')
     await command()
   } catch (error) {console.error(error.message?.match(/^[A-Z][A-Z0-9_]+$/) ? error.message : 'CONTROLLED_CI_FAILED_CLOSED'); process.exitCode = 1}
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  void runCli()
 }

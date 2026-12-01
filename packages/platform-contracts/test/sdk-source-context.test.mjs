@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
 import {sdkSourceContext,CURRENT_SDK_SOURCE_RECORD} from './sdk-source-context.mjs'
 const hash=x=>createHash('sha256').update(x).digest('hex')
 const manifest='packages/platform-contracts/package.json',code='packages/platform-contracts/src/operation-context.mjs'
@@ -264,4 +265,37 @@ test('exact Identity SDK admission still rejects physical substitution before re
   const f=exactIdentityContinuationFixture();f.current.set(p,'unapproved physical source')
   assert.throws(f.run);assert.equal(f.reads(),0)
  }
+})
+
+
+// Read immutable public source as test data only; never execute the consumer.
+// Fetch-depth0 CI retains this source, and product integration keeps it inmain.
+let finderSourceBytes
+function finderContinuationFixture(){
+ const f=fixture(),hostManifest='apps/sg-runtime/package.json',sourceSha='a1e77c116a388e1eb978a36ddd0fc65a6a73a98b'
+ const names=['deployment/benchmark-discovery-targets.json','instrumentation.ts','lib/benchmark/discovery-api.ts','lib/benchmark/discovery-continuity.ts','lib/benchmark/discovery-host.ts','lib/benchmark/discovery-runtime.ts','lib/benchmark/discovery-source.ts','lib/benchmark/errors.ts','lib/benchmark/macrobond.ts','package.json','scripts/verify-finder-development-bindings.mjs','tests/benchmark-discovery-unmetered.integration.test.mjs','tests/finder-development-bindings.test.mjs','tests/market-history.integration.test.mjs','tests/registration-finder-hold.test.mjs'].map(p=>'apps/sg-runtime/'+p)
+ const git=(sha,p)=>execFileSync('git',['show',sha+':'+p],{encoding:'utf8',stdio:['ignore','pipe','pipe']})
+ finderSourceBytes??=Object.fromEntries(names.map(p=>[p,git(sourceSha,p)]))
+ const beforeManifest=git('a4a0d6400bae18e1811c00f18d90bdbbdb15a90c',hostManifest)
+ f.record.sourceSnapshotSha='c'.repeat(40);f.historical.set('c'.repeat(40)+':'+hostManifest,beforeManifest)
+ for(const p of names){const bytes=p===hostManifest?beforeManifest:'unchanged base '+p;f.current.set(p,bytes);f.record.inputs[p]=hash(bytes)}
+ f.record.applicationInputContinuation={sourceSnapshotSha:sourceSha,baseAbsences:[],inputs:Object.fromEntries(names.map(p=>[p,hash(finderSourceBytes[p])]))}
+ return{...f,names,successor(){for(const p of names)f.current.set(p,finderSourceBytes[p])}}
+}
+test('closed Finder recovery accepts complete base and exact successor without altering historical receipts',()=>{
+ const f=finderContinuationFixture();f.run();f.successor();const value=f.run()
+ assert.equal(value.record.retainedReceipts[receipt].sha256,hash('{"accepted":"original"}'))
+ for(const p of f.names)assert.equal(value.currentSourceDigests[p],hash(finderSourceBytes[p]))
+ for(const flag of ['runtimeActivated','permissionsChanged','providerCallsPerformed','deploymentPerformed'])assert.equal(value.record[flag],false)
+})
+test('closed Finder recovery rejects a mixed15-input view',()=>{
+ const f=finderContinuationFixture();f.current.set(f.names[0],finderSourceBytes[f.names[0]]);assert.throws(f.run)
+})
+test('closed Finder recovery rejects changed source identity, scope and physical bytes',()=>{
+ for(const change of [f=>{f.record.applicationInputContinuation.sourceSnapshotSha='e'.repeat(40)},f=>{delete f.record.applicationInputContinuation.inputs[f.names[0]]},f=>{f.record.applicationInputContinuation.inputs['apps/sg-runtime/extra.ts']=hash('extra')},f=>{f.current.set(f.names[0],finderSourceBytes[f.names[0]]+' ')}]){
+  const f=finderContinuationFixture();f.successor();change(f);assert.throws(f.run)
+ }
+})
+test('closed Finder recovery cannot approve dependency or lifecycle changes in the host manifest',()=>{
+ const f=finderContinuationFixture();f.successor();const p='apps/sg-runtime/package.json',m=JSON.parse(f.current.get(p));m.scripts.postinstall='unapproved hook';f.current.set(p,JSON.stringify(m));assert.throws(f.run)
 })

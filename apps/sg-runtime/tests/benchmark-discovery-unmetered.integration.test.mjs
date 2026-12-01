@@ -88,7 +88,13 @@ test('Finder UNMETERED uses actual E1 Source, local provider, audited counters, 
    assert.equal(result.status,'RENEWED');assert.ok(Date.parse(result.leaseUntil)>Date.parse('2026-11-19T00:00:00Z'))
    if(process.env.FINDER_TEST_CLOCK_FILE){
     const path=process.env.FINDER_TEST_CLOCK_FILE;assert.match(path,/^\/tmp\/finder-unmetered-clock/)
-    fs.writeFileSync(path+'.next','@2026-11-19 00:00:01\n');fs.renameSync(path+'.next',path)
+    // Reopen runtime backends after the deliberate wall-clock jump so that
+    // existing backend timeout timers do not retain the pre-jump clock base.
+    await Promise.all([prisma.$disconnect(),auditPrisma.$disconnect()])
+    // A real-time offset stays consistent across PostgreSQL backends; a
+    // process-relative start date can reset when another connection is opened.
+    const offset=(Date.parse('2026-11-19T00:00:01Z')-Date.now())/1000
+    fs.writeFileSync(path+'.next',(offset>=0?'+':'')+offset.toFixed(3)+'s\n');fs.renameSync(path+'.next',path)
     clock=Date.parse((await owner.query('SELECT clock_timestamp() value')).rows[0].value)
     assert.ok(clock>=Date.parse('2026-11-19T00:00:01Z'));assert.ok(clock<Date.parse('2026-11-19T00:10:00Z'))
    }
