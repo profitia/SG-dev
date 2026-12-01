@@ -136,3 +136,7 @@ Funkcjonalne dowody: realne UI 01.12.2026 20:48–20:55Z; końcowy AppShell/prep
 LCC: od przekazania do użytkowania baseline to c51 + Rootpolicyv3 / Sourcepolicyv2 / revision421 / binding63,65,5 / delegationSaaSv2. Stan technicznego lease 31.12.2026 20:22:49.745937Z, zwykła rola CURRENT. Dalsze obserwacje odnoszą się do tej samej Karty, z zachowaniem mandatów. Nie ma funkcjonalnego otwartego blokera. POST-E2-REVIEW-01 (pełny prywatny Preview) pozostaje niezależną pracą architektoniczną, nie warunkiem tej naprawy. Przyszłe poszerzenia licencji/produktu wymagają właściwej decyzji.
 
 Następny krok: chroniona publikacja tej Karty i AS-BUILT, readback freeze, następnie istniejący kanoniczny PMOS/PHR/MEMOROS. Nie uruchamiać ponownie productCI, SQL ani deploymentu z powodu samej dokumentacji.
+
+### Freeze C01
+
+AS-BUILT v1.0: [niezmienna rewizja fc197937693ba0caccb06f626a875bd9c823c9ac](https://github.com/profitia/SG-dev/blob/fc197937693ba0caccb06f626a875bd9c823c9ac/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md). Branch/ref odczytany na GitHub; authority-main readback oraz finalne PMOS/PHR/MEMOROS pozostają końcową czynnością E2.
