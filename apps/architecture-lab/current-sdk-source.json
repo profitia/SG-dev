@@ -1448,8 +1448,8 @@
     "packages/platform-contracts/test/request-operations.test.mjs": "6c534bea118ae484607d3002f729f1cf9409f1999f647c90a5b38409058241df",
     "packages/platform-contracts/test/request-reservation.test.mjs": "85795d13c93934199062e076b0de28835e294ca08587131868aee37c3e30c4ed",
     "packages/platform-contracts/test/request-work.test.mjs": "a23c5ec092293070e278cd892ab2a3721a04ea7e91f199f012e23dcf85fe1f1d",
-    "packages/platform-contracts/test/sdk-source-context.mjs": "2ed220d872daa2990601851b260ff9f221663963d65c0865cb3eda54c07dca84",
-    "packages/platform-contracts/test/sdk-source-context.test.mjs": "a79ffe4c4ffdf0a9b66aa11e49dfb4f588eb97e2dba6096ee58a5144de292cf5",
+    "packages/platform-contracts/test/sdk-source-context.mjs": "64b850c60f7957cb4c8af7c3a4f5deee93ccad8416110e2faeaac4718925fef1",
+    "packages/platform-contracts/test/sdk-source-context.test.mjs": "dd0850598d2fbaa5e62824a085afa5d17af489e7bb51573367a080102471cf9f",
     "packages/platform-contracts/test/service-read.test.mjs": "975c8df45b3a48631ff2d7a5e418effa62e68b92830b8fa47754fbabb7d65e28",
     "packages/platform-contracts/test/sg2-denial-audit-reader-postgres.test.mjs": "2565037ffb9ac8c08c2cbe5335afccb0048021fe906831b87f4b5b5754922f0f",
     "packages/platform-contracts/test/sg2-denial-audit-reader.test.mjs": "1ab97c864003d750cad00d5f1ece0777b197de7d913e28995ce0044bef81e157",
@@ -2235,7 +2235,7 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "22ba5d7b6818189ba0d88acb0fdf82c56d6fd809",
+    "sourceSnapshotSha": "a1e77c116a388e1eb978a36ddd0fc65a6a73a98b",
     "inputs": {
       "apps/sg-runtime/deployment/benchmark-discovery-targets.json": "55ff9b745e756a47d5f0333a5d4025a78b0c2b2bf2d112f70a20c6925c94e757",
       "apps/sg-runtime/lib/benchmark/discovery-api.ts": "bea336ac70c169af32dfaed30ec24e7a615a6b3784144bb09351929b861b22bd",
@@ -2247,9 +2247,9 @@
       "apps/sg-runtime/lib/benchmark/macrobond.ts": "69dbf8da906ac8239141ae8ec2ab159c3a2616b5832ab2fac10b1467848efb80",
       "apps/sg-runtime/scripts/verify-finder-development-bindings.mjs": "e3abfb57f09b1522420822c36e93337a7f857a13bde0f01d9671557be737df2f",
       "apps/sg-runtime/tests/finder-development-bindings.test.mjs": "316708116db3b3bff8db0aa5bcb28bad6e80745c0f8786efaeb378c68c78da32",
-      "apps/sg-runtime/instrumentation.ts": "537d1e53384bc96e5793b67c80a65c6e61854fa724a584fca9cac4d5abff5960",
+      "apps/sg-runtime/instrumentation.ts": "86f26418c8c513faa1a65e1cd671295847e2dec7c121d26a807e47b08c27f444",
       "apps/sg-runtime/package.json": "b3df9cefb13e4f5bc45ff6e7cbd3573dfd26bf8224584e3c53021d034fdade9c",
-      "apps/sg-runtime/tests/registration-finder-hold.test.mjs": "898074dfea95f49cd6239f7f0cdc0624d6ea063449112ff462b74c4a6708bacf",
+      "apps/sg-runtime/tests/registration-finder-hold.test.mjs": "83e305ffbae49d54b16c1409aa148dd2c1e35a4f66c23f329672073d6579a934",
       "apps/sg-runtime/tests/market-history.integration.test.mjs": "b691e16a2c4b4f579837adc691a6606def92e529c273e7c4963c6e63d12dc36b",
       "apps/sg-runtime/tests/benchmark-discovery-unmetered.integration.test.mjs": "8b4bda42a6caa04e13b58d858fc832992a6ce00168fcc75c506af6a8f29ade91"
     },
