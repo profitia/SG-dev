@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "3fb90fa16d1790c62bb52e3910d2a672a3cd067b",
+  "sourceSnapshotSha": "30e6582a5f0ee7eec7a1dafe11885d4bdce821ad",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -1448,7 +1448,7 @@
     "packages/platform-contracts/test/request-operations.test.mjs": "6c534bea118ae484607d3002f729f1cf9409f1999f647c90a5b38409058241df",
     "packages/platform-contracts/test/request-reservation.test.mjs": "85795d13c93934199062e076b0de28835e294ca08587131868aee37c3e30c4ed",
     "packages/platform-contracts/test/request-work.test.mjs": "a23c5ec092293070e278cd892ab2a3721a04ea7e91f199f012e23dcf85fe1f1d",
-    "packages/platform-contracts/test/sdk-source-context.mjs": "ef8dbfb01ada68fb424063e7c3f18f66e5e4fdc8010bb045e5838720204f2207",
+    "packages/platform-contracts/test/sdk-source-context.mjs": "3d0447df330326a58092b09291b854862ba08058321e728316651a976d7ed143",
     "packages/platform-contracts/test/sdk-source-context.test.mjs": "919ca4e7e65e8a118e06f8bb98a6268ac6609b2f54f18e835c819a5ca52a31de",
     "packages/platform-contracts/test/service-read.test.mjs": "975c8df45b3a48631ff2d7a5e418effa62e68b92830b8fa47754fbabb7d65e28",
     "packages/platform-contracts/test/sg2-denial-audit-reader-postgres.test.mjs": "2565037ffb9ac8c08c2cbe5335afccb0048021fe906831b87f4b5b5754922f0f",
@@ -2235,7 +2235,7 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "fc88a1a4eec633550485e9c4268b1b7adfbca7b9",
+    "sourceSnapshotSha": "4603b8c9486bbc6071f2e393e152bde8207619b5",
     "inputs": {
       "apps/sg-runtime/lib/benchmark/analytics-eligibility-handlers.ts": "187ccb286e90eba8cf05d96d7ed2834b82c5473b9ffd7ce9b5c56525132703c6",
       "apps/sg-runtime/tests/native-analytics-eligibility.test.ts": "7d616a68f946a37f321a5d4b4544f1359aafb15fe121d76f49b0cd78180f9075"
