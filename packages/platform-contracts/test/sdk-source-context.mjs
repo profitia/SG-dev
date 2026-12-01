@@ -89,8 +89,19 @@ export function sdkSourceContext(current,historical,{recordPath=CURRENT_SDK_SOUR
    &&Object.keys(next.inputs).length===6
    &&Object.entries(identityInputs).every(([p,digest])=>Object.hasOwn(r.inputs,p)&&next.inputs[p]===digest)
   if(Object.hasOwn(r,'reviewedSdkInputContinuation'))assert(exactIdentity,'only the exact reviewed six-file Identity source continuation')
+  // The reviewed C03 UI batch uses one pinned PCI package component. Keep
+  // all other package paths on the existing restricted branch.
+  const pci='packages/sg2-price-change-index-ui/src/SmartPreparationFields.tsx'
+  const chart='apps/dashboard-preview/components/raw-data-view/magicpath/CanonChartTimePresets.tsx'
+  const exactC03Batch=changed.length===2
+   &&Array.isArray(next.baseAbsences)&&next.baseAbsences.length===0
+   &&r.inputs[pci]==='f29a5efc75ae30c75a2dc5bae06c8cac078187598f0fc2e2c988b5d38169abf8'
+   &&r.inputs[chart]==='08c1cd3de61e98e6e85a2b812aa35cba6b73bd1707c1cfbf3b1ef4d19b1666e6'
+   &&next.inputs[pci]==='d421b650c6d946c9b45adeef326c1cdac2a8902b5111ff5846dc9b60bcd297f5'
+   &&next.inputs[chart]==='395758e09b64ee8841c7d04dd106c0c93f012206b6c440e9d2ef1d72f465f4bb'
   for(const p of changed)assert(((p.startsWith('apps/')&&(/\.(?:mjs|tsx?)$/.test(p)||p==='apps/sg-runtime/package.json'))
-    ||exactIdentity&&["packages/platform-contracts/src/identity-provisioning.mjs", "packages/platform-contracts/src/identity-renewal.mjs"].includes(p))
+    ||exactIdentity&&["packages/platform-contracts/src/identity-provisioning.mjs", "packages/platform-contracts/src/identity-renewal.mjs"].includes(p)
+    ||exactC03Batch&&p===pci)
    &&!p.split('/').some(part=>part.startsWith('.env')||part.startsWith('.npmrc'))
    &&r.inputs[p]!==next.inputs[p],'application successor cannot change SDK, evidence or governance inputs')
   const baseInputs=r.inputs,baseSnapshot=r.sourceSnapshotSha,nextInputs={...baseInputs,...next.inputs}
