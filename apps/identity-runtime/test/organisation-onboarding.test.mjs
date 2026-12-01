@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createOrganisationOnboardingConversation} from '../src/organisation-onboarding.ts'
+import {createOrganisationOnboardingConversation,organisationOnboardingClientScript} from '../src/organisation-onboarding.ts'
 const company={entityType:'COMPANY',country:'PL',nip:'1234563218',krs:'0000123456',regon:'123456789',legalName:'Fixture S.A.',address:'ul. Testowa 1',postalCode:'00-001'}
 const found={company,selection:{sourceRef:'fixture-registry',version:'v1'},suggestedSlug:'fixture'}
 function fixture(answers={}){
@@ -13,7 +13,7 @@ function fixture(answers={}){
   checkSlug:async slug=>{calls.push(['slug',slug]);return{available:true}},
   savePersonalCategories:async input=>{calls.push(['personalCategories',input]);snapshot.categoriesRequired=false;snapshot.procurementVersion='2';return{version:'2'}},
   createOrganisation:async input=>{calls.push(['create',input]);return{status:'CREATED',organisationId:'fixture-organisation',slug:'fixture',activation:'PENDING_PACKAGE',commandId:input.commandId}},
-  sendInvitations:async input=>{calls.push(['invite',input]);return{items:input.emails.map((_,index)=>({index,status:index===0?'ALREADY_MEMBER':'QUEUED'}))}},
+  sendInvitations:async input=>{calls.push(['invite',input]);return{items:input.emails.map((_,index)=>({index,status:index===0?'ALREADY_MEMBER':'ENQUEUED'}))}},
   activation:async()=>{calls.push(['activation']);return{status:'PENDING_PACKAGE'}}
  }
  let nonce=0
@@ -48,7 +48,8 @@ test('a timeout retains the same completion command; a busy submit never creates
 test('same-organisation members remain visible as skipped rows while other invitations are queued',async()=>{
  const f=fixture(complete),flow=f.flow();await flow.load();await flow.createOrganisation();await flow.chooseInvitations(true)
  await flow.sendInvitations(['member@example.test','new@example.test'])
- assert.deepEqual(flow.state.invitationItems,[{index:0,status:'ALREADY_MEMBER'},{index:1,status:'QUEUED'}])
+ assert.deepEqual(flow.state.invitationItems,[{index:0,status:'ALREADY_MEMBER'},{index:1,status:'ENQUEUED'}])
+ assert.match(organisationOnboardingClientScript,/\bENQUEUED:tr\('Zaproszenie oczekuje na wysłanie\.','Invitation queued for sending\.'\)/)
  assert.equal(flow.state.step,'invite-emails');assert.equal(flow.state.workspaceUrl,null)
  f.api.activation=async()=>({status:'READY',workspaceUrl:'https://fixture.example.test/pl/dashboard'})
  await flow.finishInvitations();assert.equal(flow.state.step,'ready');assert.equal(flow.state.workspaceUrl,'https://fixture.example.test/pl/dashboard')
