@@ -18,7 +18,8 @@
         "docs/agent-instructions/bsdc-launcher-v1.0.md",
         "docs/agent-instructions/bsdc-launcher-v1.1.md",
         "docs/agent-instructions/bsdc-launcher-v1.2.md",
-        "docs/agent-instructions/bsdc-launcher-v1.3.md"
+        "docs/agent-instructions/bsdc-launcher-v1.3.md",
+        "docs/agent-instructions/owner-chatgpt-codex-collaboration-v1.0.md"
       ],
       "currentOwner": "Governance Source Layer",
       "currentResponsibility": "Canonical approved Universal Wrapper, Business Outcome Engineering, Full Autopilot, UX/UI and BSDC launcher documents for SG2, ARCHITECTURE and SRM; current main is authoritative and the existing library branch is a compatibility entrypoint; no runtime, environment, access or continuity-policy grant.",
