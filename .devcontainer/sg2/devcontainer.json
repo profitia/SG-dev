@@ -10,6 +10,7 @@
     "TARGET_ENVIRONMENT": "development",
     "PMOS_MEMOROS_MODE": "required"
   },
+  "onCreateCommand": "sudo install -d -m 755 /etc/ssh/sshd_config.d /run/sshd && printf '%s\\n' 'ListenAddress 127.0.0.1' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' 'PermitRootLogin no' 'GatewayPorts no' | sudo tee /etc/ssh/sshd_config.d/00-c03-codespaces.conf >/dev/null && sudo apt-get -q update && sudo env DEBIAN_FRONTEND=noninteractive apt-get -q -y --no-install-recommends install openssh-server && sudo /usr/sbin/sshd -t",
   "forwardPorts": [3001, 3002, 3201],
   "portsAttributes": {"3001": {"label": "SG2 Runtime"}, "3002": {"label": "SG2 Dashboard"}, "3201": {"label": "SG2 PMOS"}}
 }
