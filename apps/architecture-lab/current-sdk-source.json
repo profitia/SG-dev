@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "a41f47b202a5d082bdcf8b0cc53d2c24abdf4150",
+  "sourceSnapshotSha": "bcaead0d7ef149a1a79bef5398d6fef9d138eb3c",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -535,11 +535,11 @@
     "apps/sg-runtime/lib/platform/native-dashboard-command.ts": "8cb4cc06a76a2443d7fca36284e96f7017bfcb337cafda500f2843c5fe89672a",
     "apps/sg-runtime/lib/platform/native-dashboard-embed.ts": "9f8504c3d81b30569c07f850259f32d273b57dd6491d92affe47b312dcc635c3",
     "apps/sg-runtime/lib/platform/organisation-access.ts": "1dcd5788212af3c3c87d396185b023102553c13b0e2341cb35326cff99c6146a",
-    "apps/sg-runtime/lib/platform/organisation-context.ts": "93e20943649746d242dd184e03eea48acee28d1c8f30339e1c5bdefdf60afc79",
+    "apps/sg-runtime/lib/platform/organisation-context.ts": "518330b701f11b53442f3049039a31792a790ac6694286143dc340c01e6e475b",
     "apps/sg-runtime/lib/platform/pci-identity-scope.ts": "c06bf9e5e84362072a7985f08c9d7234c5c0029c560b7a14b775e208c63d152c",
     "apps/sg-runtime/lib/platform/period-forecast-current.ts": "67184aa027ffaa3e1d1ade2ac461a57f811a3bb86b2d66183cde2fe98aa72f10",
-    "apps/sg-runtime/lib/platform/private-host.ts": "cbdf3ea083743e935cf2ecf992a0086e6b12f0f26fe987b4ee6a5d3975780760",
-    "apps/sg-runtime/lib/platform/private-runtime.ts": "995e2d60458394147ea55db5518aaa218665dccf869358c2733fce1eb14e92a3",
+    "apps/sg-runtime/lib/platform/private-host.ts": "610f91a174c3aa2fdf842cf5a1b4ed242b65473848181c029814408f6496f657",
+    "apps/sg-runtime/lib/platform/private-runtime.ts": "75ec3ef16264964e9c6150c2549ae13a4d6cb5cfc3f41600c71d484acf605c3b",
     "apps/sg-runtime/lib/platform/supplier-summary-runtime.ts": "ec60ddf513a0dc7efe5b90bf924e34a07a1b0c188b90efe74cbe2c47c8f9d790",
     "apps/sg-runtime/lib/platform/xray-gateway.ts": "3f658acb284ab8b52dde6c895bad4332f59c2b51bb183a5ca903a27a3900b9c7",
     "apps/sg-runtime/lib/platform/xray-presentation-gateway.ts": "f71ddfe8872aefb69787488526d5bb692dde0d9fbf2c98b68c51a29ceefcba9a",
@@ -659,7 +659,7 @@
     "apps/sg-runtime/tests/fixtures/benchmark-discovery-hosts.mjs": "69e66aa4d0af9b2410488a0a878d41c2c05471594800f585948f96b08bcf839a",
     "apps/sg-runtime/tests/forecast-import-boundary.test.mjs": "cd758c5b0cee99e6f44bb9c63962433e99e38d07db8f36a7f051f9d268e6ea0d",
     "apps/sg-runtime/tests/forecast-prepared-state-port.test.ts": "d98dddcdb4a08862fcc86c00143ff08aa04a5d38520a36eb3c977ab388fa89c5",
-    "apps/sg-runtime/tests/identity-runtime.test.ts": "a5ab2e785c412479cb6bba749b938acb2f92e48f9b439d3028e8ff092e120235",
+    "apps/sg-runtime/tests/identity-runtime.test.ts": "d5721a952e336fc5b1fc8e66f0eb68cfcc3b062f3690d5271473de3802e5695f",
     "apps/sg-runtime/tests/insights-host.test.ts": "7f9d9cd10d2160e3ce1a387ea8463e694e32618ca33771ec924c5e7c87a87794",
     "apps/sg-runtime/tests/integrated-buyer-journey-browser.mjs": "6411ea6c49da0ea407e1774dd22354a813f5b8d736b852fd9e29b3011095fc83",
     "apps/sg-runtime/tests/integrated-buyer-journey-operation.test.ts": "a344ff723ddbc2745d20c2dc445021d8bd45dad08437fd75c8e7460910f1822a",
@@ -1710,7 +1710,10 @@
     "apps/sg-runtime/tests/runtime-build-contract.test.mjs": "a3aea30ab72257aa9873de44f5222785e93f9dedbc4048105bddc943a91d7db8",
     "apps/identity-runtime/test/account-page.test.mjs": "28cef9f172c2324ccf6948a4eec53d3e865cac788d18bb83a9357e821f9d1bbc",
     "apps/identity-runtime/test/account-transaction-diagnostics.test.mjs": "ea86a69e7170a3ab8a44e665bd9700b124096391ef310218513472baee3ae110",
-    "apps/sg-runtime/tests/private-runtime.test.ts": "cb4c9fbe70ba8d2e354f56c116701bb1d5e6f4ed7cb0b4e91868033d8a43d119"
+    "apps/sg-runtime/tests/private-runtime.test.ts": "8fe6c1e610cacc97dbed1f0375d546dc5479e76340db317bcac550c9d6a00df2",
+    "apps/sg-runtime/lib/platform/preview-peer-read.ts": "e6a0d6eb3dc3bc0c74cfc5bddcd9aaacc1915a38f6756150aa70a22b9d9f3587",
+    "apps/sg-runtime/scripts/run-codespace-market-preview.mjs": "6e8b2c447b13579d2410eac61672cdf3c944219a1dc00a5c2550bac7b55cbaa7",
+    "apps/sg-runtime/tests/codespace-market-preview.test.mjs": "14b1ce986b1bd168d2a249a1bef61632cb1fc82a6f6833232d12f44a91ff98a5"
   },
   "baselines": {
     "acceptedmain": {
@@ -2227,21 +2230,14 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "e84abfa6e5e3d894e86b8bdaaa5bd9198f32ecc2",
-    "baseAbsences": [
-      "apps/sg-runtime/lib/platform/preview-peer-read.ts",
-      "apps/sg-runtime/scripts/run-codespace-market-preview.mjs",
-      "apps/sg-runtime/tests/codespace-market-preview.test.mjs"
-    ],
+    "sourceSnapshotSha": "9213ad7e9e8c2d0180b3dbec6671f6ccd97baf91",
     "inputs": {
-      "apps/sg-runtime/lib/platform/organisation-context.ts": "518330b701f11b53442f3049039a31792a790ac6694286143dc340c01e6e475b",
-      "apps/sg-runtime/lib/platform/preview-peer-read.ts": "e6a0d6eb3dc3bc0c74cfc5bddcd9aaacc1915a38f6756150aa70a22b9d9f3587",
-      "apps/sg-runtime/lib/platform/private-host.ts": "610f91a174c3aa2fdf842cf5a1b4ed242b65473848181c029814408f6496f657",
-      "apps/sg-runtime/lib/platform/private-runtime.ts": "75ec3ef16264964e9c6150c2549ae13a4d6cb5cfc3f41600c71d484acf605c3b",
-      "apps/sg-runtime/scripts/run-codespace-market-preview.mjs": "6e8b2c447b13579d2410eac61672cdf3c944219a1dc00a5c2550bac7b55cbaa7",
-      "apps/sg-runtime/tests/codespace-market-preview.test.mjs": "14b1ce986b1bd168d2a249a1bef61632cb1fc82a6f6833232d12f44a91ff98a5",
-      "apps/sg-runtime/tests/identity-runtime.test.ts": "d5721a952e336fc5b1fc8e66f0eb68cfcc3b062f3690d5271473de3802e5695f",
-      "apps/sg-runtime/tests/private-runtime.test.ts": "8fe6c1e610cacc97dbed1f0375d546dc5479e76340db317bcac550c9d6a00df2"
-    }
+      "apps/sg-runtime/lib/platform/organisation-context.ts": "e35cbe23db881e646db59994752593126dbadb6893a0371585c7f99bba9591e0",
+      "apps/sg-runtime/lib/platform/preview-peer-read.ts": "23337026261f02d94f26f13f4dc531bb9404e9ff950a27e98e7ddfc5df275d47",
+      "apps/sg-runtime/lib/platform/private-host.ts": "76873a347a72760125f44f6c602f6e138a3df496fc62e865abc5d5bd88da0cfc",
+      "apps/sg-runtime/lib/platform/private-runtime.ts": "7b22e03dfb228cfde6318c31d2d312e10c09daa689dc6449926f5e6c38a6ccd7",
+      "apps/sg-runtime/tests/identity-runtime.test.ts": "c6a241aa3b5491f11ad053c4053540eafc6dfcab62d75f8d90953df90db32ea6"
+    },
+    "baseAbsences": []
   }
 }
