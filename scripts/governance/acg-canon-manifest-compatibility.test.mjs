@@ -132,37 +132,47 @@ test('Universal v1.3 verifies its documentation before reading the original ACG 
  assert.equal(universalWrapperV13LegacyView(changedManifest,acgCanonHistory),null)
 })
 
-test('BSDC v1.2 is the only active BSDC pair on all three Development profiles',()=>{
+const bsdcV13Base='a98afa2cd3b1da6619c6d552fa731c1384b39af0'
+const bsdcCanonV13='Canon/v1.3-business-solution-design-and-canonization-canon.md'
+const bsdcLauncherV13='docs/agent-instructions/bsdc-launcher-v1.3.md'
+const v12Read=p=>acgCanonHistory(bsdcV13Base,p)
+
+test('BSDC v1.3 is the only active BSDC pair on all three Development profiles',()=>{
  for(const profile of ['SG2','ARCHITECTURE','SRM']){
   const plan=resolveDevelopmentBridge(profile,repositoryRoot)
   assert.equal(plan.entrypoint,'AGENTS.md')
   assert.equal(plan.selectionGrantsMutationAuthority,false)
-  assert.deepEqual(plan.canonLoadOrder.filter(p=>/bsdc-launcher|business-solution-design-and-canonization-canon/.test(p)),[bsdcCanon,bsdcLauncher])
+  assert.deepEqual(plan.canonLoadOrder.filter(p=>/bsdc-launcher|business-solution-design-and-canonization-canon/.test(p)),[bsdcCanonV13,bsdcLauncherV13])
  }
- for(const p of [bsdcCanon,bsdcLauncher]){
-  const old=p.replace('v1.2','v1.1')
-  assert.deepEqual(liveRead(old),acgCanonHistory(bsdcActivationBase,old))
+ for(const version of ['v1.0','v1.1','v1.2']){
+  for(const current of [bsdcCanonV13,bsdcLauncherV13]){
+   const historical=current.replace('v1.3',version)
+   assert.deepEqual(liveRead(historical),v12Read(historical))
+  }
  }
- const canon=liveRead(bsdcCanon).toString()
- const launcher=liveRead(bsdcLauncher).toString()
+ const canon=liveRead(bsdcCanonV13).toString()
+ const launcher=liveRead(bsdcLauncherV13).toString()
  const agents=liveRead('AGENTS.md').toString()
- for(const command of ['URUCHOM BSDC v1.2','WZNÓW BSDC v1.2']){
+ for(const command of ['URUCHOM BSDC v1.3','WZNÓW BSDC v1.3']){
   assert(launcher.includes(command))
   assert(agents.includes(command))
  }
- assert(launcher.includes('WZNÓW BSDC v1.2 — KONTYNUACJA'))
+ assert(launcher.includes('WZNÓW BSDC v1.3 — KONTYNUACJA'))
  const expected=['A','B','C','D','E','F'].flatMap((letter,index)=>Array.from({length:[4,4,5,6,6,4][index]},(_,n)=>letter+(n+1)))
  assert.deepEqual([...canon.matchAll(/^- \[ \] \*\*([A-F]\d+)\.\*\*/gm)].map(match=>match[1]),expected)
  assert.match(canon,/\*\*E6\.\*\*[^\n]*FINAL-AS-BUILT[^\n]*odrębną wyraźną decyzję właściciela/)
  assert.match(canon,/^### 6\.5\.[^\n]*AS-BUILT/m)
  assert.match(canon,/^### 6\.6\.[^\n]*Continuous Evolution/m)
+ assert.match(canon,/^## 9\.[^\n]*Karty Projektu/m)
+ assert.match(canon,/Dedykowany Codespace/i)
+ assert.match(canon,/Live Check & Correction/)
  assert.match(canon,/ten sam PDR i ten sam plik AS-BUILT/)
  assert.match(canon,/zachowują ważność dotychczasowych odbiorów i zamrożonych rewizji/)
 })
 
 test('Exact BSDC v1.2 authority leaves the immutable historical ACG/BSDC graph verifiable',()=>{
- const published=(ref,p)=>ref===acgAuthorityRef?liveRead(p):acgCanonHistory(ref,p)
- const [historical]=legacyManifestContinuityViews(liveRead,published)
+ const published=(ref,p)=>ref===acgAuthorityRef?v12Read(p):acgCanonHistory(ref,p)
+ const [historical]=legacyManifestContinuityViews(v12Read,published)
  assert.equal(acgDigest(historical(acgCanonManifest)),acgCanonManifestHash)
  assert.deepEqual(historical('AGENTS.md'),acgCanonHistory(bsdcActivationBase,'AGENTS.md'))
  const view=bsdcManifestContinuityTrustedCurrent(acgHistoricalRead,published)
@@ -171,11 +181,32 @@ test('Exact BSDC v1.2 authority leaves the immutable historical ACG/BSDC graph v
 
 test('BSDC v1.2 historical projection rejects altered documents, routing and predecessor bytes',()=>{
  for(const path of [bsdcCanon,bsdcLauncher,'Canon/registries/current-architecture-baseline-v1.json','AGENTS.md']){
-  const tampered=p=>p===path?Buffer.concat([liveRead(p),Buffer.from('\nUNAPPROVED')]):liveRead(p)
+  const tampered=p=>p===path?Buffer.concat([v12Read(p),Buffer.from('\nUNAPPROVED')]):v12Read(p)
   assert.throws(()=>legacyManifestContinuityViews(tampered,acgCanonHistory),/BSDC_V12_DOCUMENT_BYTES_REJECTED/)
  }
  const brokenHistory=(ref,p)=>ref===bsdcActivationBase&&p===acgCanonManifest?Buffer.alloc(0):acgCanonHistory(ref,p)
- assert.throws(()=>legacyManifestContinuityViews(liveRead,brokenHistory),/BSDC_V12_PREDECESSOR_REJECTED/)
+ assert.throws(()=>legacyManifestContinuityViews(v12Read,brokenHistory),/BSDC_V12_PREDECESSOR_REJECTED/)
+ const unknown=p=>p===acgCanonManifest?Buffer.concat([v12Read(p),Buffer.from('\n')]):v12Read(p)
+ const [unprojected]=legacyManifestContinuityViews(unknown,acgCanonHistory)
+ assert.strictEqual(unprojected,unknown)
+})
+
+test('Exact BSDC v1.3 authority preserves the full immutable predecessor graph',()=>{
+ const published=(ref,p)=>ref===acgAuthorityRef?liveRead(p):acgCanonHistory(ref,p)
+ const [historical]=legacyManifestContinuityViews(liveRead,published)
+ assert.equal(acgDigest(historical(acgCanonManifest)),acgCanonManifestHash)
+ assert.deepEqual(historical('AGENTS.md'),acgCanonHistory(bsdcActivationBase,'AGENTS.md'))
+ const view=bsdcManifestContinuityTrustedCurrent(acgHistoricalRead,published)
+ assert.deepEqual(view(acgCanonManifest),acgCanonHistory(BSDC_MANIFEST_CONTINUITY.baseSha,acgCanonManifest))
+})
+
+test('BSDC v1.3 rejects altered successor bytes and preserves exact predecessor requirements',()=>{
+ for(const name of [bsdcCanonV13,bsdcLauncherV13,'AGENTS.md','Canon/registries/current-architecture-baseline-v1.json','Canon/runbooks/parallel-development-workspaces-v1.md']){
+  const tampered=p=>p===name?Buffer.concat([liveRead(p),Buffer.from('\nUNAPPROVED')]):liveRead(p)
+  assert.throws(()=>legacyManifestContinuityViews(tampered,acgCanonHistory),/BSDC_V13_DOCUMENT_BYTES_REJECTED/)
+ }
+ const brokenHistory=(ref,p)=>ref===bsdcV13Base&&p===acgCanonManifest?Buffer.alloc(0):acgCanonHistory(ref,p)
+ assert.throws(()=>legacyManifestContinuityViews(liveRead,brokenHistory),/BSDC_V13_PREDECESSOR_REJECTED/)
  const unknown=p=>p===acgCanonManifest?Buffer.concat([liveRead(p),Buffer.from('\n')]):liveRead(p)
  const [unprojected]=legacyManifestContinuityViews(unknown,acgCanonHistory)
  assert.strictEqual(unprojected,unknown)
