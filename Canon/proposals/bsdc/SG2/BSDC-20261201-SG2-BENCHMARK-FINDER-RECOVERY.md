@@ -78,7 +78,7 @@ Dedykowany Codespace `sg2-finder-recovery-development-5gww6j775jjphpxvv` służy
 |E5|USTALONE|Szacunek3–6h po gotowości, oczekiwanie GSL oddzielnie; ryzyka w handoffie.|
 |E6|USTALONE|Roadmapa, taski, rejestr i obowiązkowy FINAL-AS-BUILT w tej samej Karcie.|
 |F1|USTALONE|Listopadowe decyzje zachowane jako historyczne; wygasłe GO nieaktywne.|
-|F2|USTALONE|Aktywny BSDCv1.3; routing i Sourcefreeze wykonane; niezależny review GSL i recovery lokalnych zabezpieczeń zapisany, pełna kwalifikacja release pozostaje wymagana.|
+|F2|USTALONE|Aktywny BSDCv1.3; routing i Sourcefreeze wykonane; niezależny review GSL/recovery zapisany; pełna kwalifikacja konsumenta i wynikowego c51 zakończona PASS.|
 |F3|USTALONE|Owner natywnie przyjął roboczą Kartę i kierunek w GO E2 z1.12; dotyczy zakresu biznesowego, bez zastępowania szczególnych dopuszczeń.|
 |F4|USTALONE|GO E2 obowiązuje48h; brak automatycznego przedłużenia innych praw. Lokalne blokery zatrzymują zależne operacje, niezależne prace trwają.|
 
