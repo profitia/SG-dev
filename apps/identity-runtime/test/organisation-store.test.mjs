@@ -219,8 +219,19 @@ test('native organisation store commits real scoped categories and idempotent in
   const first=await managed.sendInvitations(post(),create)
   const expectedInvitationId=first.items[0].invitationId
   assert(expectedInvitationId);assert.deepEqual(await managed.sendInvitations(post(),create),first)
+  const resumed=await managed.sendInvitations(post(),{commandId:randomUUID(),emails:[email]})
+  assert.deepEqual(resumed.items,[{index:0,status:'ALREADY_INVITED',invitationId:expectedInvitationId}])
   const oldPayload=(await db.admin.query('SELECT encrypted_payload FROM profitia_profile.organisation_invitation_outbox WHERE invitation_id=$1',[expectedInvitationId])).rows[0].encrypted_payload
   const previous=openOrganisationInvitation(oldPayload,{key,keyId:'test-key-1',invitationId:expectedInvitationId})
+  const secondInviter=createOrganisationStore({...common,client:actors.new.client,invitationManagementSchemaDigest:digest})
+  await db.admin.query(
+   "INSERT INTO profitia_access.permission_grants(grant_id,application_id,organisation_id,user_id,effect,operation,feature) VALUES($1,$2,$3,$4,'ALLOW','organisation.invitation.create','organisation_admin')",
+   [randomUUID(),cfg.applicationId,oid,userIds.new])
+  const otherRequest=()=>actors.new.request('POST')
+  assert.deepEqual((await secondInviter.sendInvitations(otherRequest(),{commandId:randomUUID(),emails:[email]})).items,
+   [{index:0,status:'ALREADY_INVITED'}])
+  assert.equal((await secondInviter.sendInvitations(otherRequest(),{commandId:randomUUID(),action:'REVOKE',email,expectedInvitationId})).items[0].status,
+   'INVITATION_UNAVAILABLE')
 
   const resend={commandId:randomUUID(),action:'RESEND',email,expectedInvitationId}
   await assert.rejects(owner.sendInvitations(post(),resend),e=>e.status===503)

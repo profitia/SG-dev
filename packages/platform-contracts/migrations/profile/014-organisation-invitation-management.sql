@@ -42,13 +42,17 @@ BEGIN
   payload:=p_payload::jsonb;
   receipt:=profitia_profile.organisation_lifecycle_enqueue(p_payload,p_until,p_signature,p_decision);
   SELECT jsonb_agg(
-      CASE WHEN r.item->>'status'='ENQUEUED' AND NOT (r.item ? 'invitationId') AND i.invitation_id IS NOT NULL
+      CASE WHEN NOT (r.item ? 'invitationId') AND i.invitation_id IS NOT NULL
         THEN r.item||jsonb_build_object('invitationId',i.invitation_id) ELSE r.item END
       ORDER BY r.pos) INTO amended
     FROM jsonb_array_elements(receipt->'items') WITH ORDINALITY AS r(item,pos)
-    LEFT JOIN profitia_profile.organisation_invitations i ON
-      i.invitation_id::text=payload->'items'->((r.item->>'index')::integer)->'delivery'->>'invitationId'
-      AND i.organisation_id=oid AND i.inviter_user_id=uid;
+    LEFT JOIN profitia_profile.organisation_invitations i ON i.organisation_id=oid AND i.inviter_user_id=uid
+      AND (
+        (r.item->>'status'='ENQUEUED' AND i.invitation_id::text=
+          payload->'items'->((r.item->>'index')::integer)->'delivery'->>'invitationId')
+        OR (r.item->>'status'='ALREADY_INVITED' AND i.status='PENDING'
+          AND i.recipient_key=payload->'items'->((r.item->>'index')::integer)->>'recipientKey')
+      );
   IF amended IS DISTINCT FROM receipt->'items' THEN
     receipt:=jsonb_build_object('items',amended);
     UPDATE profitia_profile.organisation_invitation_batches SET receipt=amended_receipt.receipt
