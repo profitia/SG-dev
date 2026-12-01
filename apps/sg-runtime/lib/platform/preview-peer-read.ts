@@ -1,4 +1,5 @@
 import { createClerkIdentityAuthenticator } from '@profitia/platform-contracts/identity-provider'
+import { OperationDenied } from '@profitia/platform-contracts/operation-context'
 import { createPublicIdentityRequestBoundary, type PublicIdentityApplication } from '@profitia/platform-contracts/public-request'
 
 const runtimeOrigin = 'https://sg2-development-runtime.onrender.com'
@@ -10,6 +11,19 @@ const forwardedOrigin = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?-[1-9][0
 export type PreviewReadPeer = Readonly<{
   origin: string; organisationId: string; userId: string; seriesId: string; expiresAt: string
 }>
+
+export type PreviewReadPeerResolver = (origin: string) => Promise<unknown>
+
+function candidateCodespaceOrigin(authorization: string): string | null {
+  const payload = authorization.split('.')[1]
+  if (!payload || payload.length > 4096) return null
+  try {
+    const { azp } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+    return typeof azp === 'string' && forwardedOrigin.test(azp) ? azp : null
+  } catch {
+    return null
+  }
+}
 
 /** Deployment configuration. An absent or malformed enrollment disables peer reads only. */
 export function readPreviewReadPeers(raw: string | undefined): readonly PreviewReadPeer[] {
@@ -48,6 +62,7 @@ function permittedSelection(url: URL, peer: PreviewReadPeer): boolean {
 export function createSg2ReadAuthenticator(
   options: Omit<Parameters<typeof createClerkIdentityAuthenticator>[0], 'application'> & { application: PublicIdentityApplication },
   peers: readonly PreviewReadPeer[] = [],
+  resolveRegisteredPeer?: PreviewReadPeerResolver,
 ) {
   const native = createClerkIdentityAuthenticator(options)
   const { requestBoundary, ...identity } = options.application
@@ -62,6 +77,8 @@ export function createSg2ReadAuthenticator(
       } }),
     })) : []
   const now = options.now ?? Date.now
+  const registry = identity.environment === 'development' && identity.authorizedParties.includes(runtimeOrigin)
+    ? resolveRegisteredPeer : undefined
 
   return async (request: unknown) => {
     const normalized = normalize(request)
@@ -80,6 +97,29 @@ export function createSg2ReadAuthenticator(
         return Object.freeze({ ...scopedActor, expiresAt: new Date(Math.min(Date.parse(scopedActor.expiresAt), expiry)).toISOString() })
       }
     }
-    return null
+    if (!registry || (url.pathname !== marketPath && url.pathname !== forecastPath)) return null
+    const origin = candidateCodespaceOrigin(normalized.headers.get('authorization') ?? '')
+    if (!origin || identity.authorizedParties.includes(origin)) return null
+
+    // The JWT payload only selects a candidate registration. The normal Clerk adapter
+    // verifies the signature, exact authorized party and current session below.
+    let registration: unknown
+    try { registration = await registry(origin) }
+    catch { throw new OperationDenied('POLICY_UNAVAILABLE') }
+    if (!registration || typeof registration !== 'object' || !('organisationId' in registration)
+      || typeof registration.organisationId !== 'string' || !uuid.test(registration.organisationId)
+      || !('expiresAt' in registration) || typeof registration.expiresAt !== 'string'
+      || url.searchParams.getAll('organisationId').length !== 1
+      || url.searchParams.get('organisationId') !== registration.organisationId) return null
+    const expiry = Date.parse(registration.expiresAt)
+    if (!Number.isFinite(expiry) || expiry <= now()) return null
+    const authenticate = createClerkIdentityAuthenticator({ ...options, application: {
+      ...identity, authorizedParties: [runtimeOrigin, origin],
+      bearerPeerReads: [{ sourceOrigin: origin, targetOrigin: runtimeOrigin, path: url.pathname }],
+    } })
+    const registeredActor = await authenticate(normalized)
+    if (!registeredActor || expiry <= now()) return null
+    return Object.freeze({ ...registeredActor,
+      expiresAt: new Date(Math.min(Date.parse(registeredActor.expiresAt), expiry)).toISOString() })
   }
 }
