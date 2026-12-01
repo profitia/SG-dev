@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "b36f6ba49bb4f090501381267a422e595bc34e01",
+  "sourceSnapshotSha": "a98afa2cd3b1da6619c6d552fa731c1384b39af0",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -501,7 +501,7 @@
     "apps/sg-runtime/lib/forecast/delegated-delivery.ts": "de7899881287063924db7f4e068e98a9bdc62a1a5de162f6d473f28b6db6afcf",
     "apps/sg-runtime/lib/forecast/dispatch-runtime.ts": "c71a8963b32d95e2a78e12b6f89d21616aaad4646b270ae3f38eead1e65126ae",
     "apps/sg-runtime/lib/forecast/execution-ledger.ts": "81ad94b813e3b5686da8fd8cd1c6e0de3d9e1f12d003c16cbca0ac35f1c15cfd",
-    "apps/sg-runtime/lib/forecast/interactive-preparation.ts": "4a50224818687e0d1578f8ab7058e49f5d1836607752350b3a5ca2a92980b360",
+    "apps/sg-runtime/lib/forecast/interactive-preparation.ts": "3cca2085423f57ee44538f8db9f35618bd31236b8e0a08acc121204c4a46abab",
     "apps/sg-runtime/lib/forecast/preparation-queue.ts": "2ed68883f6058cfef3fab705ff929f018e31404ad6a7a097a6405b205fe5c77e",
     "apps/sg-runtime/lib/forecast/readiness-operation-handlers.ts": "7a6a424639f0a1f2d10689e070f35e678ad0511659cb59985f957bcdde7bcae8",
     "apps/sg-runtime/lib/forecast/request-operation-handlers.ts": "84724351bded285c6b7fcc07b6515c5d846525efc60057016a4a0e0ccef9b2bb",
@@ -512,7 +512,7 @@
     "apps/sg-runtime/lib/forecast/rolling-daily-verification.ts": "0f7f4d6ff14e978c49bc1a37e824bc91919ac1a0725c7581684737e92503ac69",
     "apps/sg-runtime/lib/forecast/service.ts": "e11a73987b6eb009170a6fde03d5185e090d8be8b03e9d454950bdf6c6a8879b",
     "apps/sg-runtime/lib/forecast/source-worker-runtime.ts": "9b855c944052fdcbc5771c81ff81b4be276ced567373f5fbe039d77ff5439f73",
-    "apps/sg-runtime/lib/forecast/source-worker-science.ts": "57a137a417b405f55dae22aaa8762d3e76c5d28eb79d9899087421051da5000a",
+    "apps/sg-runtime/lib/forecast/source-worker-science.ts": "25aa58160b41353bff25966707416a0d9d6a4f9026181f20e9ee23109c39e6c2",
     "apps/sg-runtime/lib/forecast/source-worker.ts": "fa51cdd8606ad4f031e123340fc30506d7f136dd6a02414ac1c1cebaab282195",
     "apps/sg-runtime/lib/forecast/stored-current-read.ts": "826a701ba13ee2f22d7d8e075bfdf38a64c033db2bc66027194c523762eb7267",
     "apps/sg-runtime/lib/forecast/stored-period-current.ts": "3814294e9dbbe8fa8a348b86bb5874b59b2a7f41ee61d60e038da5eb4d27b6e5",
@@ -666,7 +666,7 @@
     "apps/sg-runtime/tests/fixtures/benchmark-discovery-hosts.mjs": "69e66aa4d0af9b2410488a0a878d41c2c05471594800f585948f96b08bcf839a",
     "apps/sg-runtime/tests/forecast-import-boundary.test.mjs": "cd758c5b0cee99e6f44bb9c63962433e99e38d07db8f36a7f051f9d268e6ea0d",
     "apps/sg-runtime/tests/forecast-prepared-state-port.test.ts": "d98dddcdb4a08862fcc86c00143ff08aa04a5d38520a36eb3c977ab388fa89c5",
-    "apps/sg-runtime/tests/forecast-route-contract.test.ts": "67190b81c7a457194ddc25615dbf58cfd454bb7fac29278e85f03f204f1b6f25",
+    "apps/sg-runtime/tests/forecast-route-contract.test.ts": "58026ca49a68a594c3da356226480e3fb9d6dc401da2226a3aac61c2852e189d",
     "apps/sg-runtime/tests/identity-runtime.test.ts": "c6a241aa3b5491f11ad053c4053540eafc6dfcab62d75f8d90953df90db32ea6",
     "apps/sg-runtime/tests/insights-host.test.ts": "7f9d9cd10d2160e3ce1a387ea8463e694e32618ca33771ec924c5e7c87a87794",
     "apps/sg-runtime/tests/integrated-buyer-journey-browser.mjs": "6411ea6c49da0ea407e1774dd22354a813f5b8d736b852fd9e29b3011095fc83",
@@ -683,6 +683,7 @@
     "apps/sg-runtime/tests/market-history.integration.test.mjs": "eb725467b6f6526254c6e816e199eab6d538dbdde2a64347f56e1bfbd06bc7e8",
     "apps/sg-runtime/tests/market-history.test.ts": "bd67dce28ef648c5f2fc9de086c0717c9e840e0a42d8025ee781c1f4034fd65b",
     "apps/sg-runtime/tests/monitor-benchmark-finder.test.mjs": "8f54c9aba542d60d2cef41ec3dc546fee43ed4e656083b9b7e5b837b4f0ef47b",
+    "apps/sg-runtime/tests/native-analytics-eligibility.test.ts": "d336372f19ebbf0719e5aa94fc1cca9ae2bf7dd15b63106f1d2aa86139784f60",
     "apps/sg-runtime/tests/native-dashboard-embed.test.ts": "4978f577933e24e1917ad927c60dbc2e1fb5693ff130a5626d478df87e040016",
     "apps/sg-runtime/tests/native-sql-roundtrips.test.mjs": "69da47b705608b6b8944e539546e104c0408bd3989b018b5d9b9a42384fb7890",
     "apps/sg-runtime/tests/newsfeed-proxy.test.ts": "87205209f97d0cc6d455c69632abaeaff1f757842281f7a7612c938daad021c9",
@@ -2232,11 +2233,10 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "9967da4a6e7f6757a1750b940ba24aeea55cbee1",
+    "sourceSnapshotSha": "dad74750d087b9736c66aa5be04ff58b6ef712b6",
     "inputs": {
-      "apps/sg-runtime/lib/forecast/interactive-preparation.ts": "3cca2085423f57ee44538f8db9f35618bd31236b8e0a08acc121204c4a46abab",
-      "apps/sg-runtime/lib/forecast/source-worker-science.ts": "25aa58160b41353bff25966707416a0d9d6a4f9026181f20e9ee23109c39e6c2",
-      "apps/sg-runtime/tests/forecast-route-contract.test.ts": "58026ca49a68a594c3da356226480e3fb9d6dc401da2226a3aac61c2852e189d"
+      "apps/sg-runtime/lib/benchmark/analytics-eligibility-handlers.ts": "187ccb286e90eba8cf05d96d7ed2834b82c5473b9ffd7ce9b5c56525132703c6",
+      "apps/sg-runtime/tests/native-analytics-eligibility.test.ts": "7d616a68f946a37f321a5d4b4544f1359aafb15fe121d76f49b0cd78180f9075"
     },
     "baseAbsences": []
   }

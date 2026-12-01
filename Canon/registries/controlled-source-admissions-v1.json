@@ -15076,6 +15076,40 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "SG2:SG2-BSDC-PRECOMPUTED-FORECASTS-E1-ELIGIBILITY-20261201",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "SG2-BSDC-PRECOMPUTED-FORECASTS-E1-ELIGIBILITY-20261201",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a1fe1a-1ec8-7fc3-adf2-8a9db538f31b:C03-FORECASTS-1402-EXACT-SDK-SOURCE-20261201",
+      "sourceSha": "c8b188ff7f91a1c8e497fbbb55fac021385306b6",
+      "baseSha": "a6c3d19296e4ea1b970661edd6de40b89e00c5bd",
+      "validFrom": "2026-12-01T11:15:00Z",
+      "validUntil": "2026-12-01T17:00:00Z",
+      "files": [
+        {
+          "path": "apps/sg-runtime/lib/benchmark/analytics-eligibility-handlers.ts",
+          "blob": "40a17d076c9e860651f445a16b5357265d044ba6",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/native-analytics-eligibility.test.ts",
+          "blob": "1324b36213329e52d817551293909aaed3320ddc",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
