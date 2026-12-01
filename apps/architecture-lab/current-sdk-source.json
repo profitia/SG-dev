@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "30e6582a5f0ee7eec7a1dafe11885d4bdce821ad",
+  "sourceSnapshotSha": "a4a0d6400bae18e1811c00f18d90bdbbdb15a90c",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -451,7 +451,7 @@
     "apps/sg-runtime/lib/assistant/runtime.ts": "f03cfe7d88b77c415e8e995b0e1b7db5a13157edd78b10c5953bfd481a304a0b",
     "apps/sg-runtime/lib/assistant/sources.ts": "507b28a52743412d10cb12962b867879cf629fcbd284648326ed5ea617124310",
     "apps/sg-runtime/lib/benchmark/ai-search.ts": "c9faae7a3d8b53a479fdaeb4d328b5fa8119df46861536dbbc06d86c63a6783d",
-    "apps/sg-runtime/lib/benchmark/analytics-eligibility-handlers.ts": "e297d3972d5b8b4450638717dd020635ffcc0791480f750e65b2ebad591136a1",
+    "apps/sg-runtime/lib/benchmark/analytics-eligibility-handlers.ts": "187ccb286e90eba8cf05d96d7ed2834b82c5473b9ffd7ce9b5c56525132703c6",
     "apps/sg-runtime/lib/benchmark/analytics-handlers.ts": "d43016409f31c7be2adc82cd9806662bf4464d3bf28dc38f01754632be956e4f",
     "apps/sg-runtime/lib/benchmark/contracts.ts": "d7103699677835f2aa98b66c906702cdcd4aeed5fb5f5e854abc477dfe36aec2",
     "apps/sg-runtime/lib/benchmark/discovery-api.ts": "118147f429937fab4f9c7751d61be406157ef97b57922a96bd325679d2af26ba",
@@ -684,7 +684,7 @@
     "apps/sg-runtime/tests/market-history.integration.test.mjs": "eb725467b6f6526254c6e816e199eab6d538dbdde2a64347f56e1bfbd06bc7e8",
     "apps/sg-runtime/tests/market-history.test.ts": "bd67dce28ef648c5f2fc9de086c0717c9e840e0a42d8025ee781c1f4034fd65b",
     "apps/sg-runtime/tests/monitor-benchmark-finder.test.mjs": "8f54c9aba542d60d2cef41ec3dc546fee43ed4e656083b9b7e5b837b4f0ef47b",
-    "apps/sg-runtime/tests/native-analytics-eligibility.test.ts": "d336372f19ebbf0719e5aa94fc1cca9ae2bf7dd15b63106f1d2aa86139784f60",
+    "apps/sg-runtime/tests/native-analytics-eligibility.test.ts": "7d616a68f946a37f321a5d4b4544f1359aafb15fe121d76f49b0cd78180f9075",
     "apps/sg-runtime/tests/native-dashboard-embed.test.ts": "4978f577933e24e1917ad927c60dbc2e1fb5693ff130a5626d478df87e040016",
     "apps/sg-runtime/tests/native-sql-roundtrips.test.mjs": "69da47b705608b6b8944e539546e104c0408bd3989b018b5d9b9a42384fb7890",
     "apps/sg-runtime/tests/newsfeed-proxy.test.ts": "87205209f97d0cc6d455c69632abaeaff1f757842281f7a7612c938daad021c9",
@@ -1448,8 +1448,8 @@
     "packages/platform-contracts/test/request-operations.test.mjs": "6c534bea118ae484607d3002f729f1cf9409f1999f647c90a5b38409058241df",
     "packages/platform-contracts/test/request-reservation.test.mjs": "85795d13c93934199062e076b0de28835e294ca08587131868aee37c3e30c4ed",
     "packages/platform-contracts/test/request-work.test.mjs": "a23c5ec092293070e278cd892ab2a3721a04ea7e91f199f012e23dcf85fe1f1d",
-    "packages/platform-contracts/test/sdk-source-context.mjs": "3d0447df330326a58092b09291b854862ba08058321e728316651a976d7ed143",
-    "packages/platform-contracts/test/sdk-source-context.test.mjs": "919ca4e7e65e8a118e06f8bb98a6268ac6609b2f54f18e835c819a5ca52a31de",
+    "packages/platform-contracts/test/sdk-source-context.mjs": "2ed220d872daa2990601851b260ff9f221663963d65c0865cb3eda54c07dca84",
+    "packages/platform-contracts/test/sdk-source-context.test.mjs": "a79ffe4c4ffdf0a9b66aa11e49dfb4f588eb97e2dba6096ee58a5144de292cf5",
     "packages/platform-contracts/test/service-read.test.mjs": "975c8df45b3a48631ff2d7a5e418effa62e68b92830b8fa47754fbabb7d65e28",
     "packages/platform-contracts/test/sg2-denial-audit-reader-postgres.test.mjs": "2565037ffb9ac8c08c2cbe5335afccb0048021fe906831b87f4b5b5754922f0f",
     "packages/platform-contracts/test/sg2-denial-audit-reader.test.mjs": "1ab97c864003d750cad00d5f1ece0777b197de7d913e28995ce0044bef81e157",
@@ -2235,10 +2235,23 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "4603b8c9486bbc6071f2e393e152bde8207619b5",
+    "sourceSnapshotSha": "22ba5d7b6818189ba0d88acb0fdf82c56d6fd809",
     "inputs": {
-      "apps/sg-runtime/lib/benchmark/analytics-eligibility-handlers.ts": "187ccb286e90eba8cf05d96d7ed2834b82c5473b9ffd7ce9b5c56525132703c6",
-      "apps/sg-runtime/tests/native-analytics-eligibility.test.ts": "7d616a68f946a37f321a5d4b4544f1359aafb15fe121d76f49b0cd78180f9075"
+      "apps/sg-runtime/deployment/benchmark-discovery-targets.json": "55ff9b745e756a47d5f0333a5d4025a78b0c2b2bf2d112f70a20c6925c94e757",
+      "apps/sg-runtime/lib/benchmark/discovery-api.ts": "bea336ac70c169af32dfaed30ec24e7a615a6b3784144bb09351929b861b22bd",
+      "apps/sg-runtime/lib/benchmark/discovery-continuity.ts": "e779d35debc48a99f8d7dd660e484b78df9121bb1ecb0cc28e6fe6395b268101",
+      "apps/sg-runtime/lib/benchmark/discovery-host.ts": "8e56ec65ab911a5480ecd54e43d4161d6714180a7c8c2b10833f371f6b018693",
+      "apps/sg-runtime/lib/benchmark/discovery-runtime.ts": "6f999c91e375ad51ff4364557a6f6e864f9f7279b996fefe085fe59817e81cb5",
+      "apps/sg-runtime/lib/benchmark/discovery-source.ts": "7f408695ef3c1dd6b61af61adf9abded82fab8899925124dbfaaf0aff292a916",
+      "apps/sg-runtime/lib/benchmark/errors.ts": "ccb0d070645a88bf4a54cf45a3ba11acdc9703fccab636eb40fd9aec4c3ec572",
+      "apps/sg-runtime/lib/benchmark/macrobond.ts": "69dbf8da906ac8239141ae8ec2ab159c3a2616b5832ab2fac10b1467848efb80",
+      "apps/sg-runtime/scripts/verify-finder-development-bindings.mjs": "e3abfb57f09b1522420822c36e93337a7f857a13bde0f01d9671557be737df2f",
+      "apps/sg-runtime/tests/finder-development-bindings.test.mjs": "316708116db3b3bff8db0aa5bcb28bad6e80745c0f8786efaeb378c68c78da32",
+      "apps/sg-runtime/instrumentation.ts": "537d1e53384bc96e5793b67c80a65c6e61854fa724a584fca9cac4d5abff5960",
+      "apps/sg-runtime/package.json": "b3df9cefb13e4f5bc45ff6e7cbd3573dfd26bf8224584e3c53021d034fdade9c",
+      "apps/sg-runtime/tests/registration-finder-hold.test.mjs": "898074dfea95f49cd6239f7f0cdc0624d6ea063449112ff462b74c4a6708bacf",
+      "apps/sg-runtime/tests/market-history.integration.test.mjs": "b691e16a2c4b4f579837adc691a6606def92e529c273e7c4963c6e63d12dc36b",
+      "apps/sg-runtime/tests/benchmark-discovery-unmetered.integration.test.mjs": "8b4bda42a6caa04e13b58d858fc832992a6ce00168fcc75c506af6a8f29ade91"
     },
     "baseAbsences": []
   }

@@ -99,9 +99,33 @@ export function sdkSourceContext(current,historical,{recordPath=CURRENT_SDK_SOUR
    &&r.inputs[chart]==='08c1cd3de61e98e6e85a2b812aa35cba6b73bd1707c1cfbf3b1ef4d19b1666e6'
    &&next.inputs[pci]==='d421b650c6d946c9b45adeef326c1cdac2a8902b5111ff5846dc9b60bcd297f5'
    &&next.inputs[chart]==='395758e09b64ee8841c7d04dd106c0c93f012206b6c440e9d2ef1d72f465f4bb'
+  // One independently approved Finder recovery source. This only selects
+  // exact physical source views; admission, rights and release remain separate.
+  const finderInputs={
+  "apps/sg-runtime/deployment/benchmark-discovery-targets.json": "55ff9b745e756a47d5f0333a5d4025a78b0c2b2bf2d112f70a20c6925c94e757",
+  "apps/sg-runtime/lib/benchmark/discovery-api.ts": "bea336ac70c169af32dfaed30ec24e7a615a6b3784144bb09351929b861b22bd",
+  "apps/sg-runtime/lib/benchmark/discovery-continuity.ts": "e779d35debc48a99f8d7dd660e484b78df9121bb1ecb0cc28e6fe6395b268101",
+  "apps/sg-runtime/lib/benchmark/discovery-host.ts": "8e56ec65ab911a5480ecd54e43d4161d6714180a7c8c2b10833f371f6b018693",
+  "apps/sg-runtime/lib/benchmark/discovery-runtime.ts": "6f999c91e375ad51ff4364557a6f6e864f9f7279b996fefe085fe59817e81cb5",
+  "apps/sg-runtime/lib/benchmark/discovery-source.ts": "7f408695ef3c1dd6b61af61adf9abded82fab8899925124dbfaaf0aff292a916",
+  "apps/sg-runtime/lib/benchmark/errors.ts": "ccb0d070645a88bf4a54cf45a3ba11acdc9703fccab636eb40fd9aec4c3ec572",
+  "apps/sg-runtime/lib/benchmark/macrobond.ts": "69dbf8da906ac8239141ae8ec2ab159c3a2616b5832ab2fac10b1467848efb80",
+  "apps/sg-runtime/scripts/verify-finder-development-bindings.mjs": "e3abfb57f09b1522420822c36e93337a7f857a13bde0f01d9671557be737df2f",
+  "apps/sg-runtime/tests/finder-development-bindings.test.mjs": "316708116db3b3bff8db0aa5bcb28bad6e80745c0f8786efaeb378c68c78da32",
+  "apps/sg-runtime/instrumentation.ts": "537d1e53384bc96e5793b67c80a65c6e61854fa724a584fca9cac4d5abff5960",
+  "apps/sg-runtime/package.json": "b3df9cefb13e4f5bc45ff6e7cbd3573dfd26bf8224584e3c53021d034fdade9c",
+  "apps/sg-runtime/tests/registration-finder-hold.test.mjs": "898074dfea95f49cd6239f7f0cdc0624d6ea063449112ff462b74c4a6708bacf",
+  "apps/sg-runtime/tests/market-history.integration.test.mjs": "b691e16a2c4b4f579837adc691a6606def92e529c273e7c4963c6e63d12dc36b",
+  "apps/sg-runtime/tests/benchmark-discovery-unmetered.integration.test.mjs": "8b4bda42a6caa04e13b58d858fc832992a6ce00168fcc75c506af6a8f29ade91"
+}
+  const exactFinder=next.sourceSnapshotSha==='22ba5d7b6818189ba0d88acb0fdf82c56d6fd809'
+   &&Array.isArray(next.baseAbsences)&&next.baseAbsences.length===0
+   &&changed.length===Object.keys(finderInputs).length
+   &&Object.entries(finderInputs).every(([p,digest])=>next.inputs[p]===digest)
   for(const p of changed)assert(((p.startsWith('apps/')&&(/\.(?:mjs|tsx?)$/.test(p)||p==='apps/sg-runtime/package.json'))
     ||exactIdentity&&["packages/platform-contracts/src/identity-provisioning.mjs", "packages/platform-contracts/src/identity-renewal.mjs"].includes(p)
-    ||exactC03Batch&&p===pci)
+    ||exactC03Batch&&p===pci
+    ||exactFinder&&p==='apps/sg-runtime/deployment/benchmark-discovery-targets.json')
    &&!p.split('/').some(part=>part.startsWith('.env')||part.startsWith('.npmrc'))
    &&r.inputs[p]!==next.inputs[p],'application successor cannot change SDK, evidence or governance inputs')
   const baseInputs=r.inputs,baseSnapshot=r.sourceSnapshotSha,nextInputs={...baseInputs,...next.inputs}
@@ -134,7 +158,8 @@ export function sdkSourceContext(current,historical,{recordPath=CURRENT_SDK_SOUR
     assert.equal(hash(original),baseInputs[hostManifest],'immutable base host manifest')
     const before=JSON.parse(original.toString('utf8')),after=JSON.parse(read(hostManifest).bytes.toString('utf8'))
     const script=before.scripts?.['test:operation-context']
-    assert(typeof script==='string'&&after.scripts?.['test:operation-context']===script+' && npm run test:runtime-build-contract','only the required native build regression may be appended')
+    const expected=exactFinder?script?.replace('tests/benchmark-discovery-source.integration.test.mjs','tests/benchmark-discovery-source.integration.test.mjs tests/benchmark-discovery-unmetered.integration.test.mjs tests/benchmark-discovery-unmetered-private.integration.test.mjs'):script+' && npm run test:runtime-build-contract'
+    assert(typeof script==='string'&&after.scripts?.['test:operation-context']===expected,'only the exact approved native regressions may be appended')
     after.scripts['test:operation-context']=script
     assert.deepEqual(after,before,'host dependencies, lifecycle hooks and every other field stay unchanged')
    }
