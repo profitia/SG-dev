@@ -9,8 +9,8 @@
 | Owner | Owner produktu SG2; wykonanie i utrzymanie w granicach właściwych ról E1/Source |
 | Task / rejestracja PMOS | SG2-FINDER-PERMANENT-UNMETERED-20261118 / cmwm31loh0000lnnn35h8xklk |
 | BUSINESS_OUTCOME | VERIFIED — pełny funkcjonalny odbiór wykonawczy w rzeczywistym UI i audycie; osobistego odbioru Ownera nie deklarowano |
-| Formalny closeout | IN_PROGRESS; publikacja tej Karty / AS-BUILT i kanoniczny PMOS/PHR/MEMOROS są końcową czynnością E2 |
-| AS_BUILT_STATUS | IN_PROGRESS — [kumulatywny AS-BUILT](BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md), v1.0 |
+| Formalny closeout | CLOSEOUT_COMPLETE; kanoniczny PMOS/PHR/MEMOROS i readback zakończone 01.12.2026 21:20Z; ta aktualizacja tylko odzwierciedla otrzymane potwierdzenia |
+| AS_BUILT_STATUS | PUBLISHED_VERIFIED — [kumulatywny AS-BUILT](BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md), v1.0 |
 | Bieżące środowisko | [SG2 Development](https://dev-sg2.spendguru.app/pl/dashboard/benchmark-finder); Staging i Production poza mandatem |
 | Koszt | Limit 5 USD wyłącznie na istniejący dedykowany Codespace; zatrzymany. Rzeczywista kwota rozliczeniowa NOT_VERIFIED |
 
@@ -93,7 +93,7 @@ E1 obejmuje zakończoną kwalifikację odczytową. E2 jest osobno uruchomionym p
 | E2-T01 / SG2 + ARCH | Po GO E2: minimalny konsument bez regresji równoległych prac, dokładny Source/GSL | DONE; V2 a1e77c11, 15 plików; [#1412](https://github.com/profitia/SG-dev/pull/1412), [#1417](https://github.com/profitia/SG-dev/pull/1417) |
 | E2-T02 / właściwi ownerzy | Po T01: dostęp/izolacja/zegar/429, źródło i operacje zakwalifikowane; strict i brak bypass | DONE; [exact consumer](https://github.com/profitia/SG-dev/actions/runs/46718303473), [resulting main](https://github.com/profitia/SG-dev/actions/runs/46725530274), niezależny C03 review, 40 guardów + 3/4 celowane próby korekt |
 | E2-T03 / SG2,E1,Source | Po T02 i dokładnym Ops GO: 034/035, 5 UNMETERED, 6 odwoływalnych lease, 3 zgodne bindingi, exact deploy, zwykła rola | DONE; 01.12 20:11–20:46Z; live c51, Source revision421, bindingi63/65/5, profil delegacji v2 |
-| E2-T04 / SG2 | Po T03: oil/copper/WTI,metadata,kryteria,wybór,kontekst, audyt, regresje; FINAL-AS-BUILT i profilowe closeout | Funkcjonalnie DONE 20:48–21:13Z; publikacja dokumentów / PMOS/PHR/MEMOROS IN_PROGRESS |
+| E2-T04 / SG2 | Po T03: oil/copper/WTI,metadata,kryteria,wybór,kontekst, audyt, regresje; FINAL-AS-BUILT i profilowe closeout | DONE; UI/audyt 20:48–21:13Z; dokumenty authority main / PMOS/PHR/MEMOROS opublikowane i odczytane 21:20Z |
 
 Szacunek wejściowy 3–6h aktywnej pracy był celem. Od GO E2 12:40:26Z do odbioru UI około 20:55Z upłynęło 8h15 czasu kalendarzowego (nie jest to pomiar aktywnej pracy). Siedem pełnych cykli CI: 4 SUCCESS (w tym jeden reuse istniejącego automatycznego runu), 1 FAILURE startu i 2 własne anulowane po materialnej zmianie kontrolera. Rerun samego verifiera liczony osobno. Pięć dokładnych technicznych decyzji Ownera: Source/GSL V1, V2, Ops, korekta instalacji, korekta profilu; dodatkowo początkowy GO E2 i odwołanie HOLD. Koszt rozliczony NOT_VERIFIED; host zatrzymany.
 
@@ -123,7 +123,7 @@ Pierwsza transakcja S1 20:12:17Z została w pełni wycofana po permission denied
 | FINAL-06 | Bez regresji logowania,onboardingu,HistoryWriter,Forecasts,Parallel | PASS aktualne testy kontraktów i integracji; live sesja/AppShell/powrót doFindera i istniejące wykresy copper/Brent; Worker niezmieniony. Pełnego nowego signup/forecastcalc live nie wykonywano |
 | FINAL-07 | ExactSHA/deploy,audyt/Source,UI,LKG/recovery | PASS: c51 / dep-dc7ipntg1s2s73e3vsg0; 15 przyjęć i 26/26 dokładnych powiązań HMAC z Source, wszystkie HTTP200; 12 E1 outcome SUCCEEDED dla czterech search; rollback zakwalifikowany, nieużyty |
 | FINAL-08 | Jawny owner, odnowienie/odwołanie, ważność produktu i bindingów | PASS: SQL035 ordinary runtime i timer, finite30d renewable lease; niezależne prawa produktu/MetadataRead/Dispatch ważne w zbadanym zakresie do15.01.2027, bez ich rozszerzania |
-| FINAL-AS-BUILT | Kumulatywny opis, publikacja/readback/freeze, właściwe PMOS/PHR/MEMOROS | IN_PROGRESS; dokument obok Karty, końcowy odczyt i profilowe potwierdzenia nie są zastępowane tym tekstem |
+| FINAL-AS-BUILT | Kumulatywny opis, publikacja/readback/freeze, właściwe PMOS/PHR/MEMOROS | PASS; dokument opublikowany na authority main 9d90de26, zdalny hash readback zgodny; PMOS CLOSEOUT_COMPLETE, PHR PUBLISHED i MEMOROS DELIVERED/ACK odczytane |
 
 Funkcjonalne dowody: realne UI 01.12.2026 20:48–20:55Z; końcowy AppShell/prepared Brent smoke około21:13Z. Copper request `d372cb1f-a79c-43cc-8379-ed0a25188df7`, WTI `98119ed4-d7b2-4385-9e7f-ea186b53c6dd`, oil `1cb5a47e-26a7-4cc1-a19d-316ecff6c204`, advanced `603c6447-7d9d-4578-bb45-850603e21244`. Kontekst ma osobne przyjęcia i rzeczywiste wywołania Source. Szczegóły liczników, kodu i eksploatacji w AS-BUILT. Pakiet lokalny `artifacts/finder-e2-20261201` zawiera BUSINESS-ACCEPTANCE-RESULTS.json, niezmienione oryginalne proofZIP, SQL execution logs i cztery screenshoty; nie zawiera eksportu sekretów w dokumentacji.
 
@@ -131,12 +131,22 @@ Funkcjonalne dowody: realne UI 01.12.2026 20:48–20:55Z; końcowy AppShell/prep
 
 | Cykl | Wynik / baseline / freeze |
 |---|---|
-| C01 / Recovery E1+E2 /01.12.2026 | Funkcjonalny wynik VERIFIED, zakres bez obniżenia DoD; pierwszy kumulatywny AS-BUILT v1.0. Freeze i publikacja zostaną potwierdzone odczytem rzeczywistego commita, bez wymyślania własnego SHA. |
+| C01 / Recovery E1+E2 /01.12.2026 | Funkcjonalny wynik VERIFIED, zakres bez obniżenia DoD; pierwszy kumulatywny AS-BUILT v1.0. Freeze fc197937693ba0caccb06f626a875bd9c823c9ac; publikacja authority main 9d90de26b980f7288688fe7c455f3c728522dd06 i readback obu plików zgodny. PMOS/PHR/MEMOROS zamknięte poniżej. |
 
 LCC: od przekazania do użytkowania baseline to c51 + Rootpolicyv3 / Sourcepolicyv2 / revision421 / binding63,65,5 / delegationSaaSv2. Stan technicznego lease 31.12.2026 20:22:49.745937Z, zwykła rola CURRENT. Dalsze obserwacje odnoszą się do tej samej Karty, z zachowaniem mandatów. Nie ma funkcjonalnego otwartego blokera. POST-E2-REVIEW-01 (pełny prywatny Preview) pozostaje niezależną pracą architektoniczną, nie warunkiem tej naprawy. Przyszłe poszerzenia licencji/produktu wymagają właściwej decyzji.
 
-Następny krok: chroniona publikacja tej Karty i AS-BUILT, readback freeze, następnie istniejący kanoniczny PMOS/PHR/MEMOROS. Nie uruchamiać ponownie productCI, SQL ani deploymentu z powodu samej dokumentacji.
+Następny krok: użytkowanie działającego Findera i niezależny przegląd końcowego handoffu. Brak pozostałej autoryzowanej naprawy. Nie uruchamiać ponownie productCI, SQL ani deploymentu z powodu samej dokumentacji.
 
 ### Freeze C01
 
-AS-BUILT v1.0: [niezmienna rewizja fc197937693ba0caccb06f626a875bd9c823c9ac](https://github.com/profitia/SG-dev/blob/fc197937693ba0caccb06f626a875bd9c823c9ac/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md). Branch/ref odczytany na GitHub; authority-main readback oraz finalne PMOS/PHR/MEMOROS pozostają końcową czynnością E2.
+AS-BUILT v1.0: [niezmienna rewizja fc197937693ba0caccb06f626a875bd9c823c9ac](https://github.com/profitia/SG-dev/blob/fc197937693ba0caccb06f626a875bd9c823c9ac/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md). Freeze należy do historii authority main 9d90de26b980f7288688fe7c455f3c728522dd06; zdalny odczyt obu plików zgodny z lokalnymi bajtami. Resulting-main governance run46747639687 SUCCESS. Otrzymane potwierdzenia closeout poniżej.
+
+
+### Potwierdzenia formalnego closeout C01
+
+- Karta i AS-BUILT: [PR #1430](https://github.com/profitia/SG-dev/pull/1430), chroniony merge `9d90de26b980f7288688fe7c455f3c728522dd06` 01.12.2026 21:19:52Z. AS-BUILT v1.0 SHA256 `bdaddc45d997e0735df576d8c2967bd35b530ae5d814edc932b12f7ee016d0b0`; remote readback PASS. Bez zmiany runtime, producenta lub norm.
+- Istniejący SG2 task / rejestracja `cmwm31loh0000lnnn35h8xklk`: status `completed`, PMOS `CLOSEOUT_COMPLETE`, rekord `cmx57atdj0000k41oimyxrspo`, canonical completion 21:20:22.524Z; runtime integrity i archive completeness PASS. Nie tworzono drugiego begin ani nowego projektu.
+- [PHR — końcowy handoff](https://github.com/profitia/project-history-repository/blob/9a054eb6f69f3d5da96cdb121ef300704ba801d6/history/2026/12/01/2026-12-01-21-20-22Z__sg2-sg2-finder-permanent-unmetered-20261118/handoff.md): `PUBLISHED`, commit `9a054eb6f69f3d5da96cdb121ef300704ba801d6`, manifest odczytany na GitHub (blob `0ff47def4e053d950df79e26c5ddfba14bdae672`).
+- MEMOROS: `DELIVERED`, faktyczny ACK `threadId=cmx57av4201m31glbbvx0gnuw`, `sourceRecordId=3f627839-f0db-4af9-9f18-934712b06ccb`. Zapis potwierdzony kanonicznym odczytem PMOS; asynchroniczne przetwarzanie wiedzy miało stan STARTED/pending, nie deklarowano KNOWLEDGE_READY.
+- Końcowy HANDOFF w PMOS potwierdza `PENDING_ARTIFACT_SLOT_FINAL = CLEAR`; plik pending nie istnieje. Immutable PHR snapshot zachowuje stan sprzed końcowego clear (`OCCUPIED`, postcondition publikacji); nie nadpisano go dla kosmetycznego PASS. Ostateczny odczyt PMOS/CLEAR stanowi późniejszy dowód.
+- BUSINESS_OUTCOME = VERIFIED; FINAL-01–08 i FINAL-AS-BUILT = PASS w podanych granicach dowodowych. Osobisty odbiór Ownera nie jest deklarowany ani zastępowany automatycznym potwierdzeniem. Karta pozostaje jednym rejestrem LCC i dalszej ewolucji.
