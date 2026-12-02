@@ -3142,9 +3142,8 @@ export function RawDataView({
     }
   }, [benchmarkSeriesId, isForecastPortfolioVariant, preparedReadsOnly])
 
-  const selectedCapabilityNeedsRefresh = selectedCapabilityVariant?.currentReadiness !== 'READY'
-    || !isSelectedVerificationPrepared(selectedCapabilityVariant, selectedProgressiveVariant)
-    || pendingFullNativeCommand
+  const selectedCapabilityReady = selectedCapabilityVariant?.currentReadiness === 'READY'
+    && isSelectedVerificationPrepared(selectedCapabilityVariant, selectedProgressiveVariant)
 
   useEffect(() => {
     if (
@@ -3153,7 +3152,7 @@ export function RawDataView({
       || !benchmarkSeriesId
       || !showForecast
       || forecastCapabilityState !== 'ready'
-      || !selectedCapabilityNeedsRefresh
+      || (selectedCapabilityReady && !pendingFullNativeCommand)
     ) {
       return
     }
@@ -3213,7 +3212,7 @@ export function RawDataView({
     forecastModel,
     isForecastPortfolioVariant,
     preparedReadsOnly,
-    selectedCapabilityNeedsRefresh,
+    selectedCapabilityReady,
     selectedForecastTargetBasis,
     showForecast,
     showForecastVerification,
