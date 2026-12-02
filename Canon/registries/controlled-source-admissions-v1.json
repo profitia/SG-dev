@@ -15595,6 +15595,49 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-INVITATION-LIFECYCLE-20261201:COHORT-20261202",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-INVITATION-LIFECYCLE-20261201",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a232f4-9190-7f12-bd2e-277b0798f0e1:C01-E1-COHORT-ISOLATION-20261202",
+      "sourceSha": "fad908c9ebb34e51596a4b1bc353f8a35c98354f",
+      "baseSha": "10f27f3934eb92bfaed590870314a4b1186acda2",
+      "validFrom": "2026-12-02T15:50:02Z",
+      "validUntil": "2026-12-09T17:00:00Z",
+      "files": [
+        {
+          "path": "apps/identity-runtime/src/main.ts",
+          "blob": "567918cb1b20ad115e665bf2460098cafd57260b",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/organisation-store.ts",
+          "blob": "db0e7ef99faeedce55ffaab50c1e8d1b8209e671",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/organisation-store.test.mjs",
+          "blob": "0b64240022786259e18fa4bbf49c6f050ff19eb1",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
