@@ -22,12 +22,12 @@
 | Status | Ustalenie |
 | --- | --- |
 | Dyspozycja Ownera | Istniejący **SG Continuous UX/UI Optimization** to dedykowany Codespace tej inicjatywy. Owner podał adres IDE w bieżącym czacie. |
-| Potwierdzone · GitHub Codespaces API, 02.12.2026 | Zgodna nazwa i identyfikator wskazanego hosta, repozytorium `profitia/SG-dev`, stan API `Available`, owner i płatnik `profitia`. Maszyna 2 vCPU / 8 GB RAM / 32 GB, West Europe. Auto-stop po 30 min, skonfigurowana retencja 30 dni, API nie zwróciło terminu wygaśnięcia. |
-| Potwierdzone · migawka Git z API | Ref `main`, ahead/behind 0/0, flagi zmian niezatwierdzonych i niewypchniętych `false`. Jest to migawka providera, pełny SHA hosta i lokalny stan pozostają do potwierdzenia. |
-| Dostęp i widoczność | Adres i techniczny identyfikator IDE pozostają w prywatnym obiegu. Referencje to wpis w sekcji [Twoje Codespaces](https://github.com/codespaces) po zalogowaniu na konto właściciela oraz zadanie publikacji w prywatnym PHR. |
-| Do potwierdzenia we właściwym mandacie | Katalog checkoutu, HEAD, pliki lokalne/ignorowane, aktywny task/PR, faktyczna ścieżka devcontainer (pole API `null`), binding profilu, sposób uruchomienia i odtworzenia. Rejestr wskazuje odrębne recepty `.devcontainer/architecture/devcontainer.json`, `.devcontainer/sg2/devcontainer.json` i `.devcontainer/srm/devcontainer.json`. Dedykowany host nie figuruje jako osobny profil ani jako standardowy workspace `SG-dev Architecture`. |
-| Prywatne Preview | Potrzebne w C01. Port, URL, widoczność Private, tożsamość aplikacyjna, reprezentatywny widok, rzeczywiste bindingi i odczyty są do ustalenia. Odczyt metadanych przeprowadzono bez uruchamiania hosta. |
-| Start i recovery | Oprzeć na [aktywnym runbooku](../../../runbooks/parallel-development-workspaces-v1.md) i rzeczywiście używanej recepturze. Po autoryzacji utrwalić przypięty Git SHA, komendę startu, prywatny port, konieczne uprawnienia i właściciela ciągłości. Przed zmianami potwierdzić stan lokalnej pracy i efektywną retencję. |
+| Potwierdzone · GitHub i terminal (02.12.2026) | `profitia/SG-dev`, `/workspaces/SG-dev`. Wznowiono wskazany istniejący host i zaktualizowano czysty `main` metodą fast-forward. Odczytana rewizja pakietu SG2: `d1fddaa79a3e8252f20c9020aa1a45f03fcc199b`. Maszyna 2 vCPU / 8 GB RAM / 32 GB, West Europe, płatnik `profitia`. |
+| Auto-stop i zachowanie | Auto-stop po 30 minutach. GitHub API pokazuje okres 30 dni, a menu tego Codespace oferuje **Auto-delete codespace**, co oznacza, że zachowanie bez automatycznego usuwania jest już włączone. |
+| Dostęp i widoczność | Adres i techniczny identyfikator IDE pozostają w prywatnym obiegu. Referencje to wpis w sekcji [Twoje Codespaces](https://github.com/codespaces) po zalogowaniu na konto właściciela oraz zapis profilowy PHR. |
+| Faktyczny devcontainer | Domyślny obraz Codespaces `mcr.microsoft.com/vscode/devcontainers/universal:latest`, Node `v24.22.2`, npm `11.19.1`, bez wybranego pliku devcontainer i bez wstępnych portów. Recepta repozytorium dla SG2 to `.devcontainer/sg2/devcontainer.json`. Tożsamość zadań pozostaje w profilach ARCHITECTURE (T01/T03) i SG2 (T02). |
+| Start i odtworzenie | Otworzyć ten sam Codespace, sprawdzić `git status` i właściwą rewizję, wykonać bezpieczny fast-forward przy braku zmian. W `apps/sg-runtime` sprawdził się `npm ci --install-links --ignore-scripts --include=dev --no-audit --no-fund` z własnym odczytowym dostępem Codespace do GitHub Packages. Po usunięciu tokenów z procesu wykonać generację klienta Prisma z obu schematów bez migracji. Wznowienie korzysta z osobnego, właściwego dopuszczenia Identity/E1 dla lokalnego procesu. |
+| Prywatne Preview | Rzeczywisty `sg-runtime` odpowiada na lokalnym porcie 3001 (zdrowie, Development). `/api/account` zwróciło 503 i `authenticated: false` bez konfiguracji Identity/E1. Podgląd do odbioru jest w przygotowaniu. |
 
 ## 1. Potrzeba użytkownika i oczekiwany rezultat
 
@@ -134,7 +134,7 @@ T01 → T02 → T03. Niezależne weryfikacje wewnątrz uruchomionego etapu mogą
 | --- | --- | --- | --- | --- |
 | C01/E1 | W_TOKU | ARCHITECTURE · mandat D-08 | Start 02.12.2026 | Rozliczyć gotowość, Preview i odbiór Ownera. |
 | C01/E1/E1-T01 | W_TOKU | ARCHITECTURE · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T01` | Start i PMOS begin 02.12.2026 | Potwierdzić punkt startu, właściwy profil i odtwarzalność. |
-| C01/E1/E1-T02 | NIE_ROZPOCZĘTY | SG2 · ownerzy połączeń wg potrzeb | — | Po T01 wybrać i sprawdzić prywatny reprezentatywny widok. |
+| C01/E1/E1-T02 | W_TOKU | SG2 · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T02` | Start i PMOS begin 02.12.2026. Instalacja przypiętych zależności i test procesu lokalnego wykonane. | Potwierdzić dopuszczenie Identity/E1 i chroniony odczyt z prywatnego originu. |
 | C01/E1/E1-T03 | NIE_ROZPOCZĘTY | ARCHITECTURE | — | Po T02 rozliczyć odbiór i freeze. |
 
 Backlog UX jest pusty na 02.12.2026. Przy pierwszym zgłoszeniu dopisać `UX-001`, datę, widok, oczekiwany rezultat, taskId/profil, stan, dowody i następny krok. Tutaj odnotowuje się też obserwacje Live Check & Correction. Referencje do PR i SHA, CI, prywatnego Preview, odbioru, potencjalnego wydania i PHR dopisuje się po uzyskaniu danych.
@@ -180,7 +180,7 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 
 ## 7. Otwarte kwestie
 
-- Dokładny HEAD i profil istniejącego Codespace, faktyczny devcontainer, stan lokalny, odtwarzalny start, koszt oraz warunki utrzymania. Status `Available` i migawka Gita wystarczają do potwierdzenia zasobu.
+- Potwierdzono checkout, obraz i retencję istniejącego hosta. Faktyczne naliczenie kosztu pozostaje do odczytu. Start chronionego widoku wymaga dopuszczonej konfiguracji Identity/E1 dla dokładnego originu.
 - Reprezentatywny widok, prywatny port i dostęp Ownera, konieczne bindingi oraz rzeczywista izolacja pozostają zakresem testu gotowości C01.
 - Projekt i roadmapa przyjęte w D-07. Aktywne ścieżki optymalizacji i wcześniejsze odbiory innych projektów są źródłami do ponownego użycia w granicach ich właściwych dowodów.
 
