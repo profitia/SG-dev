@@ -15,7 +15,7 @@
 | Mandat historyczny C01 | **DEC-24 · IMMEDIATE DEVELOPMENT RESTORATION.** Przywrócono zwykłą ścieżkę SG2, SRM i ARCHITECTURE oraz zdjęto blokadę koordynacyjną #1344. Globalna aktywacja GV-02 i auto-merge pozostają HOLD. |
 | Odbiór E1 | **OWNER_ACCEPTED / SUCCESS** · 21.11.2026 |
 | Status C02 / E6 | **C02 ZAKOŃCZONY · E6-T01–T02 i C02/QW-01–06 PASS · 30.11.2026.** Pełny SG2 28 min 12 s. Dowody techniczne, FINAL-AS-BUILT v1.1 i zamknięte continuity trzech profili w §11.9. |
-| Status C03 / E7 | **URUCHOMIONY PRZEZ OWNERA · W TOKU.** Zakres, mandat i kryteria odbioru w §14. |
+| Status C03 / E7 | **W TOKU · P1 selektywnie zawieszony z powodu wspólnych wejść SDK. P0/P2 kontynuowane niezależnie w granicach mandatu.** Mandat i kryteria odbioru w §14. Zmiana kolejności w §15.7. |
 
 ## 1. Potrzeba biznesowa i rezultat
 
@@ -76,7 +76,7 @@ Krótka walidacja R1 obejmuje dokładnego kandydata, w tym test osadzonego kompo
 | **GV-02** | Odpowiednie wymagane dowody CI, merge i release | P1 | B / R4 | GV-01 lub kompatybilny kontroler | **PRZYJĘTE CZĘŚCIOWO** · #1339 technicznie dostarczony, #1345 dowodowo PASS. W backlogu ochrona przed użyciem nieważnego dowodu, rzeczywisty publikator pełnych ścieżek, trwałe auto-merge i nieodebrany test UI. |
 | **RL-01** | Warunkowe zmniejszenie kosztu wydawania i sprzężenia SG2/Findera z SHA/Neon — **CONDITIONAL w E5, bez ingerencji przy HOLD** | P2 | B; C wyłącznie po dowodzie / R4 | Analiza wariantów, test recovery | WARUNKOWY / POZA AKTYWNYM ZAKRESEM E5 |
 | **RL-02** | Warunkowa koordynacja wydań wielousługowych, bezpieczna promocja i rollback — **CONDITIONAL w E5** | P2 | B; C wyłącznie po dowodzie / R3–R4 | RL-01 lub osobna analiza | WARUNKOWY / POZA AKTYWNYM ZAKRESEM E5 |
-| **SDK-01** | **Modular SDK Qualification & BSDC Integration** · równoległa kwalifikacja niezależnych widoków wejść SDK | Priorytetowy kolejny cykl **C04 / E8** | BR-05 / BR-09 | Osobny mandat z ochroną Source/GSL i niezależnym wystawcą | ROADMAPA ZATWIERDZONA · implementacja przed odrębnym GO E8 pozostaje wstrzymana. |
+| **SDK-01** | **Universal Task-Dedicated SDK Snapshot & BSDC Development Provisioning** | **C04/E8 — przyspieszony, przed wznowieniem zablokowanego P1** | BR-05 / BR-09 | Osobny mandat z ochroną Source/GSL i niezależnym wystawcą | KIERUNEK ZATWIERDZONY · oczekuje na odrębny mandat E8. |
 | **SYNC-01** | Selective Integration & Synchronization Optimization — stabilna kwalifikacja i ograniczone oczekiwanie gotowych niezależnych kandydatów | P1 — wysoki, po SDK-01 | A jako cel operacyjny; B dla ograniczonego przełączenia; R3/R4 według rzeczywistej delty | BR-03–05, BR-07–09; istniejący koordynator; residual scope po SDK-01 | ROADMAPA ZATWIERDZONA · wymagany odrębny mandat C05/E9 |
 | **QUAL-01** | Qualification & Evidence Reuse Optimization — minimalna liczba pełnych przebiegów, niezależne dowody i aktualna autoryzacja | P1 — wysoki, po SDK-01 | A jako cel operacyjny; B dla ograniczonego przełączenia; R3/R4 według rzeczywistej delty | CI-03, GV-01/GV-02, BR-05/08/09, SDK-01, DOC-01 | ROADMAPA ZATWIERDZONA · wymagany odrębny mandat C05/E9 |
 | **DOC-01** | **Lightweight Reference Documentation Publication** · lekka chroniona publikacja dokumentacji referencyjnej | Backlog | CI-03 / BR-09 | Rozdzielenie czystej dokumentacji od zmiany routingu, integralności SDK lub reguł zaufania | ROADMAPA ZATWIERDZONA · odrębne dopuszczenie wdrożenia · [#1416](https://github.com/profitia/SG-dev/pull/1416). |
@@ -702,6 +702,8 @@ Cykl wykorzystuje przyjęte C01/DEC-24, C02/E6, #1374 i #1378. [Baseline #1378](
 
 [Parallel Development](arch-parallel-development-20261129.md) prowadzi własny C05/E2. C01 i C04 są odebrane. C03 wykorzystuje rzeczywiście zweryfikowane Preview, uprawnienia i łączność projektów. Gotowość poszczególnych prób zależy od ich faktycznych wejść. Implementacja koordynacji może postępować równolegle.
 
+**Decyzja Ownera · 02.12.2026 · SDK-01 First.** P1 przechodzi w selektywny HOLD ze względu na wspólne wejścia SDK. P0 i P2 biegną niezależnie w granicach ważnego mandatu. Kryteria BR-01–BR-10, termin, budżet i pierwotny pomiar pozostają wiążące. Warunek wznowienia P1 określa §15.7.
+
 ### Zakres i model wykonania
 
 Pięć rzeczywistych inicjatyw BSDC prowadzi niezależne iteracje w dedykowanych Codespaces z prywatnymi Preview. Koordynacja wykorzystuje PR, rzeczywiste SHA, zadania i dowody z istniejących źródeł. Na checkpointach i po zmianie podstawy sprawdza drift, kolizje tekstowe Git oraz współdzielone API/SDK, konfigurację, migracje, Identity/E1, Source i zasoby deploymentu. Używa izolowanych próbnych kompozycji i adekwatnych kontroli kontraktów przed rezerwacją pełnej kwalifikacji.
@@ -793,7 +795,7 @@ Trzy niezależne strumienie to pilot środowisk, selektywna kwalifikacja i wydan
 
 ## 15. Continuous Development Optimization — roadmapa po C03/E7
 
-**Decyzja Ownera · 02.12.2026.** Zatwierdzono kolejność roadmapy i zasadę DEVELOPMENT & RELEASE CONTINUITY. C03/E7 nadal obejmuje pełny odbiór P0–P2 i BR-01–BR-10. SDK-01, SYNC-01, QUAL-01 i DOC-01 wymagają odrębnych mandatów wykonawczych.
+**Decyzja Ownera · 02.12.2026.** Zatwierdzono kolejność roadmapy i zasadę DEVELOPMENT & RELEASE CONTINUITY. C03/E7 nadal obejmuje pełny odbiór P0–P2 i BR-01–BR-10. SDK-01, SYNC-01, QUAL-01 i DOC-01 wymagają odrębnych mandatów wykonawczych. Późniejsza decyzja tego dnia zmieniła kolejność realizacji zgodnie z §15.7.
 
 ### 15.1. Wymaganie nadrzędne: DEVELOPMENT & RELEASE CONTINUITY
 
@@ -822,12 +824,14 @@ Pierwotna autoryzacja Source wygasła 02.12 05:31:38.903 CET. [#1433](https://gi
 
 | Cykl / pozycja | Rezultat | Warunek następnego kroku |
 | --- | --- | --- |
-| C03/E7 — bieżący | Oryginalny odbiór P0–P2 i BR-01–BR-10; rzeczywiste P1 release i bezpieczna delegacja P2 | Bez zmiany mandatu, budżetu, DoD ani automatycznego uruchomienia E8 |
-| C04/E8 — SDK-01 | Niezależne, wersjonowane profile / widoki integralności rzeczywistych wejść i zależności, wspólne SDK Core, bez duplikacji rdzenia; trwałe powiązanie z PDR/BSDC, przy zachowaniu niezależnej kwalifikacji | Pilot dwóch rozłącznych torów; pomiar residual scope SYNC/QUAL; osobny mandat E8 |
-| C05/E9 — SYNC-01 + QUAL-01 | Wykorzystanie istniejącego koordynatora i weryfikatorów; wyłącznie pozostała po E8 delta gwarancji postępu i dowodów | Odrębny mandat po ocenie E8; nie trzeba implementować pozycji, które E8 już rozwiązał |
+| C03/E7 — P0 i P2 | Niezależne odbiory Preview i egzekwowanie ważności atestacji dla bezpiecznej delegacji | Kontynuacja w ważnym mandacie C03, z pełnymi BR-01–BR-10 |
+| C03/E7 — P1 | Selektywny HOLD kwalifikacji #1438 i batcha | Zachować freeze, zamrożone bloby, odmowy, dowody i liczniki |
+| C04/E8 — SDK-01 | Przyspieszony pilot uniwersalnej rezerwacji i chronionej kwalifikacji snapshotów na wspólnym SDK Core | Odrębny mandat E8. Dwa rozłączne tory oraz pomiar efektu |
+| Powrót do C03/E7 — P1 | Kwalifikacja, integracja, wydanie Development i odbiór batcha | Stosowalność chronionego mechanizmu SDK oraz aktualne wymagane dopuszczenia exact, Source i release |
+| C05/E9 — SYNC-01 + QUAL-01 | Wykorzystanie istniejącego koordynatora i weryfikatorów do rozliczenia pozostałych wymagań | Ocena po odbiorze E8 i rozliczeniu C03. Odrębny mandat E9 |
 | DOC-01 | Lekka publikacja dokumentacji referencyjnej bez nieuzasadnionych zmian zaufanego kontrolera i SDK | Zachować w roadmapie; ocenić residual scope po odbiorze SDK-01, osobny mandat; dopuszczalny niezależny szybki pilot tylko jeśli wcześniej autoryzowany i bez kolizji |
 
-C03 zawiera już candidate freeze, detekcję driftu, selekcję grup, konfliktów, reuse, odrębne wydanie i pomiary. Nie odtwarzać tych elementów. SDK-01 usuwa globalną rezerwację selektora i rozdziela rzeczywiste grafy wejść; trwała identyfikacja profilu BSDC nie zamraża funkcjonalności na jednej wersji SDK i nie udziela uprawnień. SYNC-01 dotyczy pozostałego problemu postępu integracji i release mimo niematerialnego driftu; QUAL-01 dotyczy równoważności dowodów i liczby powtórzeń poza samym selektorem. Ciągłość developmentu obowiązuje każdy cykl. Nie tworzyć osobnej inicjatywy, kolejnego koordynatora ani globalnej bramki. Oznaczenie C05/E9 odnosi się do tej inicjatywy, nie do osobnego projektu Parallel Development.
+C03 zawiera już candidate freeze, detekcję driftu, selekcję grup, konfliktów, reuse, odrębne wydanie i pomiary. Nie odtwarzać tych elementów. SDK-01 ma usunąć globalną rezerwację selektora i rozdzielić rzeczywiste grafy wejść; trwała identyfikacja profilu BSDC nie zamraża funkcjonalności na jednej wersji SDK i nie udziela uprawnień. SYNC-01 dotyczy pozostałego problemu postępu integracji i release mimo niematerialnego driftu; QUAL-01 dotyczy równoważności dowodów i liczby powtórzeń poza samym selektorem. Ciągłość developmentu obowiązuje każdy cykl. Nie tworzyć osobnej inicjatywy, kolejnego koordynatora ani globalnej bramki. Oznaczenie C05/E9 odnosi się do tej inicjatywy, nie do osobnego projektu Parallel Development.
 
 ### 15.4. SYNC-01 — proponowany Business DoD (residual scope)
 
@@ -850,4 +854,90 @@ C03 zawiera już candidate freeze, detekcję driftu, selekcję grup, konfliktów
 
 Mierzyć READY → FREEZE → QUALIFICATION → MERGE → LIVE → BUSINESS ACCEPTANCE. Utrzymywać znacznik pierwszej gotowości, czas oczekiwania na współdzielony zasób, zmiany HEAD bez zmiany produktu, materialne/niematerialne odświeżenia, liczbę pełnych przebiegów i verification-only, przyczyny ponowień, runner-min, koszt jeśli dostępny, formalnie wymagane i zbędne interwencje Ownera oraz rzeczywiście zakończone funkcjonalności. Rozróżniać czas kalendarzowy od sumy runnerów. Mierzyć też nieplanowane przerwy w istniejących ścieżkach developmentu i release spowodowane optymalizacją. Wymaganie docelowe: zero planowych globalnych freeze; lokalne okna rejestrowane i ograniczane do koniecznego zakresu. Nie nakładać nowych formalnych bramek dokumentacyjnych dla każdego taska.
 
-Po odbiorze SDK-01 przypisać każdemu wymaganiu SYNC-01, QUAL-01 i DOC-01 wynik COVERED / RESIDUAL / NOT VERIFIED i dowód; skreślić z dalszej implementacji elementy już spełnione, zachowując historię i kryteria. Czas, budżet, konkretna metoda, zakres pilotów i autoryzacja następnego cyklu wymagają odrębnej decyzji. Decyzja z 02.12.2026 zatwierdza roadmapę. Wykonanie bieżącego C03/E7 ma dotychczasowe granice, a każdy późniejszy zakres wymaga odrębnego mandatu.
+Po odbiorze SDK-01 wrócić do C03/P1 na warunkach §15.7. Po rozliczeniu obu zakresów przypisać każdemu wymaganiu SYNC-01, QUAL-01 i DOC-01 wynik COVERED / RESIDUAL / NOT VERIFIED oraz dowód. Wyłączyć z dalszej implementacji elementy już spełnione i zachować ich historię oraz kryteria. Czas, budżet, zakres pilotów i autoryzacja kolejnych cykli wymagają odrębnego mandatu. Bieżące wykonanie C03/E7 zachowuje dotychczasowe granice.
+
+## 15.7. Decyzja Ownera · 02.12.2026 · SDK-01 First / Universal Task-Dedicated SDK Snapshot
+
+### 15.7.1. Zmiana kolejności i uzasadnienie
+
+Dotychczasowe założenie zamknięcia całego C03/E7 przed SDK-01 ulega zmianie. Kolejne zależne pakiety P1 wymagały ponownego wiązania wspólnego deskryptora, kontrolera i aktualnej podstawy. Zaobserwowano powtarzające się odnowienia i ponowną kompozycję bez rozpoczęcia docelowego kontrolowanego CI. Jest to materialny problem integracyjny, nie dowód niepowodzenia całego C03 ani dowód, że SDK jest jedynym blokerem P0/P2.
+
+| Kolejność | Zakres | Decyzja i warunek |
+| --- | --- | --- |
+| C03/E7 — P0 i P2 | Niezależne odbiory Preview, egzekwowanie ważności atestacji | Kontynuować w dotychczasowym, ważnym mandacie, bez uzależniania od E8 tam, gdzie brak rzeczywistej zależności. |
+| C03/E7 — P1 | Selektywne zawieszenie powtarzalnej kwalifikacji #1438 | Zachować freeze 01.12.2026 07:22:16 CET, zamrożone bloby, historyczne odmowy, wszystkie dowody i liczniki. Nie uruchamiać kolejnych kosztownych prób wyłącznie w celu regeneracji wspólnego widoku. |
+| C04/E8 — SDK-01 | Uniwersalny mechanizm rezerwacji i chronionej kwalifikacji snapshotów | Przyspieszony priorytet. Osobny mandat E8. Pierwszy ograniczony pilot: wykorzystać istniejące mechanizmy, nie rozpoczynać przebudowy całego SDK. |
+| Powrót do C03/E7 — P1 | Rzeczywista kwalifikacja, integracja, release i odbiór #1438 oraz batcha | Po wykazaniu stosowalności chronionego mechanizmu SDK i aktualnym exact GO/Source/release tam, gdzie wymagane. Nie uznawać P1 za odebrany na podstawie samego E8. |
+| C05/E9 — SYNC-01 / QUAL-01 | Pozostałe problemy postępu i reuse dowodów | Ocena COVERED / RESIDUAL / NOT VERIFIED po E8 i rozliczeniu C03; odrębny mandat. DOC-01 zachowuje dotychczasowe miejsce. |
+
+C03 pozostaje otwarty. Nie resetować pierwotnego pomiaru ani nie ukrywać czasu HOLD; raportować osobno czas aktywnej pracy i oczekiwania. Nie przedłużać samoczynnie mandatów, dopuszczeń i budżetów. ZERO GLOBAL DEVELOPMENT FREEZE: niezależne projekty zachowują działającą ścieżkę standardową, a wspólne zasoby zapisowe są ograniczane tylko w rzeczywiście niezbędnym zakresie.
+
+**Dowody projektowe:** [#1438](https://github.com/profitia/SG-dev/pull/1438), [#1449](https://github.com/profitia/SG-dev/pull/1449), [checkpoint PHR C03](https://github.com/profitia/project-history-repository/blob/8d1d4697c13f564ea3bfea4ab871a0dd09cb7c14/reports/2026/12/02/ARCHITECTURE/ARCH-DEV-RELEASE-OPT-20261121-C03-BR/C03-E7-P1-SHARED-SDK-PREFLIGHT-CHECKPOINT.md). PoC `Forecasts-E1-task-sdk-snapshot-PoC.zip`: według zachowanych logów 35/35 testów `private-operation-host.test.mjs` w ok. 44 s, 1712 wejść, 8 baz historycznych, 9 dowodów pokrycia, 61 zachowanych dowodów, odrzucone podmiany digestu, SQL036 i dowodów. PoC potwierdza lokalną wykonalność, nie chronioną integrację ani docelowe oszczędności end-to-end. Lokalny adapter przechwytujący import nie jest dopuszczonym zaufanym kwalifikatorem. Punkt wyjścia w kodzie: [`sdkSourceContext(current, historical, {recordPath})`](https://github.com/profitia/SG-dev/blob/main/packages/platform-contracts/test/sdk-source-context.mjs).
+
+### 15.7.2. Uniwersalny model — jeden SDK Core, wiele widoków
+
+Celem jest jeden uniwersalny mechanizm generowania, odtwarzania, wersjonowania, selekcji i niezależnej weryfikacji snapshotów istniejącego SDK. Nie tworzyć odrębnych SDK Core, trwałych forków, selektorów zaszytych pod konkretne taski ani dodatkowego konkurencyjnego control plane. Mechanizm ma działać dla nieznanych dziś projektów bez dodawania ich identyfikatorów do kodu kwalifikatora.
+
+Rozróżnić:
+
+- **SDK Core** — wspólne kanoniczne kontrakty, kod i polityki.
+- **Profil BSDC** — trwała logiczna tożsamość kontekstu SDK inicjatywy, powiązana z `initiativeId`, właściwym `projectKey`, Kartą PDR i authority. Nie jest zamrożeniem na jednej wersji SDK, nie przyznaje uprawnień.
+- **Task Snapshot** — niezmienna rewizja deskryptora integralności dla konkretnego taska, jego rzeczywistej kompozycji Producer–Consumer i zależności. Kolejne rewizje współistnieją; nie nadpisują historii i nie unieważniają automatycznie niezależnych snapshotów.
+- **Kwalifikacja / admission** — odrębny, zaufany i aktualny dowód dopuszczenia konkretnego kandydata. Samo zarezerwowanie profilu, snapshotu lub uzyskanie lokalnego PASS nie daje prawa do merge, dostępu do danych, zmian uprawnień ani release.
+
+Zakres fizycznych wejść musi być pełny i odtwarzalny z rzeczywistych obiektów Git. W pierwszym pilocie dopuszcza się pełny deskryptor zamiast przedwczesnego dzielenia grafu, o ile zapewnia niezależność widoków i zachowanie wszystkich asercji. Docelowo dobierać rzeczywiste przechodnie zależności, nie usuwać z mapy niewygodnych wejść. Zmiany wspólnego Core, migracji, producenta, kontraktu konsumenta lub polityki nadal wymagają oceny wpływu na rzeczywistych odbiorców.
+
+### 15.7.3. Rezerwacja w lifecycle — BSDC Development Provisioning
+
+**Wymaganie projektowe Ownera:** mechanizm rezerwacji ma działać już przy tworzeniu Karty BSDC albo taska, nie dopiero w chwili odmowy SDK. Rezerwacja to przede wszystkim przydział logicznej tożsamości i kontekstu, nie wyłączna blokada współdzielonego zasobu ani uprawnienie do jego użycia. Przy tworzeniu Karty w fazie konsultacji rejestrować planowane zasoby i wymagane powiązania; faktyczne przydzielenie chronionych/płatnych zasobów następuje automatycznie w granicach właściwego mandatu. Nie blokować konsultacji przez brak fizycznego Codespace lub snapshotu dla jeszcze nieistniejącego kandydata.
+
+| Zasób | Poziom Karty BSDC | Poziom taska / iteracji |
+| --- | --- | --- |
+| Karta i routing | Trwałe `initiativeId`, profil ARCHITECTURE/SG2/SRM, authority, PDR | Dziedziczenie inicjatywy i rzeczywistego routingu, jednoznaczne `taskId` |
+| Codespace | Trwała dedykowana przestrzeń, przypisanie lub reużycie zgodne z profilem | Dziedziczenie, odtworzenie i izolacja checkoutu według potrzeb, bez stałego brancha integracyjnego |
+| SDK profile | Automatyczna rezerwacja tożsamości dla technicznej Karty, początkowy stan i odniesienie do canonical Core | Dziedziczenie profilu; bez osobnego Core |
+| SDK snapshot | Początkowa rewizja z dostępnej rzeczywistej podstawy; jeżeli kandydat jeszcze nie istnieje, logiczna rezerwacja i stan oczekujący | Automatyczny indywidualny snapshot rzeczywistych wejść przy inicjalizacji taska, następne niezmienne rewizje przy materialnej zmianie |
+| PMOS | Właściwy istniejący profil i środowisko zgodnie z routingiem | Właściwa rejestracja i continuity istniejącego taska lub nowego taskId, zgodnie z preflight; bez równoległego PMOS |
+| PHR | Właściwa istniejąca ścieżka historii projektu | Dowody, decyzje, wyniki i punkty wznowienia, wyłącznie gdy wymaga ich aktywny profil |
+| Private Preview | Rezerwacja/przypisanie gdy wymaga tego odbiór aplikacyjny | Dziedziczenie lub izolowany port/origin; dopuszczone bindingi, rzeczywiste dowody działania |
+| Dane i usługi | Plan izolacji, wymagane zależności i uprawnienia | Przydział tylko gdy potrzebny i autoryzowany, bez kopiowania sekretów lub praw innych projektów |
+
+Dla nowych Kart i tasków przewidzianych do pracy technicznej rezerwacja profilu/snapshotu jest domyślna i obowiązkowa; przypadek dokumentacyjny lub nieadekwatny zakres oznaczyć jako nie dotyczy z uzasadnieniem. Nie nakładać BSDC na zwykłe zadania, które mu nie podlegają; uniwersalny mechanizm ma też obsługiwać ich własne `taskId` zgodnie z routingiem. Korzystać z istniejących metryk Karty, PMOS i PHR, bez dodatkowego ręcznego formularza, bramki lub decyzji Ownera przy każdym tasku.
+
+### 15.7.4. Przebieg mechanizmu snapshotu
+
+1. **Reserve:** przy inicjalizacji zarejestrować stabilną tożsamość profilu i taska, authority, environment, istniejący workspace oraz referencję do PDR/PMOS w stosowalnym zakresie. Operacja jest idempotentna; wznowienie nie tworzy duplikatów.
+2. **Materialize:** gdy dostępna jest rzeczywista podstawa i kompozycja, odtworzyć pełne wejścia i historyczne dowody z autentycznych obiektów Git. Wersjonowany manifest powinien wiązać co najmniej profil, task, repo, environment, canonical base, exact candidate/tree i deltę, ścieżki/mode/digests wejść, zakres zależności, wersję Core, politykę i weryfikator oraz referencje do dowodów. Nie wpisywać fikcyjnego HEAD. Lokalna kwalifikacja może poprzedzać freeze exact, lecz nie zastępuje go.
+3. **Verify:** zaufany mechanizm wybiera właściwy snapshot, weryfikuje pełną integralność, tożsamość, pokrycie i niezależne dowody. Kandydat nie może sam wybrać łatwiejszego zestawu asercji ani sam nadać sobie admission. Użyć `sdkSourceContext` / `recordPath` tam, gdzie bezpieczne, zamiast budować drugi SDK. Kontroler i weryfikator muszą pozostać niezależne od nieufnego kodu kandydata.
+4. **Refresh / reuse:** przy zmianie HEAD lub podstawy sprawdzić, czy zmieniły się rzeczywiste wejścia lub polityka. Utworzyć następną rewizję tylko gdy potrzebna; techniczny transport i ponowne wiązanie exact nadal obowiązują. Ponowne użycie dowodu tylko po niezależnym potwierdzeniu równoważności, ważności, wystawcy i obowiązującej polityki. Materialna kolizja blokuje dotknięte zależności, nie inne projekty. Nie odnawiać automatycznie uprawnień ani ważności Source.
+5. **Integrate / release:** przed chronionym merge zweryfikować rzeczywistą kompozycję i aktualne autoryzacje, zachowując strict, zero bypass, Source Admission, GSL, odrębne kwalifikacje Producer–Consumer oraz obowiązkowe kontrole. Wydanie tylko według właściwego mandatu, LKG i rollback; odbiór biznesowy osobno.
+6. **Preserve / closeout:** zachować niezmienne rewizje snapshotów, decyzje i ślad użytych dowodów, powiązanie z istniejącą Kartą/PMOS/PHR i końcowym AS-BUILT. Zwolnić tylko niepotrzebne zasoby fizyczne według aktywnych zasad retencji; nie usuwać historycznych dowodów ani resetować freeze.
+
+Powyższe określa wymagane właściwości, nie narzuca nowej bazy, konkretnego schematu rejestru, języka implementacji ani drugiej infrastruktury. Preferować najmniejszą bezpieczną deltę i istniejące mechanizmy.
+
+### 15.7.5. Migracja aktywnych zadań i wdrożenie bez zakłóceń
+
+Budować uniwersalny engine, a nie rozwiązanie dedykowane obecnym projektom. Zidentyfikować wszystkie kwalifikujące się aktywne zadania ARCHITECTURE, SG2 i SRM z rzeczywistych Kart, PMOS i Git. C03/P1, Forecasts, Oil Report Composer, Identity/Onboarding, PCI i Procurement Insights są przykładami do sprawdzenia, nie zamkniętą listą ani twierdzeniem o gotowości do migracji.
+
+- ACTIVE TASK MIGRATION: przypisać istniejące tożsamości i snapshoty bez tworzenia zastępczych Kart/tasków; zanotować MIGRATED / NOT APPLICABLE / BLOCKED z konkretną przyczyną. Nie przejmować wykonania produktowego.
+- ZERO DEVELOPMENT RESTART: zachować branch, zamrożone wejścia, pierwotne pomiary, dotychczasowe odbiory i rzeczywisty punkt wznowienia.
+- EVIDENCE PRESERVATION: ponownie użyć wyłącznie ważnych, niezależnie zweryfikowanych dowodów; nie kopiować admission między zadaniami.
+- AUTOMATIC PROVISIONING: identyczna ścieżka dla przyszłych Kart i tasków bez modyfikacji kodu per projekt.
+- NON-DISRUPTIVE MIGRATION: standardowa chroniona ścieżka pozostaje dostępna; shadow/pilot, stopniowa aktywacja, odwracalność i brak globalnego freeze. Nie tworzyć równoległych konkurencyjnych autorytatywnych kontroli.
+
+### 15.7.6. Roadmapa E8 i Business DoD
+
+| Task | Rezultat | Warunek odbioru |
+| --- | --- | --- |
+| E8-T01 | Minimalny uniwersalny mechanizm i rezerwacja logiczna | Odtwarzalny snapshot z istniejących mechanizmów, dwa rozłączne konteksty, negatywne kontrole; brak specjalnych przypadków per projekt. |
+| E8-T02 | Chroniona kwalifikacja i integracja | Zaufany wybór snapshotu, rzeczywisty hosted CI i native verification dla co najmniej dwóch niezależnych torów; odmowa podmiany, braku zależności, wygaśnięcia, obcej tożsamości i materialnego konfliktu. Co najmniej jeden rzeczywisty chroniony merge oraz dopuszczony release i odbiór, jeżeli pilot wymaga wdrożenia; nie wystarcza lokalny PoC. |
+| E8-T03 | Automatyczny provisioning i migracja | Rezerwacja przy inicjalizacji Karty/taskId, idempotencja przy wznowieniu; zastosowanie do kwalifikujących się aktywnych zadań i dowód nowego, wcześniej nieznanego kontekstu bez zmiany engine. |
+| E8-T04 | Weryfikacja efektu, kanonizacja i closeout | Pomiar czasu, pełnych CI, odświeżeń, runner-min, Owner interventions, liczby niezależnych torów i zachowanych dowodów. Po potwierdzeniu mechanizmu aktualizacja istniejącego kanonu BSDC 1.3 (i tylko rzeczywiście zależnych instrukcji) w ramach właściwej autoryzacji, kumulatywny AS-BUILT i continuity. Przygotowanie wznowienia C03/P1. |
+
+Kryteria przekrojowe: jeden wspólny Core; brak globalnego selektora wymagającego zmian dla każdego niezależnego kandydata; pełne obowiązkowe asercje; niezależność zaufania od kandydata; brak automatycznego rozszerzania uprawnień; strict i zero bypass; zachowana zgodność wsteczna i rollback. Testować reprezentatywną współbieżność, nie deklarować bez dowodu obsługi dowolnej liczby równoległych zadań. Udokumentować realne przecięcia i przypadki NOT FEASIBLE. Wymagać mierzalnej redukcji pracy przy porównywalnym zakresie, bez z góry zadanej niezweryfikowanej obietnicy skrócenia całego CI do 44 s.
+
+Preferowany pierwszy krok: ograniczony quick win z użyciem PoC; proponowany wcześniej timebox 4 h jest parametrem do rozstrzygnięcia w mandacie E8, nie przyznanym budżetem wykonawczym. Jeżeli chroniona ścieżka wymaga większej delty, przedstawić uzasadnienie i najkrótszy bezpieczny zakres, nie omijać ochrony ani nie wprowadzać globalnej pauzy.
+
+**Kanonizacja:** dopiero po potwierdzonym działaniu mechanizmu dopisać do aktywnego BSDC 1.3 obowiązek logicznej rezerwacji kontekstu przy tworzeniu Karty i taska oraz automatycznego materializowania snapshotu w autoryzowanym lifecycle. Zachować rozróżnienie konsultacji i wykonania z §6.3–6.3a oraz obecne zasady metryki §9. Nie zmieniać numeracji wersji kanonu bez odrębnego uzgodnienia. Nie tworzyć nowej bramki Ownera.
+
+**Warunek powrotu do C03/P1:** chroniony mechanizm stosowalny do rzeczywistej kompozycji P1, zachowane pierwotne wejścia, aktualny preflight i właściwe dopuszczenia. DoD C03 pozostaje w całości obowiązujące. Po rozliczeniu E8 i C03 ocenić residual scope SYNC-01, QUAL-01 i DOC-01 zgodnie z §15.6.

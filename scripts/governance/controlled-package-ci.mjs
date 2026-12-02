@@ -7573,7 +7573,7 @@ const BSDC_V13_ACTIVATION_DOCUMENTS = Object.freeze({
  'Canon/registries/governance-manifest-v2.json': ['0557c146598ea549b0c4487784889a27095c6814047a2659d584e44515f2d571', 'a03296fdad0f7cd7eaf94689393159346d7c2ec10838d8e8efcdc2a5d802f2d4'],
  'AGENTS.md': ['2863ed99d6d868a53d7b156b0dc4e31f61f1428753cd3fbfa36b4bd514d963f7', '58befdd75497a9d85ec314f90591aa48792a289059d3d49d8d177dccb4561519'],
  'Canon/registries/current-architecture-baseline-v1.json': ['cd86de412d3944a9a8502002a26daf44a94a6e2a6229aca484fb55bdd3befc1d', '47fe4af32c3ea8ba22bed86fd3258a621bab615f95489796a4d19822ad23edf2', '463ae6177f4a68507b26c3f574d7db3ab065cf3e36f535ff0fec85d17c1024e0'],
- 'Canon/v1.3-business-solution-design-and-canonization-canon.md': [null, '431bfdbf498afa0dd1c5da20dba85ab0f42b9ab1607f4ca3491c7bf8f2319b9c'],
+ 'Canon/v1.3-business-solution-design-and-canonization-canon.md': [null, '431bfdbf498afa0dd1c5da20dba85ab0f42b9ab1607f4ca3491c7bf8f2319b9c', 'efd97a25d1d32800e2b386bd41773e71f38c8d44fccba21a7c600e1d17a323e2'],
  'docs/agent-instructions/bsdc-launcher-v1.3.md': [null, 'b184cbfd0dfabf430d277bc94c47d78d069ab5c42171c7b23042791b98f56bdf'],
  'Canon/runbooks/parallel-development-workspaces-v1.md': ['f9e57a99c242db58c13c3399a7cf82c23118b2414e2148b165801792c104c9e8', '59ebe6ba9327ce9f907565addd35880191d69f83a6f34ccd26fa37fbdddb0320'],
 })

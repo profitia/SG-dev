@@ -13,7 +13,8 @@ import {postgresFixture,clerkFixture} from '../../../packages/platform-contracts
 import {createIdentityProvisioner} from '../../../packages/platform-contracts/src/identity-provisioning.mjs'
 import {createOrganisationOnboardingDraftBackend,organisationOnboardingSchemaDigest} from '../../../packages/platform-contracts/src/organisation-profile.mjs'
 import {organisationBootstrapSchemaDigest} from '../../../packages/platform-contracts/src/organisation-bootstrap.mjs'
-import {organisationLifecycleSchemaDigest,organisationAccessProjectionSchemaDigest,openOrganisationInvitation,createOrganisationLifecycleBackend} from '../../../packages/platform-contracts/src/organisation-lifecycle.mjs'
+import {organisationLifecycleSchemaDigest,organisationAccessProjectionSchemaDigest,organisationInvitationManagementSchemaDigest,openOrganisationInvitation,createOrganisationLifecycleBackend} from '../../../packages/platform-contracts/src/organisation-lifecycle.mjs'
+import {organisationInstallationSources,organisationRuntimeFunctionGrants} from '../scripts/install-organisation-lifecycle.mjs'
 import {ORGANISATION_LIFECYCLE_OPERATIONS} from '../../../packages/platform-contracts/src/operation-context.mjs'
 
 test('recipient lookup refuses partial/unverified hits, ambiguity and truncated provider responses',async()=>{
@@ -206,6 +207,55 @@ test('native organisation store commits real scoped categories and idempotent in
   const memberships=(await db.admin.query('SELECT organisation_id,status FROM profitia_access.memberships WHERE user_id=$1 ORDER BY organisation_id',[userIds.other])).rows
   assert.equal(memberships.length,2);assert(memberships.every(m=>m.status==='ACTIVE'));assert(memberships.some(m=>m.organisation_id===elsewhere))
   assert.equal((await stores.other.snapshot(actors.other.request('GET'))).organisation.organisationId,oid)
+ })
+ await t.test('explicit management rotates only the original inviter’s current token and refuses an uncertain delivery',async()=>{
+  await db.admin.query(organisationInstallationSources['014-organisation-invitation-management.sql'].sql)
+  const digest=organisationInvitationManagementSchemaDigest()
+  await db.admin.query('INSERT INTO profitia_profile.organisation_invitation_management_installation VALUES(true,$1)',[digest])
+  await db.admin.query(organisationRuntimeFunctionGrants('identity_b1_runtime','INVITATION_MANAGEMENT'))
+  const managed=createOrganisationStore({...common,client:actors.owner.client,invitationManagementSchemaDigest:digest})
+  await managed.ready()
+  const email='managed@example.test',create={commandId:randomUUID(),emails:[email]}
+  const first=await managed.sendInvitations(post(),create)
+  const expectedInvitationId=first.items[0].invitationId
+  assert(expectedInvitationId);assert.deepEqual(await managed.sendInvitations(post(),create),first)
+  const resumed=await managed.sendInvitations(post(),{commandId:randomUUID(),emails:[email]})
+  assert.deepEqual(resumed.items,[{index:0,status:'ALREADY_INVITED',invitationId:expectedInvitationId}])
+  const oldPayload=(await db.admin.query('SELECT encrypted_payload FROM profitia_profile.organisation_invitation_outbox WHERE invitation_id=$1',[expectedInvitationId])).rows[0].encrypted_payload
+  const previous=openOrganisationInvitation(oldPayload,{key,keyId:'test-key-1',invitationId:expectedInvitationId})
+  const secondInviter=createOrganisationStore({...common,client:actors.new.client,invitationManagementSchemaDigest:digest})
+  await db.admin.query(
+   "INSERT INTO profitia_access.permission_grants(grant_id,application_id,organisation_id,user_id,effect,operation,feature) VALUES($1,$2,$3,$4,'ALLOW','organisation.invitation.create','organisation_admin')",
+   [randomUUID(),cfg.applicationId,oid,userIds.new])
+  const otherRequest=()=>actors.new.request('POST')
+  assert.deepEqual((await secondInviter.sendInvitations(otherRequest(),{commandId:randomUUID(),emails:[email]})).items,
+   [{index:0,status:'ALREADY_INVITED'}])
+  assert.equal((await secondInviter.sendInvitations(otherRequest(),{commandId:randomUUID(),action:'REVOKE',email,expectedInvitationId})).items[0].status,
+   'INVITATION_UNAVAILABLE')
+
+  const resend={commandId:randomUUID(),action:'RESEND',email,expectedInvitationId}
+  await assert.rejects(owner.sendInvitations(post(),resend),e=>e.status===503)
+  const results=await Promise.all([
+   managed.sendInvitations(post(),resend),
+   managed.sendInvitations(post(),{...resend,commandId:randomUUID()})
+  ])
+  assert.deepEqual(results.map(r=>r.items[0].status).sort(),['ENQUEUED','INVITATION_UNAVAILABLE'])
+  const rotated=results.find(r=>r.items[0].status==='ENQUEUED').items[0].invitationId
+  assert(rotated);assert.notEqual(rotated,expectedInvitationId)
+  const invalidated=(await db.admin.query('SELECT i.status,o.encrypted_payload FROM profitia_profile.organisation_invitations i JOIN profitia_profile.organisation_invitation_outbox o USING(invitation_id) WHERE i.invitation_id=$1',[expectedInvitationId])).rows[0]
+  assert.deepEqual(invalidated,{status:'CANCELLED',encrypted_payload:{}})
+  actors.member.email=email
+  assert.deepEqual(await stores.member.acceptInvitation(actors.member.request('POST'),{commandId:randomUUID(),proof:previous.email.token}),{status:'INVITATION_UNAVAILABLE'})
+
+  await db.admin.query("UPDATE profitia_profile.organisation_invitation_outbox SET status='UNKNOWN',encrypted_payload='{}'::jsonb WHERE invitation_id=$1",[rotated])
+  const again={commandId:randomUUID(),action:'RESEND',email,expectedInvitationId:rotated}
+  assert.equal((await managed.sendInvitations(post(),again)).items[0].status,'DELIVERY_UNCERTAIN')
+  const revoke={...again,commandId:randomUUID(),action:'REVOKE'}
+  const cancelled=await managed.sendInvitations(post(),revoke)
+  assert.equal(cancelled.items[0].status,'REVOKED')
+  assert.deepEqual(await managed.sendInvitations(post(),revoke),cancelled)
+  assert.equal((await db.admin.query('SELECT status FROM profitia_profile.organisation_invitation_outbox WHERE invitation_id=$1',[rotated])).rows[0].status,'UNKNOWN')
+  await assert.rejects(db.pool.query("SELECT profitia_profile.organisation_lifecycle_manage_invitation('{}',0,'',gen_random_uuid())"))
  })
  await t.test('inviter revocation prevents acceptance without granting or restoring a membership',async()=>{
   await owner.sendInvitations(post(),{commandId:randomUUID(),emails:['revoked-recipient@example.test']})

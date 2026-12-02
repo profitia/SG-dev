@@ -15446,6 +15446,155 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-INVITATION-LIFECYCLE-20261201",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-INVITATION-LIFECYCLE-20261201",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a232f4-9190-7f12-bd2e-277b0798f0e1:C01-E1-DEVELOPMENT-20261202; architecturePmos=cmx5nmcte0000fal0zizebk4u",
+      "sourceSha": "3d2033c8bc66d332daaf9f9d95ab54f58c871964",
+      "baseSha": "53c27ccdf75b5595c93c26a8507f5d30c8e4e9c1",
+      "validFrom": "2026-12-02T04:59:40Z",
+      "validUntil": "2026-12-09T17:00:00Z",
+      "files": [
+        {
+          "path": "apps/identity-runtime/scripts/install-organisation-lifecycle.mjs",
+          "blob": "f9a316943657611c8636d5b99b50b84df3f30cd4",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/main.ts",
+          "blob": "507979a23a1fc550f1de775da12a63297b082abe",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/organisation-onboarding.ts",
+          "blob": "2825c9f4f780e2eddcc39fddf7cc458cb0a384c1",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/organisation-store.ts",
+          "blob": "09a54ec3f886d91d84a722402fc8d750c3fabf83",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/organisation-installation-plan.test.mjs",
+          "blob": "a8cd0b3e10328a53c4d8bc38aafe3215686ae2f3",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/organisation-onboarding.test.mjs",
+          "blob": "32ae489c4a43da4e4315ba9a306a97e0b1f0fc5f",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/organisation-store.test.mjs",
+          "blob": "219ada54831fc5955726e7ffdd6a9d2cea329115",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/migrations/profile/014-organisation-invitation-management.sql",
+          "blob": "035b19351808ca00284dc933ec35a0739e073d18",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/src/organisation-lifecycle.d.mts",
+          "blob": "9171064281b144d6d457d7c28c3437bd185e0d93",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/src/organisation-lifecycle.mjs",
+          "blob": "22a5a36504d3d36dae020dcfe246bc4675e5414f",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        }
+      ]
+    },
+    {
+      "id": "SG2:SG2-BSDC-PRECOMPUTED-FORECASTS-E1-FINDER-RELIABILITY-20261202",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "SG2-BSDC-PRECOMPUTED-FORECASTS-E1-FINDER-RELIABILITY-20261202",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:exact:FORECASTS-E1-1443-20261202T140000Z",
+      "sourceSha": "52dd2df8384c714cdd63df1c4c4b4cd759af665b",
+      "baseSha": "a200c364ac14c7c4ef2093ffe148dd7b90573e0c",
+      "validFrom": "2026-12-02T14:00:00Z",
+      "validUntil": "2026-12-03T14:00:00Z",
+      "files": [
+        {
+          "path": "apps/dashboard-preview/components/raw-data-view/index.tsx",
+          "blob": "99aa60abd93d9e73c597cfb3d1bc5450975019e3",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "Dashboard Preview",
+          "surfaceId": "SG2-BASE-003"
+        },
+        {
+          "path": "apps/sg-runtime/lib/forecast/stored-current-read.ts",
+          "blob": "508dbfdb70c8bcbace2219469fe77470a6832603",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/native-dashboard-command.ts",
+          "blob": "114fdcc0e090eb0de2e0e74590e5acdccb7b2c04",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
