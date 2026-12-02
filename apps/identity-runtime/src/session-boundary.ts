@@ -5,6 +5,7 @@ import { BoundaryError, type RuntimeConfiguration, type RuntimeSdk, type Identit
 import { closed, readConfiguration } from './config.js'
 import { createFlowStore } from './flow-store.js'
 import { resolveReturnRoute } from './return-routes.js'
+import { appShellPreviewHeader, createAppShellPreviewAuthenticator } from './appshell-preview.js'
 export function createDatabaseAuthority(binding: AccessStoreBinding, query: AccessQuery, issuer: string): IdentityAuthority {
   const store = createAccessStore({ binding })
   return Object.freeze({ resolveBinding: (key: Parameters<IdentityAuthority['resolveBinding']>[0]) => store.resolveBinding(query, key),
@@ -17,16 +18,19 @@ export function checkRequest(request: Request, configuration: RuntimeConfigurati
   if (mutation && request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json') throw new BoundaryError(400, 'JSON_REQUIRED')
 }
 const sessionKey = (actor: HumanActor) => actor.issuer + ':' + actor.proofRef.split(':binding:')[0]
-export function createSessionBoundary({ configuration: inputConfiguration, client, authority, now = Date.now, flowStore }: {
+export function createSessionBoundary({ configuration: inputConfiguration, client, authority, now = Date.now, flowStore, previewEnvironment = process.env }: {
   configuration: RuntimeConfiguration; client: RuntimeSdk; authority: IdentityAuthority; now?: () => number; flowStore?: FlowStore
+  previewEnvironment?: Readonly<Record<string, string | undefined>>
 }): SessionBoundary {
   const configuration = readConfiguration(inputConfiguration)
   const store = flowStore ?? createFlowStore({ maximum: configuration.maxPendingFlows, now })
   const authenticate = createClerkIdentityAuthenticator({ client, application: { appId: configuration.applicationId, environment: configuration.environment,
     issuer: configuration.issuer, authorizedParties: [configuration.origin] }, resolveBinding: key => authority.resolveBinding(key), now })
+  const authenticatePreview = createAppShellPreviewAuthenticator(configuration, client, authority, previewEnvironment, now)
   async function session(request: Request): Promise<SessionDecision> {
     checkRequest(request, configuration)
-    try { const actor = await authenticate(request)
+    try {
+      const actor = request.headers.has(appShellPreviewHeader) ? await authenticatePreview?.(request) : await authenticate(request)
       if (!actor || actor.kind !== 'HUMAN' || typeof actor.userId !== 'string' || actor.userId !== actor.actorId || actor.audience !== configuration.applicationId
         || actor.environment !== configuration.environment || actor.issuer !== configuration.issuer || Date.parse(actor.expiresAt) <= now() || request.signal.aborted) return Object.freeze({ status: 'unauthenticated' })
       const human = actor as HumanActor

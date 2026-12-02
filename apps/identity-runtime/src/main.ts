@@ -1,5 +1,5 @@
 import {createOrganisationHttpSurface,readOrganisationBootstrapOptIn,type OrganisationHttpSurface} from './organisation-http.js'
-import {createOrganisationStore,createOrganisationRecipientLookup,createOrganisationServiceConnections,readOrganisationConnectionsConfiguration} from './organisation-store.js'
+import {createOrganisationStore,createOrganisationRecipientLookup,createOrganisationServiceConnections,readOrganisationConnectionsConfiguration,readOrganisationAcceptanceCohort} from './organisation-store.js'
 import {createOrganisationInvitationDelivery} from './organisation-invitation-delivery.js'
 import { createOrganisationDraftSurface, readOrganisationDraftOptIn, type OrganisationDraftSurface } from './organisation-draft.js'
 import { createRegistrationStore, registrationSchemaDigest, type RegistrationStore } from './registration-store.js'
@@ -154,7 +154,8 @@ if (process.env.IDENTITY_RUNTIME_ENABLED === 'true') {
         transact:accountTransactions(pool),independentQuery:(sql:string,values:readonly unknown[]=[])=>pool!.query(sql,values as unknown[]),
         deploymentId:process.env.RENDER_GIT_COMMIT??'local-development',configurationVersion:createHash('sha256').update(JSON.stringify(config)).digest('hex')}
       const ports=createOrganisationServiceConnections({...connections,intentKey:Buffer.from(key!,'hex')})
-      const store=createOrganisationStore({...common,...ports,...(connections.accessProjectionSchemaDigest?{accessProjectionSchemaDigest:connections.accessProjectionSchemaDigest}:{}),lifecycleSchemaDigest:connections.lifecycleSchemaDigest,
+      const acceptanceCohort=readOrganisationAcceptanceCohort(process.env.IDENTITY_ORGANISATION_ACCEPTANCE_COHORT)
+      const store=createOrganisationStore({...common,...ports,acceptanceCohort,...(connections.accessProjectionSchemaDigest?{accessProjectionSchemaDigest:connections.accessProjectionSchemaDigest}:{}),lifecycleSchemaDigest:connections.lifecycleSchemaDigest,
         ...(connections.invitationManagementSchemaDigest?{invitationManagementSchemaDigest:connections.invitationManagementSchemaDigest}:{}),
         encryptionKey:Buffer.from(process.env.IDENTITY_EMAIL_ENCRYPTION_KEY,'hex'),keyId:e.keyId,
         workspaceTargetId:connections.workspaceTargetId,workspaceRouteKey:connections.workspaceRouteKey,findRecipients:createOrganisationRecipientLookup(client)})
