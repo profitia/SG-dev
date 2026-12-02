@@ -5,6 +5,7 @@ import {tmpdir as knowledgePolicyTmpdir} from 'node:os';
 import {PLATFORM_KNOWLEDGE_STAGE2_REPAIR_PROVENANCE} from './controlled-package-ci.mjs'
 import {publicProofContract,currentSdkProofContext,checkAdmittedPackages} from './controlled-package-ci.mjs'
 import {GV_01B_REVIEW,GV_01B_REVIEW_ID,MANIFEST_SUCCESSOR_1102_REVIEW,verifyGv01bProofTarget} from './controlled-package-ci.mjs'
+import {C03_P1_DATA_REVIEW} from './controlled-package-ci.mjs'
 import {PLATFORM_KNOWLEDGE_STAGE2_REVIEW,PLATFORM_KNOWLEDGE_STAGE2_PROVENANCE,assertKnowledgeStage2Entry,knowledgeStage2TrustedPredecessor,currentProofContract} from './controlled-package-ci.mjs'
 import {createExecutionCheckout,assertExecutionCheckout,assertPristineSourceInput} from './controlled-package-ci.mjs'
 import {execFileSync as isolationGitExec} from 'node:child_process'
@@ -3498,6 +3499,50 @@ test('protected manifest successor admission binds PR1102 to four exact files an
   const p={...proposal,changed_files:mutated.length}
   rejection(()=>selectCandidate(context(),p,r.sourceSha,{files:mutated}))
  }
+})
+
+test('C03 P1 protected review resolves only the exact internal PR and its two paths', async t => {
+  const review = C03_P1_DATA_REVIEW
+  const c = {...context(), event: 'workflow_dispatch'}
+  t.mock.method(Date, 'now', () => Date.parse(review.validFrom))
+  const files = Object.entries(review.entries).map(([filename, {status, sha}]) => ({filename, status, sha}))
+  const pr = {number: review.prNumber, state: 'open', user: {login: 'profitia'}, changed_files: files.length,
+    base: {ref: 'main', repo: {full_name: REPOSITORY}, sha: c.controlSha},
+    head: {ref: review.branch, repo: {full_name: REPOSITORY}, sha: review.sourceSha}}
+  const resolve = (metadata = pr, paths = files, reread = metadata) => {
+    let reads = 0
+    return resolveCandidateAdmission(c, String(review.prNumber), review.sourceSha, async endpoint => ({
+      data: endpoint.includes('/files?') ? paths : reads++ === 0 ? metadata : reread,
+    }))
+  }
+  assert.equal((await resolve()).admission.kind, 'C03_P1_DATA')
+  await assert.rejects(resolve({...pr, changed_files: 1}, files.slice(1)), /C03_P1_PROTECTED_REVIEW_IDENTITY_REJECTED/)
+  await assert.rejects(resolve(pr, [{...files[0], sha: other}, files[1]]), /C03_P1_PROTECTED_REVIEW_IDENTITY_REJECTED/)
+  await assert.rejects(resolve(pr, files, {...pr, head: {...pr.head, ref: 'sg2/another'}}), /C03_P1_PROTECTED_REVIEW_IDENTITY_REJECTED/)
+  await assert.rejects(resolve({...pr, base: {...pr.base, sha: other}}), /C03_P1_PROTECTED_REVIEW_IDENTITY_REJECTED/)
+})
+
+test('C03 P1 protected proof binds the reviewed transport, runner and expiry', () => {
+  const review = C03_P1_DATA_REVIEW
+  const run = {id: 12345, run_attempt: 2, head_sha: '1'.repeat(40), head_branch: 'main', event: 'workflow_dispatch',
+    workflow_id: 6789, repository: {full_name: REPOSITORY}, actor: {login: 'profitia'}, triggering_actor: {login: 'profitia'}, conclusion: 'success'}
+  const proof = {schemaVersion: '2.0', repository: REPOSITORY, workflow: WORKFLOW,
+    targetEnvironment: 'development', scope: 'EXACT_PROTECTED_SOURCE_VALIDATION', candidateSha: other,
+    controlSha: run.head_sha, runId: run.id, runAttempt: run.run_attempt, candidatePr: review.prNumber,
+    controlPolicyDigest: 'c'.repeat(64), protectedSourceReviewId: review.reviewId,
+    protectedSourceReviewDigest: createHash('sha256').update(JSON.stringify(review)).digest('hex'), originalSourceSha: review.sourceSha,
+    executionWorkspace: 'ISOLATED_GIT_CHECKOUT', executionCheckoutSha: other, sourceInputVerifiedBeforeExecution: true,
+    sourceInputVerifiedAfterExecution: true, install: 'CLEAN_REGISTRY_IGNORE_SCRIPTS', credentialRemovedBeforeCandidateExecution: true,
+    privatePackageArtifactsPublished: false, tests: 'PASS', typecheck: 'PASS', build: 'PASS',
+    productDeploymentPerformed: false, customerIdentityAdapterVerified: false}
+  const options = {expectedControlDigest: proof.controlPolicyDigest, now: Date.parse(review.validFrom)}
+  assert.equal(assertProof(proof, run, other, run.workflow_id, options), proof)
+  for (const change of [{candidatePr: 1437}, {runAttempt: 1}, {originalSourceSha: other}, {executionCheckoutSha: review.sourceSha},
+    {controlPolicyDigest: 'a'.repeat(64)}, {protectedSourceReviewDigest: 'b'.repeat(64)}, {sourceAdmissionId: 'SG2:C03-E7-1345-PCI'}, {build: 'FAIL'}]) {
+    assert.throws(() => assertProof({...proof, ...change}, run, other, run.workflow_id, options))
+  }
+  assert.throws(() => assertProof(proof, {...run, triggering_actor: {login: 'different'}}, other, run.workflow_id, options), /C03_P1_PROOF_IDENTITY_REJECTED/)
+  assert.throws(() => assertProof(proof, run, other, run.workflow_id, {...options, now: Date.parse(review.validUntil)}), /C03_P1_PROTECTED_REVIEW_OUTSIDE_WINDOW/)
 })
 
 test('protected manifest successor review is exact and independent of live GitHub refs',()=>{

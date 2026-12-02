@@ -1714,8 +1714,8 @@
     "packages/srm-xray/src/workflow.ts": "67cd3c601d32b17d86865b62459d073013698d40d5840ae0ae5bee18a08336d2",
     "packages/srm-xray/tsconfig.json": "11849720cf7010564984d2489e26ba1ba98cc4c263edb5e019a01ca81aadb4d9",
     "scripts/governance/controlled-package-ci-path-coverage.test.mjs": "73ef688cd5a0a29bc617ece99d95ef9c8005322d7d2d43bd64f8e4acbacf978a",
-    "scripts/governance/controlled-package-ci.mjs": "771b4708b20ab91e57c63aad73b1aec62a896ca66f7c1c49bc30387aaf4e3518",
-    "scripts/governance/controlled-package-ci.test.mjs": "b598b9461b33670343df7386c2cf3fc389fe497e5bcca8a946da568960b819ed",
+    "scripts/governance/controlled-package-ci.mjs": "c0dde09674a6aaca66309133e188ccb01b74345977d163109fedf56bce273bf9",
+    "scripts/governance/controlled-package-ci.test.mjs": "4a536f8382769ca9fced6c1861ee3eb96b672aa72bb0e5fe35702911c7d68049",
     "scripts/governance/development-execution.mjs": "9fd9a11c305b9169605e7343cdfe90f6e55c886c912aca0781d7ff0a87cb7a0c",
     "scripts/governance/governance.test.mjs": "6c5db28602878ee9d01a72c0b7529d126b3f55fdc83335ecbe78d74c775a120a",
     "scripts/governance/platform-source-hub-foundation.test.mjs": "0c4dbbc6747b40486ae2a96ea74d1b737b3575c96ac095615f26454f6ae09aea"
