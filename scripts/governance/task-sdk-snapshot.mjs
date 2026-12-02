@@ -7,7 +7,7 @@ export const SDK_SOURCE_RECORD = 'apps/architecture-lab/current-sdk-source.json'
 const SNAPSHOT_RECORD = 'apps/architecture-lab/task-sdk-snapshots/descriptor.json'
 const oid = /^[0-9a-f]{40}$/
 const sha256 = /^[0-9a-f]{64}$/
-const id = /^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/
+const id = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/
 const recordMode = /^(100644|100755)$/
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const identifier = value => typeof value === 'string' && id.test(value)
@@ -28,11 +28,18 @@ export function reserveTaskSdkIdentity({repository, environment, projectKey, ini
   assert(taskId === null || identifier(taskId), 'invalid task identifier')
   assert(initiativeId || taskId, 'an initiative or a task identity is required')
 
-  const identity = {repository, environment, projectKey, initiativeId}
+  const taskNamespace = {repository, environment, projectKey}
+  const identity = {...taskNamespace, initiativeId}
   const profileId = 'sdk-profile-' + hash(JSON.stringify(initiativeId ? identity : {...identity, taskId}))
   return Object.freeze({...identity, taskId, profileId, reservationId: taskId
-    ? 'sdk-task-' + hash(JSON.stringify({profileId, taskId}))
+    ? 'sdk-task-' + hash(JSON.stringify({...taskNamespace, taskId}))
     : profileId})
+}
+
+export function taskSdkReservation({repository, environment, projectKey, scope, taskId, initiativeId = null}) {
+  if (repository.toLowerCase() !== 'profitia/sg-dev' || environment !== 'development'
+    || scope === 'audit' || scope === 'documentation') return null
+  return reserveTaskSdkIdentity({repository: repository.toLowerCase(), environment, projectKey, taskId, initiativeId})
 }
 
 function gitObjects(root) {
