@@ -37,7 +37,8 @@ async function start() {
     try {
       if (target === '/api/account') {
         const headers = new Headers()
-        for (const name of ['host', 'authorization', 'origin', 'sec-fetch-site', 'cookie']) {
+        // Cookies stop at the private port. The account read only uses its bearer.
+        for (const name of ['host', 'authorization', 'origin', 'sec-fetch-site']) {
           const value = request.headers[name]
           if (typeof value === 'string') headers.set(name, value)
         }

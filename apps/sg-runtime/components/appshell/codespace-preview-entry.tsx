@@ -25,7 +25,8 @@ function PreviewDashboard({ locale }: { locale: 'pl' | 'en' }) {
         if (credential && !controller.signal.aborted) {
           const result = await fetch('/api/account', {
             headers: { Authorization: 'Bearer ' + credential },
-            cache: 'no-store', credentials: 'omit', redirect: 'error',
+            // The private Codespaces gateway authenticates this same-origin request.
+            cache: 'no-store', credentials: 'same-origin', redirect: 'error',
             signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
           })
           allowed = result.ok && (await result.json()).authenticated === true
