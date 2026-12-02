@@ -18,6 +18,23 @@ export type StoredForecastBinding = Readonly<{
 const OWNER = 'profitia_forecast_read_owner'
 const unavailable = () => new BenchmarkAppError('STORED_FORECAST_SOURCE_UNAVAILABLE', 'Stored forecast source unavailable.', 503)
 
+type StoredForecastReadPhase = 'ACQUIRE' | 'SOURCE_GUARDS' | 'HISTORY' | 'ARTIFACT'
+
+function recordStoredForecastReadFailure(error: unknown, phase: StoredForecastReadPhase, startedAt: number) {
+  if (typeof error !== 'object' || error === null) return
+  // Fail-closed response and audit are unchanged. Only known codes are logged.
+  try {
+    const failure = error as { code?: unknown; meta?: { code?: unknown } }
+    const prismaCode = failure.code
+    const sqlState = failure.meta?.code
+    const acquisition = phase === 'ACQUIRE' && (prismaCode === 'P2024' || prismaCode === 'P2028')
+    const queryCancellation = prismaCode === 'P2010' && (sqlState === '57014' || sqlState === '55P03')
+    if (!acquisition && !queryCancellation) return
+    console.warn(JSON.stringify({ event: 'forecast_stored_read_deadline', phase, prismaCode,
+      ...(queryCancellation ? { sqlState } : {}), elapsedMs: Math.round(performance.now() - startedAt) }))
+  } catch { /* Observability cannot change the protected outcome. */ }
+}
+
 /** Genuine generated ORM against a closed read view. History and artifact share
  * one bounded, repeatable, read-only source transaction. No provider, compute,
  * Python, file, job, private-store or mutating fallback is invoked. */
@@ -31,8 +48,11 @@ export function createStoredForecastSourceReader(prisma: Pick<PrismaClient, '$tr
     seriesId: string,
     work: (transaction: Prisma.TransactionClient, history: BenchmarkHistoricalSeriesResult | null) => Promise<T>,
   ): Promise<T> {
+    const startedAt = performance.now()
+    let phase: StoredForecastReadPhase = 'ACQUIRE'
     try {
       return await prisma.$transaction(async transaction => {
+        phase = 'SOURCE_GUARDS'
         await transaction.$executeRawUnsafe('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         await transaction.$executeRawUnsafe('SET LOCAL search_path=profitia_forecast_read,pg_catalog,pg_temp')
         await transaction.$executeRawUnsafe("SET LOCAL statement_timeout='4000ms'")
@@ -105,12 +125,14 @@ export function createStoredForecastSourceReader(prisma: Pick<PrismaClient, '$tr
           || /gh[pousr]_|sk_(?:live|test)_|postgres(?:ql)?:\/\/|Bearer\s/i.test(receipt.source_ref)
           || !(receipt.expires_at instanceof Date) || receipt.expires_at.getTime() <= Date.now()) throw unavailable()
 
+        phase = 'HISTORY'
         let history: BenchmarkHistoricalSeriesResult | null
         try { history = (await readStoredMarketHistory(transaction, seriesId)).history }
         catch (error) {
           if (error instanceof BenchmarkAppError && error.code === 'STORED_HISTORY_NOT_AVAILABLE') history = null
           else throw error
         }
+        phase = 'ARTIFACT'
         const result = await work(transaction, history)
         if (receipt.expires_at.getTime() <= Date.now()) throw unavailable()
         return result
@@ -119,6 +141,7 @@ export function createStoredForecastSourceReader(prisma: Pick<PrismaClient, '$tr
       // individual SQL and lock limits above remain 4s and 2s.
       }, { timeout: 10000, maxWait: 3000 })
     } catch (error) {
+      recordStoredForecastReadFailure(error, phase, startedAt)
       if (error instanceof BenchmarkAppError) throw error
       throw unavailable()
     }

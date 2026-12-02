@@ -29,18 +29,32 @@ export function openNativeDashboardCommandHost(options:{port:EmbeddedReadPort;in
       const url=`${context.parentOrigin}/api/benchmark/forecast/requests?${new URLSearchParams({organisationId:context.organisationId})}`
       const response=await fetchCommand(url,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json',
         'Idempotency-Key':`native_${intentId}`,'X-Profitia-Forecast-Command':publication.contract},body,cache:'no-store',credentials:'omit',redirect:'manual',referrerPolicy:'no-referrer',signal})
-      if(response.status!==202){await response.body?.cancel();return unavailable(response.status)}
-      if(response.url&&response.url!==url||response.headers.get('x-profitia-operation-contract')!==placement.operationContract
+      const reportUnverifiedReceipt = (reason: 'HTTP' | 'URL' | 'PUBLICATION' | 'BODY') => {
+        try { console.warn('Forecast receipt could not be verified', { reason, status: response.status }) }
+        catch { /* Diagnostics do not change acknowledgment. */ }
+      }
+      if(response.status!==202){
+        if(response.status===503 || response.status>=500 || response.status===0)reportUnverifiedReceipt('HTTP')
+        await response.body?.cancel();return unavailable(response.status)
+      }
+      if(response.url&&response.url!==url){
+        reportUnverifiedReceipt('URL');await response.body?.cancel();return unavailable()
+      }
+      if(response.headers.get('x-profitia-operation-contract')!==placement.operationContract
         ||response.headers.get('x-profitia-application')!=='spendguru'||response.headers.get('x-profitia-environment')!=='development'
         ||response.headers.get('x-profitia-forecast-projection')!==publication.projection
         ||response.headers.get('x-profitia-forecast-resource')!==`forecast-request:${digest}`
         ||response.headers.get('x-profitia-forecast-configuration')!==publication.configurationVersion
         ||response.headers.get('x-profitia-forecast-delivery')!=='DELEGATED'){
-        await response.body?.cancel();return unavailable()
+        reportUnverifiedReceipt('PUBLICATION');await response.body?.cancel();return unavailable()
       }
-      const value=await readPresentationJson(response,65536)
+      let value: unknown
+      try { value=await readPresentationJson(response,65536) }
+      catch { reportUnverifiedReceipt('BODY');return unavailable() }
       if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).sort().join(',')!=='requestId,status'
-        ||!('requestId'in value)||typeof value.requestId!=='string'||!uuid.test(value.requestId)||!('status'in value)||value.status!=='ACCEPTED')return unavailable()
+        ||!('requestId'in value)||typeof value.requestId!=='string'||!uuid.test(value.requestId)||!('status'in value)||value.status!=='ACCEPTED'){
+        reportUnverifiedReceipt('BODY');return unavailable()
+      }
       // A private request ID is unnecessary for the embedded chart. Scientific
       // progress remains a separately authorised shared prepared-data read.
       return{status:202,body:{status:'ACCEPTED'}}
