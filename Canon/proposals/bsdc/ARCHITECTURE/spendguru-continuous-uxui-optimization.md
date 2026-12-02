@@ -27,7 +27,7 @@
 | Dostęp i widoczność | Adres i techniczny identyfikator IDE pozostają w prywatnym obiegu. Referencje to wpis w sekcji [Twoje Codespaces](https://github.com/codespaces) po zalogowaniu na konto właściciela oraz zapis profilowy PHR. |
 | Faktyczny devcontainer | Domyślny obraz Codespaces `mcr.microsoft.com/vscode/devcontainers/universal:latest`, Node `v24.22.2`, npm `11.19.1`, bez wybranego pliku devcontainer i bez wstępnych portów. Recepta repozytorium dla SG2 to `.devcontainer/sg2/devcontainer.json`. Tożsamość zadań pozostaje w profilach ARCHITECTURE (T01/T03) i SG2 (T02). |
 | Start i odtworzenie | Otworzyć ten sam Codespace, sprawdzić `git status` i właściwą rewizję, wykonać bezpieczny fast-forward przy braku zmian. W `apps/sg-runtime` sprawdził się `npm ci --install-links --ignore-scripts --include=dev --no-audit --no-fund` z własnym odczytowym dostępem Codespace do GitHub Packages. Po usunięciu tokenów z procesu wykonać generację klienta Prisma z obu schematów bez migracji. Wznowienie korzysta z osobnego, właściwego dopuszczenia Identity/E1 dla lokalnego procesu. |
-| Prywatne Preview | Rzeczywisty `sg-runtime` odpowiada na lokalnym porcie 3001 (zdrowie, Development). `/api/account` zwróciło 503 i `authenticated: false` bez konfiguracji Identity/E1. Podgląd do odbioru jest w przygotowaniu. |
+| Prywatne Preview | `sg-runtime` uruchamia się na localhost:3001. `/pl` i `/pl/dashboard` pokazały stan niedostępnego konta, a `/api/account` zwróciło 503 i `authenticated: false`. Port testowy zamknięto, checkout jest czysty. |
 
 ## 1. Potrzeba użytkownika i oczekiwany rezultat
 
@@ -133,8 +133,8 @@ T01 → T02 → T03. Niezależne weryfikacje wewnątrz uruchomionego etapu mogą
 | Cykl / etap / task | Status | Profil / mandat | Daty i dowody | Następny krok |
 | --- | --- | --- | --- | --- |
 | C01/E1 | W_TOKU | ARCHITECTURE · mandat D-08 | Start 02.12.2026 | Rozliczyć gotowość, Preview i odbiór Ownera. |
-| C01/E1/E1-T01 | W_TOKU | ARCHITECTURE · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T01` | Start i PMOS begin 02.12.2026 | Potwierdzić punkt startu, właściwy profil i odtwarzalność. |
-| C01/E1/E1-T02 | W_TOKU | SG2 · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T02` | Start i PMOS begin 02.12.2026. Instalacja przypiętych zależności i test procesu lokalnego wykonane. | Potwierdzić dopuszczenie Identity/E1 i chroniony odczyt z prywatnego originu. |
+| C01/E1/E1-T01 | CZĘŚCIOWY | ARCHITECTURE · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T01` | Start 02.12.2026. Potwierdzony host, retencja, checkout i odtworzenie zależności. [PHR T01][t01-phr] | Punkt odtworzenia chronionego Preview zależy od T02. |
+| C01/E1/E1-T02 | CZĘŚCIOWY | SG2 · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T02`; kwalifikacja D-09 w `…-T02-RESUME-01` | Instalacja i test rzeczywistego procesu lokalnego. [PHR T02][t02-phr] | Do rozstrzygnięcia obsługa lokalnego AppShell przez istniejący Identity/E1. |
 | C01/E1/E1-T03 | NIE_ROZPOCZĘTY | ARCHITECTURE | — | Po T02 rozliczyć odbiór i freeze. |
 
 Backlog UX jest pusty na 02.12.2026. Przy pierwszym zgłoszeniu dopisać `UX-001`, datę, widok, oczekiwany rezultat, taskId/profil, stan, dowody i następny krok. Tutaj odnotowuje się też obserwacje Live Check & Correction. Referencje do PR i SHA, CI, prywatnego Preview, odbioru, potencjalnego wydania i PHR dopisuje się po uzyskaniu danych.
@@ -168,6 +168,7 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 | D-06 | Obowiązująca polityka | Trzy zasady BSDC §0.3 z 02.12.2026 zastosowane w §5.3. |
 | D-07 | OWNER_ACCEPTED · 02.12.2026 | Owner przyjął projekt i roadmapę v0.1 z [dokładnej rewizji][accepted-baseline]. |
 | D-08 | OWNER_MANDATE · 02.12.2026 | Owner uruchomił C01/E1 E1-T01–T03 w Development. Mandat obejmuje gotowość istniejącego Codespace, prywatny Preview rzeczywistej aplikacji i rozliczenie po odbiorze. Poprawki wizualne i dalsze cykle oczekują odrębnej dyspozycji. |
+| D-09 | OWNER_APPROVED · 02.12.2026 | Zgoda na jedno odwoływalne powiązanie Development dla dokładnego prywatnego originu istniejącego Codespace, w zakresie istniejących uprawnień użytkownika. Do przekazania w chronionym kanale właściwych ownerów SG2 i Identity/E1. |
 
 Źródła odczytano na authority `main` w rewizji `bd12b8b8e94473ced12e9874da42b46caf6c7ab8`, manifest `3.56.0`.
 
@@ -180,7 +181,7 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 
 ## 7. Otwarte kwestie
 
-- Potwierdzono checkout, obraz i retencję istniejącego hosta. Faktyczne naliczenie kosztu pozostaje do odczytu. Start chronionego widoku wymaga dopuszczonej konfiguracji Identity/E1 dla dokładnego originu.
+- Potwierdzono checkout, obraz i retencję istniejącego hosta. Faktyczne naliczenie kosztu pozostaje do odczytu. Zgoda D-09 dotyczy dokładnego originu. Aktualny kanał odczytów z Codespaces obejmuje dwie projekcje Market Data i Forecast. AppShell wymaga obsługi konta dla własnego originu, a chroniony runtime SG2 wymaga tożsamości konkretnej usługi Render i właściwej roli bazy. Rejestracja originu sama nie dostarcza tej obsługi.
 - Reprezentatywny widok, prywatny port i dostęp Ownera, konieczne bindingi oraz rzeczywista izolacja pozostają zakresem testu gotowości C01.
 - Projekt i roadmapa przyjęte w D-07. Aktywne ścieżki optymalizacji i wcześniejsze odbiory innych projektów są źródłami do ponownego użycia w granicach ich właściwych dowodów.
 
@@ -189,3 +190,7 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 `C01/E1 W_TOKU · DEVELOPMENT`. Wznowienie korzysta z [zaakceptowanej rewizji][accepted-baseline], mandatu D-08 i stanu tasków w §5.4. Po udostępnieniu prywatnego Preview Owner dokonuje samodzielnego odbioru. Odbiór uruchamia rozliczenie T03 w ramach bieżącego mandatu.
 
 [accepted-baseline]: https://github.com/profitia/SG-dev/blob/971ca24217840d18a955a52b9721ea3cdc3b7ac0/Canon/proposals/bsdc/ARCHITECTURE/spendguru-continuous-uxui-optimization.md
+
+[t01-phr]: https://github.com/profitia/project-history-repository/blob/8f4f4f0d720596b2b9953d68f110092c8ac42c76/history/2026/12/02/2026-12-02-16-41-58Z__architecture-arch-uxui-optimization-20261202-c01-e1-t01/manifest.json
+
+[t02-phr]: https://github.com/profitia/project-history-repository/blob/4f3a41654b7b6b2fd734ed352a465c7e12a34033/history/2026/12/02/2026-12-02-16-40-05Z__sg2-arch-uxui-optimization-20261202-c01-e1-t02/manifest.json
