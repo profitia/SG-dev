@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import path from 'node:path'
+import {existsSync, readFileSync, realpathSync} from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolveProjectProfile } from './project-profile.mjs'
 import { loadWorkspaceRegistry, checkWorkspace, readWorkspaceEnvironment } from './development-workspace.mjs'
 import { validateGovernanceManifest } from './validate-governance-manifest.mjs'
 import { runGovernancePreflight } from './governance-preflight.mjs'
+import {reserveTaskSdkIdentity, taskSdkReservation} from './task-sdk-snapshot.mjs'
 
 const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -40,9 +42,44 @@ export function buildBridgePreflight(plan, options, root) {
   }
 }
 
+export function planSdkProvisioning(plan, options, root) {
+  const identity = {repository: plan.repository.toLowerCase(), environment: plan.targetEnvironment, projectKey: plan.projectKey}
+  const cardPattern = /^Canon\/proposals\/bsdc\/([A-Z][A-Z0-9_-]+)\/([a-z0-9][a-z0-9-]+)\.md$/
+  const cards = [...new Set([...(options.targets ?? []), ...(options.sdkCardPath ? [options.sdkCardPath] : [])])]
+    .filter(name => {
+      const match = cardPattern.exec(name)
+      return match?.[1] === plan.projectKey && !match[2].includes('-as-built')
+    })
+  if (options.sdkCardPath && !cards.includes(options.sdkCardPath)) throw new Error('SDK card must match the routed BSDC project.')
+
+  const reservations = cards.flatMap(name => {
+    const file = path.resolve(root, name)
+    if (existsSync(file) && realpathSync(file) !== path.join(realpathSync(root), name)) {
+      throw new Error('SDK card must be a physical repository file.')
+    }
+    const rows = existsSync(file) ? readFileSync(file, 'utf8').split('\n') : []
+    const identifiers = new Set(rows.flatMap(row => {
+      const match = /^\|\s*[`*]*initiativeId[`*]*\s*\|\s*`?([A-Za-z0-9][A-Za-z0-9._:-]*)`?\s*\|/.exec(row)
+      return match ? [match[1]] : []
+    }))
+    if (identifiers.size > 1) throw new Error('SDK card has ambiguous initiative identity.')
+    const cardInitiative = [...identifiers][0]
+    if (cards.length === 1 && cardInitiative && options.initiativeId && cardInitiative !== options.initiativeId) {
+      throw new Error('SDK card and task initiative identities do not match.')
+    }
+    const initiativeId = cardInitiative ?? (cards.length === 1 ? options.initiativeId : undefined)
+    if (!initiativeId) return []
+    return [{path: name, reservation: reserveTaskSdkIdentity({...identity, initiativeId})}]
+  })
+
+  const initiativeId = options.initiativeId ?? (reservations.length === 1 ? reservations[0].reservation.initiativeId : null)
+  return {cards: reservations, task: taskSdkReservation({...identity, scope: options.scope, taskId: options.taskId, initiativeId})}
+}
+
 function argumentsFrom(argv) {
   const options = { command: argv[0], targets: [] }
-  const names = { '--project': 'project', '--root': 'root', '--task-id': 'taskId', '--title': 'title', '--scope': 'scope', '--host-conversation-id': 'hostConversationId' }
+  const names = { '--project': 'project', '--root': 'root', '--task-id': 'taskId', '--title': 'title', '--scope': 'scope',
+    '--host-conversation-id': 'hostConversationId', '--initiative-id': 'initiativeId', '--sdk-card': 'sdkCardPath' }
   for (let index = 1; index < argv.length; index++) {
     const flag = argv[index]
     if (flag === '--target') options.targets.push(argv[++index])
@@ -65,6 +102,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     else {
       const preflight = runGovernancePreflight(buildBridgePreflight(plan, options, root))
       const output = { bridge: plan, preflight }
+      if (preflight.verdict === 'PASS') output.sdkProvisioning = planSdkProvisioning(plan, options, root)
       if (preflight.verdict === 'PASS' && !options.requireBegin) output.beginInput = {
         schemaVersion: '2.0', taskId: options.taskId, title: options.title,
         hostConversationId: options.hostConversationId ?? null,
@@ -74,6 +112,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         originalTaskRequest: 'Replace with the complete actual authorized task request before canonical pmos:begin.',
         declaredTargetPaths: options.targets,
         gates: Object.fromEntries(Object.entries(preflight.gates).map(([key, value]) => [key, value.status])),
+        ...(output.sdkProvisioning?.task?.initiativeId ? {initiativeId: output.sdkProvisioning.task.initiativeId} : {}),
       }
       console.log(JSON.stringify(output, null, 2))
       if (preflight.verdict !== 'PASS') process.exitCode = 1

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 
 import { requirePmosProjectProfile } from './project-profile'
 import { CANONICAL_SCOPE_CLASSIFICATIONS } from '../../../../../packages/governance/src'
+import { taskSdkReservation } from '../../../../../scripts/governance/task-sdk-snapshot.mjs'
 
 export const EXECUTION_REGISTRATION_SCHEMA_VERSION = '2.0' as const
 export const LEGACY_EXECUTION_REGISTRATION_SCHEMA_VERSION = '1.0' as const
@@ -26,6 +27,7 @@ export type ExecutionRegistrationInput = {
   etap?: string
   subetap?: string
   promptType?: string
+  initiativeId?: string
 }
 
 export type ExistingExecutionRegistration = {
@@ -108,6 +110,9 @@ export function validateExecutionRegistrationInput(raw: unknown): ExecutionRegis
 
   assertObject(raw.gates, 'gates')
   const gates = Object.fromEntries(Object.entries(raw.gates).map(([name, status]) => {
+    if (['sdkProfileId', 'sdkTaskReservationId', 'sdkInitiativeId'].includes(name)) {
+      throw new Error('SDK reservation identity is derived from the task registration.')
+    }
     if (!GATE_STATUS.has(status as ExecutionGateStatus)) {
       throw new Error(`gates.${name} has invalid status ${String(status)}.`)
     }
@@ -129,6 +134,8 @@ export function validateExecutionRegistrationInput(raw: unknown): ExecutionRegis
     }
   }
 
+  const initiativeId = optionalString(raw.initiativeId, 'initiativeId')
+  if (initiativeId && !IDENTIFIER.test(initiativeId)) throw new Error('initiativeId contains unsupported characters.')
   return {
     schemaVersion: raw.schemaVersion,
     taskId,
@@ -146,13 +153,42 @@ export function validateExecutionRegistrationInput(raw: unknown): ExecutionRegis
     etap: optionalString(raw.etap, 'etap'),
     subetap: optionalString(raw.subetap, 'subetap'),
     promptType: optionalString(raw.promptType, 'promptType'),
+    ...(initiativeId ? {initiativeId} : {}),
   }
 }
 
-export function registrationGateSnapshot(input: ExecutionRegistrationInput): Record<string, string> {
+export function executionSdkReservation(input: {
+  project: string; taskId: string; scope: string; targetEnvironment?: string; initiativeId?: string
+}) {
+  const profile = requirePmosProjectProfile(input.project)
+  return taskSdkReservation({repository: profile.repository.slug, environment: input.targetEnvironment ?? '',
+    projectKey: profile.projectKey, scope: input.scope, taskId: input.taskId, initiativeId: input.initiativeId})
+}
+
+export function readExecutionSdkReservation(input: {
+  project: string; taskId: string; scope: string; gateSnapshot: unknown
+}) {
+  const gates = input.gateSnapshot && typeof input.gateSnapshot === 'object' && !Array.isArray(input.gateSnapshot)
+    ? input.gateSnapshot as Record<string, unknown> : {}
+  const targetEnvironment = gates.targetEnvironment ?? gates.__targetEnvironment
+  const sdk = executionSdkReservation({...input,
+    targetEnvironment: typeof targetEnvironment === 'string' ? targetEnvironment : undefined,
+    initiativeId: typeof gates.sdkInitiativeId === 'string' ? gates.sdkInitiativeId : undefined})
+  if ('sdkTaskReservationId' in gates
+    && (!sdk || gates.sdkTaskReservationId !== sdk.reservationId || gates.sdkProfileId !== sdk.profileId)) {
+    throw new Error('SDK reservation no longer matches the existing task identity.')
+  }
+  return sdk
+}
+
+export function registrationGateSnapshot(input: ExecutionRegistrationInput, reserveSdk = true): Record<string, string> {
+  const sdk = reserveSdk && input.schemaVersion === EXECUTION_REGISTRATION_SCHEMA_VERSION
+    ? executionSdkReservation(input) : null
   return {
     ...input.gates,
     ...(input.targetEnvironment ? { targetEnvironment: input.targetEnvironment } : {}),
+    ...(sdk ? { sdkProfileId: sdk.profileId, sdkTaskReservationId: sdk.reservationId,
+      ...(sdk.initiativeId ? { sdkInitiativeId: sdk.initiativeId } : {}) } : {}),
     ...(input.schemaVersion === EXECUTION_REGISTRATION_SCHEMA_VERSION
       ? input.hostConversationId === null
         ? { hostConversationIdStatus: 'UNAVAILABLE' }
@@ -314,7 +350,7 @@ export function assertRegistrationMatches(existing: ExistingExecutionRegistratio
     ? { ...input.gates, __targetEnvironment: input.targetEnvironment }
     : existingGates && !('targetEnvironment' in existingGates) && input.schemaVersion === LEGACY_EXECUTION_REGISTRATION_SCHEMA_VERSION
       ? input.gates
-      : registrationGateSnapshot(input)
+      : registrationGateSnapshot(input, existingGates !== null && 'sdkTaskReservationId' in existingGates)
   const checks: Array<[string, unknown, unknown]> = [
     ['taskId', existing.taskId, input.taskId],
     ['conversationId', existing.conversationId, input.conversationId],

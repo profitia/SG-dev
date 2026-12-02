@@ -11,6 +11,7 @@ import {
   assertControlPlaneContinuity,
   assertTaskConversationBinding,
   deriveTaskConversationId,
+  readExecutionSdkReservation,
   registrationGateSnapshot,
   validateExecutionRegistrationInput,
   type ExistingExecutionRegistration,
@@ -39,6 +40,13 @@ const registrationSelect = {
   gateSnapshot: true,
   status: true,
 } as const
+
+function sdkReservation(record: {project: string | null; taskId: string | null; scope: string | null; gateSnapshot: unknown}) {
+  if (!record.project || !record.taskId || !record.scope) return {}
+  const reservation = readExecutionSdkReservation({project: record.project, taskId: record.taskId,
+    scope: record.scope, gateSnapshot: record.gateSnapshot})
+  return reservation ? {sdkReservation: reservation} : {}
+}
 
 function argument(name: string): string | null {
   const index = process.argv.indexOf(name)
@@ -79,7 +87,7 @@ async function checkRegistration(taskId: string, conversationId: string | null, 
   }
   assertDatabaseIdentity(await currentDatabaseName(), record.project ?? '', process.env.DATABASE_URL)
   assertControlPlaneContinuity(record.project ?? '', record.gateSnapshot)
-  process.stdout.write(`${JSON.stringify({ status: 'PASS', taskId, registrationId: record.id, executionStatus: record.status }, null, 2)}\n`)
+  process.stdout.write(`${JSON.stringify({ status: 'PASS', taskId, registrationId: record.id, executionStatus: record.status, ...sdkReservation(record) }, null, 2)}\n`)
 }
 
 async function begin(inputPath: string): Promise<void> {
@@ -112,7 +120,7 @@ async function begin(inputPath: string): Promise<void> {
       throw new Error('Task or conversation identity is already owned by another PMOS registration.')
     }
     assertRegistrationMatches(byTask as ExistingExecutionRegistration, input)
-    process.stdout.write(`${JSON.stringify({ status: byTask.status === 'completed' ? 'ALREADY_COMPLETED' : 'RESUMED', taskId: input.taskId, conversationId: input.conversationId, ...(input.schemaVersion === '2.0' ? { hostConversationId: input.hostConversationId } : {}), registrationId: byTask.id, databaseName }, null, 2)}\n`)
+    process.stdout.write(`${JSON.stringify({ status: byTask.status === 'completed' ? 'ALREADY_COMPLETED' : 'RESUMED', taskId: input.taskId, conversationId: input.conversationId, ...(input.schemaVersion === '2.0' ? { hostConversationId: input.hostConversationId } : {}), registrationId: byTask.id, databaseName, ...sdkReservation(byTask) }, null, 2)}\n`)
     return
   }
 
@@ -138,7 +146,7 @@ async function begin(inputPath: string): Promise<void> {
     },
     select: registrationSelect,
   })
-  process.stdout.write(`${JSON.stringify({ status: 'REGISTERED', taskId: input.taskId, conversationId: input.conversationId, hostConversationId: input.hostConversationId, registrationId: created.id, databaseName }, null, 2)}\n`)
+  process.stdout.write(`${JSON.stringify({ status: 'REGISTERED', taskId: input.taskId, conversationId: input.conversationId, hostConversationId: input.hostConversationId, registrationId: created.id, databaseName, ...sdkReservation(created) }, null, 2)}\n`)
 }
 
 async function main(): Promise<void> {

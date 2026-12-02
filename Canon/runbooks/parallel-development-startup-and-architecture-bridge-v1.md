@@ -38,6 +38,22 @@ Most jedynie wybiera istniejący profil i deleguje pełny governance-preflight. 
 
 SG2/SRM używają tych samych poleceń z własnym --project/workspace. Nadwzorowanie tej samej wspólnej ścieżki/kontraktu wymaga kontrolowanej integracji i świeżego main, nie blokady całego biznesowego developmentu.
 
+## Rezerwacja kontekstu SDK dla Karty i taska
+
+Po pozytywnym preflight most zwraca logiczne identyfikatory SDK. Dla tworzonej Karty podaj jej istniejący identyfikator inicjatywy przez `--initiative-id`. Jeżeli plik Karty już istnieje, most odczytuje identyfikator z metryki. Gdy task pracuje poza ścieżką Karty, wskaż jej repozytoryjną ścieżkę przez `--sdk-card`. Identyfikator taska pozostaje stabilny przy powiązaniu z Kartą. Zadania dokumentacyjne i audytowe nie rezerwują taska SDK.
+
+PMOS zapisuje identyfikator rezerwacji przy zwykłym `pmos:begin`. Odczyt kwalifikującej się starszej rejestracji odtwarza tę samą tożsamość z istniejącego taska. Zmiana tekstu Karty nie zmienia rezerwacji inicjatywy. Fizyczna kompozycja może powstać po ustaleniu dokładnej rewizji kandydata.
+
+Po przyjęciu mechanizmu przez Governance odrębny przebieg na `main` odtwarza dane SDK z fizycznych obiektów Git. Uruchom go dla wewnętrznego PR, oczekiwanego SHA i ważnego rekordu Source Admission. Przy odczycie scalonego PR użyj dokładnego pierwotnego SHA rekordu, obecnego w historii przyjętego merge.
+
+```bash
+gh workflow run platform-contracts-ci.yml --repo profitia/SG-dev --ref main \
+  -f mode=validate-task-sdk-snapshot -f candidate_pr=NUMER_PR -f expected_sha=PELNY_SHA \
+  -f source_admission_id=ID_REKORDU
+```
+
+Weryfikacja w drugiej instancji runnera odtwarza tę samą kompozycję z zatwierdzonych obiektów i sprawdza aktualny zakres dopuszczenia. Wynik `QUALIFIED_TASK_SDK_INPUTS_ONLY` wiąże integralność danych z zamrożoną podstawą i dokładnym kandydatem. Wynik `HISTORICAL_TASK_SDK_COMPARISON` służy wyłącznie porównaniu zamrożonego źródła już przyjętego przez właściwą ścieżkę. Kwalifikacja produktu, integracja i release zachowują własne kontrole. Wspólny SDK Core oraz jego zmiany podlegają dotychczasowym regułom.
+
 ## Autonomia w mandacie i wznowienie
 
 Przy wznowieniu odczytaj Kartę, aktywny mandat, aktualne wejścia i ostatni checkpoint zadania. Zachowaj pierwotny limit, termin i rejestrację PMOS. Sprawdź wymagane kontrole tylko w zakresie rzeczywistej zmiany. Wybór metody, standardowy preflight, operacje Git, odwracalne korekty, kwalifikacja oraz integracja i wydanie objęte ważnym mandatem należą do uprawnionego wykonawcy. Stosuj [klasy decyzji Full Autopilot](../../docs/agent-instructions/full-autopilot-v2.md#3-trzy-klasy-decyzji--podejmuj-je-właściwie) i [reguły mandatu oraz zaufanego Source](../v3.0-profitia-agent-execution-canon.md#101-mandat-i-ponowne-używanie-zgód).
