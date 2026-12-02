@@ -26,7 +26,8 @@ export type NativeDashboardContext = Readonly<{ parentOrigin: string; childOrigi
 export function nativeDashboardContext(analyticsUrl: string, parentOrigin: string): NativeDashboardContext {
   try {
     const url = new URL(analyticsUrl), selected = selectNativeEmbedPage(analyticsUrl)
-    if (!selected || !readParents.includes(parentOrigin) || url.origin !== target.origin) throw new Error('Binding unavailable')
+    if (!selected || !readParents.includes(parentOrigin) || url.origin !== target.origin
+      || target.readOnlyParentOrigins.includes(parentOrigin) && selected.seriesId !== 'b_c1_cl') throw new Error('Binding unavailable')
     return Object.freeze({ parentOrigin, childOrigin: url.origin, seriesId: selected.seriesId, organisationId: selected.organisationId })
   } catch { throw new EmbeddedReadUnavailable() }
 }
@@ -70,6 +71,7 @@ export function openNativeDashboardReadHost(options: { port: EmbeddedReadPort; i
   const context = Object.freeze({ ...options.context })
   // Do not let a different caller substitute a new origin or widen this binding.
   if (!readParents.includes(context.parentOrigin) || context.childOrigin !== target.origin
+    || target.readOnlyParentOrigins.includes(context.parentOrigin) && context.seriesId !== 'b_c1_cl'
     || !/^[a-z0-9_./-]{1,256}$/i.test(context.seriesId) || !uuid.test(context.organisationId)) throw new EmbeddedReadUnavailable()
   const fetchRead = options.fetch ?? ((input, init) => fetch(input, init))
   const allowVerificationScope = target.readOnlyParentOrigins.length === 1

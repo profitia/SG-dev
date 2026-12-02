@@ -133,8 +133,12 @@ test('enables explicit FULL only for Brent at the registered read-only parent', 
   const previewContext = nativeDashboardContext(analyticsUrl.replace('stored_series', 'b_c1_cl'), previewParent)
   const full = { kind: 'verification', parameters: { model: 'arima', targetBasis: 'END_OF_PERIOD',
     sourceFrequency: 'DAILY', targetCadence: 'MONTHLY', verificationScope: 'FULL' } }
-  for (const [site, expectedStatus] of [[previewContext, 200], [context(), 400],
-    [{ ...previewContext, seriesId: 'other_series' }, 400]] as const) {
+  assert.throws(() => nativeDashboardContext(analyticsUrl, previewParent))
+  const foreignChannel = new MessageChannel()
+  t.after(() => { foreignChannel.port1.close(); foreignChannel.port2.close() })
+  assert.throws(() => openNativeDashboardReadHost({ port: foreignChannel.port1, instanceId: 'fixture_scope_0001',
+    context: { ...previewContext, seriesId: 'other_series' }, getToken: async () => token }))
+  for (const [site, expectedStatus] of [[previewContext, 200], [context(), 400]] as const) {
     const channel = new MessageChannel()
     const requests: URL[] = []
     const host = openNativeDashboardReadHost({ port: channel.port1, instanceId: 'fixture_scope_0001', context: site,

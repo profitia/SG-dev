@@ -129,7 +129,9 @@ test('a neutral SSR shell does not expose or render its data view before the cha
 })
 
 test('actual middleware admits only the explicitly enabled neutral embed and fixes its frame ancestors',async()=>{
-  const previous=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]]));Object.assign(process.env,env)
+  const privateFlag='PROFITIA_CODESPACE_FORECAST_FINDER_ENABLED'
+  const previous=Object.fromEntries([...Object.keys(env),privateFlag].map(key=>[key,process.env[key]]));Object.assign(process.env,env)
+  delete process.env[privateFlag]
   try{
     const response=await middleware(new NextRequest(url));assert.equal(response.status,200)
     assert.equal(response.headers.get('cache-control'),'private, no-store')
@@ -137,6 +139,15 @@ test('actual middleware admits only the explicitly enabled neutral embed and fix
     for(const value of[`${binding.childOrigin}/pl`,`${url}&warmCurrentForecast=1`,url.replace('range=1Y','range=ALL'),`${binding.childOrigin}/api/records`]){
       assert.equal((await middleware(new NextRequest(value))).status,503,value)
     }
+    const brentUrl=url.replace('seriesId=shared_series','seriesId=b_c1_cl')
+    const defaultParents=`frame-ancestors ${binding.parentOrigins.join(' ')}`
+    assert.equal((await middleware(new NextRequest(brentUrl))).headers.get('content-security-policy'),defaultParents)
+    process.env[privateFlag]='true'
+    assert.equal((await middleware(new NextRequest(brentUrl))).headers.get('content-security-policy'),
+      `frame-ancestors ${[...binding.parentOrigins,...binding.readOnlyParentOrigins].join(' ')}`)
+    assert.equal((await middleware(new NextRequest(url))).headers.get('content-security-policy'),defaultParents)
+    process.env[privateFlag]='false'
+    assert.equal((await middleware(new NextRequest(brentUrl))).headers.get('content-security-policy'),defaultParents)
     process.env.PROFITIA_NATIVE_EMBED_ENABLED='false';assert.equal((await middleware(new NextRequest(url))).status,503)
   }finally{for(const[key,value]of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value}}
 })
