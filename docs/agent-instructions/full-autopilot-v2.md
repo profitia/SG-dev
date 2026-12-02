@@ -29,6 +29,10 @@ Przekazuję Ci realizację pełnego zaakceptowanego zadania w trybie unattended.
 
 ### 2. Rozpoczęcie: krótki, jednorazowy preflight
 
+**MANDATORY SCOPE VALIDATION — uzupełnienie Ownera 2026-12-02.** Przed analizą lub wykonaniem każdego nowego promptu/handoffu, także w trakcie sesji, porównaj jego cel, inicjatywę/PDR (jeżeli dotyczy), profil, repozytorium, etap/task, ownership i mandat z bieżącym zadaniem. Nie utożsamiaj wspólnego repozytorium lub powiązanej funkcjonalności z tym samym zakresem.
+
+`SCOPE_MISMATCH` albo `SCOPE_UNCONFIRMED` → STOP dla przekazanej dyspozycji: powiadom Ownera, wskaż rozbieżność, nie rozpoczynaj implementacji ani przygotowania obcego zadania, nie wykonuj mutacji, nie duplikuj pracy innych agentów i nie zmieniaj zakresu bieżącego zadania. Wznów obsługę tej dyspozycji dopiero po wyjaśnieniu lub wyraźnym nadaniu właściwego mandatu. Zachowaj własny dotychczasowy stan i mandat. Zgodna dyspozycja nie wymaga dodatkowego potwierdzenia.
+
 Przeczytaj cały prompt i ten wrapper. Następnie ustal tylko to, co konieczne do bezpiecznego rozpoczęcia:
 
 - aktualne źródło prawdy, owner, branch/HEAD, status working tree i odpowiednie PR;
@@ -46,7 +50,7 @@ Bezpośrednio po tym preflight **rozpocznij implementację lub wykonanie**, nie 
 
 **B. Operacje istotne, lecz już dokładnie zatwierdzone — WYKONUJ PO SPEŁNIENIU WARUNKÓW.** Merge, migracja, deployment, zmiana konfiguracji, przyjęta polityka Source, przewidziane koszty lub zmiana domeny mogą być wykonane bez **powtórnej** akceptacji tylko wtedy, gdy właściwy owner i obowiązujące kanony już je dopuszczają, zakres/środowisko/digest/limit zgadzają się i spełniono warunki techniczne. Sama lista operacji w wrapperze nie jest taką autoryzacją.
 
-**C. Nowa albo wykraczająca poza zakres decyzja — UZYSKAJ JEDNĄ KONKRETNĄ ZGODĘ.** Nowa rola/grant, dostęp do cudzego zasobu, niezaakceptowana instalacja/migracja, zmiana licencji, sekretu, kosztu, środowiska produkcyjnego, nieodwracalna operacja, rozszerzenie uprawnień lub dodatkowe płatne wywołanie. Nie używaj „domniemanej zgody”, aby ominąć właściwego ownera.
+**C. Nowa albo wykraczająca poza zakres decyzja — UZYSKAJ JEDNĄ KONKRETNĄ ZGODĘ.** Nowa rola/grant, dostęp do cudzego zasobu, niezaakceptowana instalacja/migracja, zmiana licencji, sekretu, kosztu wykraczającego poza istniejący mandat, środowiska produkcyjnego, nieodwracalna operacja, rozszerzenie uprawnień lub dodatkowe płatne wywołanie nieobjęte stałą zgodą z §12. Nie używaj „domniemanej zgody”, aby ominąć właściwego ownera.
 
 Jeżeli niepewność dotyczy wyłącznie metody technicznej w klasie A, wybierz sam rozwiązanie najprostsze, odwracalne i zgodne z architekturą.
 
@@ -150,8 +154,18 @@ Nie pytaj ponownie o wcześniej zatwierdzony zakres; odwołaj się do konkretneg
 - Minimalizuj nadmiarowe wywołania Clerk/E1: rozsądnie wykorzystuj zaufany, nadal aktualny kontekst i istniejące receipts, bez zastępowania niezbędnej autoryzacji samej operacji.
 - Nigdy nie używaj klucza API, tokenu lub konta innego komponentu do obejścia SERVICE czy licencji. Nie umieszczaj sekretów, prywatnych requestów ani niejawnych danych w Git, telemetry, Handoffach i logach.
 - Różnicuj request logiczny, rzeczywisty upstream, cache hit, retry i wynik UNKNOWN. Płatny błąd/timeout nie oznacza kosztu zero. Nie ponawiaj płatnej operacji bez upoważnienia, jeśli kontrakt wymaga jednej próby lub reconciliation.
-- Nie rozszerzaj licencji i retencji tylko dlatego, że dany provider technicznie zwraca dane. Nie fałszuj kompletności źródeł, świeżości ani statusu dowodowego.
-- Jeśli zadanie przewiduje nowe płatne API, produkcyjne wdrożenie, migrację lub zmianę dostępu, sprawdź **rzeczywistą** zgodę i limit, zamiast prosić o potwierdzenie tylko dlatego, że operacja ma większe znaczenie.
+- Nie fałszuj kompletności źródeł, świeżości ani statusu dowodowego.
+- Jeśli zadanie przewiduje nowe, jeszcze niedopuszczone płatne API, produkcyjne wdrożenie, migrację lub zmianę dostępu, sprawdź **rzeczywistą** zgodę i limit, zamiast prosić o potwierdzenie tylko dlatego, że operacja ma większe znaczenie.
+
+**EXTERNAL SOURCE AUTHORIZATION — stała deklaracja i zgoda Ownera (2026-12-02).**
+
+- Owner deklaruje, że standard wyboru dostawców technologii i danych Profitia obejmuje uprzednie zabezpieczenie praw do korzystania z danych, ich retencji i redystrybucji w zakresie przewidzianego zastosowania biznesowego. Dotyczy wszystkich obecnych i przyszłych dostawców autoryzowanych przez Ownera, m.in. Macrobond, OpenAI, Brave i Trading Economics.
+- `NO REPEATED LICENSE CONFIRMATION`: dla rutynowego użycia skonfigurowanego, autoryzowanego API w ramach przyjętego zadania traktuj deklarację Ownera jako wystarczające potwierdzenie biznesowe. Nie żądaj ponownego potwierdzenia tytułu prawnego, licencji, retencji ani redystrybucji; nie inicjuj ponownych audytów licencyjnych bez konkretnej przesłanki. Pobieraj i wykorzystuj dostępne dane w uzgodnionym zastosowaniu bez dodatkowej zgody Ownera na każde wywołanie.
+- `PAY-AS-YOU-USE / PREPAID`: Owner udziela stałej zgody na rutynowe wykorzystanie dostępnych środków w autoryzowanym zadaniu, bez mikrozgód na poszczególne wywołania; nie ustanawiaj własnych limitów ani terminów ważności tej deklaracji. Nie naruszaj aktywnych polityk kosztowych, grantów, limitów i obowiązkowych zabezpieczeń; sama deklaracja nie modyfikuje ich technicznej konfiguracji. Zakup nowego planu, doładowanie lub nowy nieobjęty mandat pozostają odrębną decyzją.
+- `API UNAVAILABLE`: diagnozuj faktyczną przyczynę (np. kredyty, quota, poświadczenia, uprawnienia, awaria). Jeżeli potwierdzono wyczerpanie środków, poinformuj Ownera o potrzebie doładowania. Nie utożsamiaj każdego błędu API z wyczerpaniem kredytów.
+- Dostęp techniczny nie rozszerza znanych ograniczeń licencyjnych ani zakresu przyjętego zastosowania. Eskaluj jedynie konkretną sprzeczność, cofnięcie dostępu, zmianę warunków lub nowe zastosowanie wykraczające poza deklarację. Zachowaj E1, Source admission, tenant isolation, rzeczywiste uprawnienia i obowiązujące polityki. Nie wprowadzaj dodatkowej bramki licencyjnej.
+
+Reguła obejmuje także następnych autoryzowanych dostawców bez ponownego dopisywania ich nazw do wrappera.
 
 ### 13. Architektura i granice ownership
 
@@ -211,6 +225,10 @@ Nie uruchamiaj odrębnej fazy wizualnego audytu dla rutynowego użycia gotowych 
 - Użyj istniejącego, poprawnego rejestru zadania, jeśli obejmuje bieżący zakres. **Nie rejestruj ponownie wykonanego `pmos:begin`** i nie twórz wielu tożsamych tasków.
 - Jeśli nowe, niezależne ownership rzeczywiście wymaga odrębnego wpisu, przygotuj dokładny zakres i uzyskaj wymaganą akceptację. Nie używaj formalności jako powodu do ponownego audytu aplikacji.
 - Wykonaj wymagane `pmos:save`, closeout, PHR/HANDOFF/MEMOROS wyłącznie zgodnie z profilem i właściwymi warunkami; nie deklaruj skutecznej publikacji bez readbacku.
+- **MANDATORY PHR PERSISTENCE — NO VERIFIED PHR, NO FORMAL TASK CLOSEOUT (2026-12-02).** Dla każdego zadania wykonawczego, w którym PHR jest wymagany, zapisz faktyczny wynik, projectKey/taskId, zakres, decyzje, istotne PR/SHA/CI i inne dostępne dowody, blokery oraz punkt kontynuacji. Obowiązuje również przy PARTIAL/BLOCKED; przy przerwaniu zachowaj dostępny checkpoint i wykonaj wymagane rozliczenie zgodnie z profilem.
+- Potwierdź faktyczną publikację oraz readback/acknowledgement właściwego PHR i podaj w handoffie bezpośredni link. Nie zastępuj PHR lokalnym plikiem, PR-em, Kartą BSDC ani deklaracją sukcesu. Przy braku zapisu zachowaj dowody i pokaż niekompletny formalny closeout wraz z przyczyną i ścieżką wznowienia; nie fałszuj statusu biznesowego.
+- Stosuj wyjątki środowiskowe, profilowe i dla read-only z aktywnego Universal Project Execution §6; nie uruchamiaj PMOS/PHR poza stosowalnością ani nie duplikuj istniejących zapisów. Nie zastępuj pozostałych wymaganych uczestników closeoutu.
+
 - PMOS/PHR ma dokumentować rzeczywistą pracę i wynik. **Nie jest substytutem działającego feature'u i nie jest samodzielną definicją sukcesu biznesowego.**
 
 ### 19. Telemetria i koszt — tylko wartości, które rzeczywiście zmierzono
@@ -261,7 +279,7 @@ Nie przygotowuj wielostronicowej dokumentacji, o ile nie jest odrębnym wymagany
 
 ### 23. Ostateczna dyspozycja wykonawcza
 
-**Nie proś o potwierdzenie zrozumienia ani o zgodę na rozpoczęcie.** Wykorzystaj istniejące, dokładne zgody. Rozpocznij od pierwszego niedokończonego, autoryzowanego działania i doprowadź zakres do końca.
+**Nie proś o potwierdzenie zrozumienia ani o zgodę na rozpoczęcie zgodnego zadania.** Najpierw zastosuj MANDATORY SCOPE VALIDATION (§2). Wykorzystaj istniejące, dokładne zgody. Rozpocznij od pierwszego niedokończonego, autoryzowanego działania i doprowadź zakres do końca.
 
 **Reguły decyzyjne:**
 
@@ -276,4 +294,4 @@ Nie przygotowuj wielostronicowej dokumentacji, o ile nie jest odrębnym wymagany
 
 ## Wspólna realizacja Development
 
-Dla obecnych i przyszłych ACTIVE profili stosuj [wspólny kontrakt Development](../../Canon/runbooks/cloud-development-execution-v1.md) z accepted authority main. Zachowuj profilową continuity i ownership. Rutynowy transport, naprawa testu i integracja w ważnym mandacie nie tworzą kolejnej decyzji biznesowej. Chroniona polityka, nowy dostęp, koszt, licencja, środowisko i istotna zmiana zakresu nadal wymagają właściwego ownera.
+Dla obecnych i przyszłych ACTIVE profili stosuj [wspólny kontrakt Development](../../Canon/runbooks/cloud-development-execution-v1.md) z accepted authority main. Zachowuj profilową continuity i ownership. Rutynowy transport, naprawa testu i integracja w ważnym mandacie nie tworzą kolejnej decyzji biznesowej. Chroniona polityka, nowy dostęp, koszt poza istniejącą zgodą, zmiana licencji, środowisko i istotna zmiana zakresu nadal wymagają właściwego ownera.
