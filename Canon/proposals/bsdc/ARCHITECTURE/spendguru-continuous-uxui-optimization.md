@@ -134,7 +134,7 @@ T01 → T02 → T03. Niezależne weryfikacje wewnątrz uruchomionego etapu mogą
 | --- | --- | --- | --- | --- |
 | C01/E1 | W_TOKU | ARCHITECTURE · mandat D-08 | Start 02.12.2026 | Rozliczyć gotowość, Preview i odbiór Ownera. |
 | C01/E1/E1-T01 | CZĘŚCIOWY | ARCHITECTURE · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T01` | Start 02.12.2026. Potwierdzony host, retencja, checkout i odtworzenie zależności. [PHR T01][t01-phr] | Punkt odtworzenia chronionego Preview zależy od T02. |
-| C01/E1/E1-T02 | CZĘŚCIOWY | SG2 · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T02`; kwalifikacja D-09 w `…-T02-RESUME-01` | Lokalny proces SG2 zweryfikowany. Kwalifikacja odczytu w [PR #1460][identity-pr] i udokumentowana diagnoza gotowości [PHR Identity][d11-phr]. | Rozliczyć bezpieczne odnowienie D-12, rzeczywistą gotowość i rollback, potem wydać izolowaną deltę D-11 oraz zweryfikować prywatną sesję. |
+| C01/E1/E1-T02 | CZĘŚCIOWY | SG2 oraz ARCHITECTURE · D-09–D-12 | Potwierdzono ekran logowania za portem `Private` i odtwarzalne źródło SG2. D-12 przywrócił gotowość Identity (`/readyz` 200) po odnowieniu dwóch istniejących uprawnień, bez nowej wysyłki. [PHR SG2][sg2-session-phr] · [PHR D-12][d12-phr] | Źródło [#1460][identity-pr] na `main`. Natywna kwalifikacja [izolowanego pakietu][identity-lkg-pr] odrzuciła historyczną podstawę. Architecture Platform potwierdza dopuszczalną kwalifikację lub nową bazę po odrębnym wydaniu przez właściwego ownera. Potem D-11, D-09 i rzeczywisty chroniony odczyt. [PHR Identity][identity-session-phr] |
 | C01/E1/E1-T03 | NIE_ROZPOCZĘTY | ARCHITECTURE | — | Po T02 rozliczyć odbiór i freeze. |
 
 Backlog UX jest pusty na 02.12.2026. Przy pierwszym zgłoszeniu dopisać `UX-001`, datę, widok, oczekiwany rezultat, taskId/profil, stan, dowody i następny krok. Tutaj odnotowuje się też obserwacje Live Check & Correction. Referencje do PR i SHA, CI, prywatnego Preview, odbioru, potencjalnego wydania i PHR dopisuje się po uzyskaniu danych.
@@ -185,7 +185,7 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 ## 7. Otwarte kwestie
 
 - Potwierdzono checkout, obraz i retencję istniejącego hosta. Faktyczne naliczenie kosztu pozostaje do odczytu. Zgoda D-09 dotyczy dokładnego originu. Aktualny kanał odczytów z Codespaces obejmuje dwie projekcje Market Data i Forecast. AppShell wymaga obsługi konta dla własnego originu, a chroniony runtime SG2 wymaga tożsamości konkretnej usługi Render i właściwej roli bazy. Rejestracja originu sama nie dostarcza tej obsługi.
-- Reprezentatywny widok, prywatny port i dostęp Ownera, konieczne bindingi oraz rzeczywista izolacja pozostają zakresem testu gotowości C01.
+- Port `3001` jest prywatny. Przeglądarka z sesją GitHub otwiera ekran logowania SpendGuru, a żądanie anonimowe wraca do bramki GitHub. Chroniona sesja AppShell i odbiór Ownera wymagają wydania D-11 i aktywacji istniejącego konta w zakresie D-09.
 - Projekt i roadmapa przyjęte w D-07. Aktywne ścieżki optymalizacji i wcześniejsze odbiory innych projektów są źródłami do ponownego użycia w granicach ich właściwych dowodów.
 
 ## 8. Punkt wznowienia
@@ -201,3 +201,11 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 [d11-phr]: https://github.com/profitia/project-history-repository/blob/9feb2dd0f69114c4e148740d5a6154f896b76f4d/history/2026/12/02/2026-12-02-17-58-45Z__architecture-arch-uxui-optimization-20261202-c01-e1-t02-appshell-architecture-release-01/manifest.json
 
 [identity-pr]: https://github.com/profitia/SG-dev/pull/1460
+
+[sg2-session-phr]: https://github.com/profitia/project-history-repository/blob/ff4d04a61de3da57e71f64c3893f225aca8dc821/history/2026/12/02/2026-12-02-18-34-28Z__sg2-arch-uxui-optimization-20261202-c01-e1-t02-sg2-session-read/manifest.json
+
+[d12-phr]: https://github.com/profitia/project-history-repository/blob/213ac33f280be66c298f1e8f67d4e3a2dfc56768/history/2026/12/02/2026-12-02-18-20-25Z__architecture-arch-uxui-optimization-20261202-c01-e1-t02-report-renewal/manifest.json
+
+[identity-session-phr]: https://github.com/profitia/project-history-repository/blob/996b2bff0d32ad32a186f2b449902da23ca9ec67/history/2026/12/02/2026-12-02-18-52-01Z__architecture-arch-uxui-optimization-20261202-c01-e1-t02-identity-session-read/manifest.json
+
+[identity-lkg-pr]: https://github.com/profitia/SG-dev/pull/1463
