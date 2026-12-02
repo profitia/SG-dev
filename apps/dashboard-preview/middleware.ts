@@ -51,7 +51,7 @@ export default async function middleware(request: NextRequest) {
   const embed = provider === 'clerk' && request.method === 'GET' ? readNativeEmbeddedConfiguration() : null
   if (embed && !isApiRequest && selectNativeEmbedPage(request.url)) {
     const response = privateDashboardResponse(handleI18nRouting(request))
-    response.headers.set('Content-Security-Policy',`frame-ancestors ${embed.parentOrigins.join(' ')}`)
+    response.headers.set('Content-Security-Policy',`frame-ancestors ${[...embed.parentOrigins,...embed.readOnlyParentOrigins].join(' ')}`)
     return response
   }
   if (provider === 'clerk' && request.method === 'GET' && (nativeForecastApiKind(pathname) || pathname === NATIVE_MARKET_ANALYTICS_PATH && !!request.nextUrl.searchParams.get('seriesId')?.trim())

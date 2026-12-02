@@ -16,7 +16,7 @@ function response(path: URL, body: unknown = { values:[0,null] }) {
   const kind=path.pathname.endsWith('analytics-series')?'history':path.pathname.endsWith('readiness')?'capabilities':path.pathname.endsWith('capability')?'capability':path.pathname.endsWith('verification')?'verification':'current'
   const resource=kind==='history'?`market-analytics:${seriesId}`:kind==='capabilities'?`forecast-readiness:${seriesId}`
     :kind==='capability'?`forecast-capability:${seriesId}:${p.get('modelId')}:${p.get('targetSemantics')}`
-      :`forecast-${kind}:${seriesId}:${model}:${basis}`+(kind==='verification'?':FAST':'')+(p.has('sourceFrequency')?`:${p.get('sourceFrequency')}:${p.get('targetCadence')}`:'')
+      :`forecast-${kind}:${seriesId}:${model}:${basis}`+(kind==='verification'?`:${p.get('verificationScope')}`:'')+(p.has('sourceFrequency')?`:${p.get('sourceFrequency')}:${p.get('targetCadence')}`:'')
   const feature=kind==='history'?'market':'forecast',projection=kind==='history'?binding.historyProjection:placement.projections[kind]
   return Response.json(body,{headers:{'x-profitia-operation-contract':placement.operationContract,'x-profitia-application':'spendguru',
     'x-profitia-environment':'development',[`x-profitia-${feature}-projection`]:projection,[`x-profitia-${feature}-resource`]:resource}})
@@ -125,4 +125,33 @@ test('window handshake fixture rejects foreign origin/source, duplicate document
   assert.deepEqual(references.at(-1),{value:null,activated:false});const retired=references.length
   emit(message);assert.equal(references.length,retired,'an earlier child document cannot restore its context')
   connection.close();assert.equal(listeners.size,0)
+})
+
+
+test('enables explicit FULL only for Brent at the registered read-only parent', async t => {
+  const previewParent = 'https://improved-zebra-r4jj9q55w56jcx9wx-3671.app.github.dev'
+  const previewContext = nativeDashboardContext(analyticsUrl.replace('stored_series', 'b_c1_cl'), previewParent)
+  const full = { kind: 'verification', parameters: { model: 'arima', targetBasis: 'END_OF_PERIOD',
+    sourceFrequency: 'DAILY', targetCadence: 'MONTHLY', verificationScope: 'FULL' } }
+  for (const [site, expectedStatus] of [[previewContext, 200], [context(), 400],
+    [{ ...previewContext, seriesId: 'other_series' }, 400]] as const) {
+    const channel = new MessageChannel()
+    const requests: URL[] = []
+    const host = openNativeDashboardReadHost({ port: channel.port1, instanceId: 'fixture_scope_0001', context: site,
+      getToken: async () => token, fetch: async input => {
+        const url = new URL(String(input))
+        requests.push(url)
+        return response(url)
+      } })
+    const client = openEmbeddedReadClient({ port: channel.port2, instanceId: 'fixture_scope_0001' })
+    t.after(() => { host.close(); client.close() })
+    assert.equal((await client.read(full)).status, expectedStatus)
+    assert.equal((await client.read({ ...full, parameters: { ...full.parameters, verificationScope: 'RECENT' } })).status, 400)
+    assert.equal(requests.length, expectedStatus === 200 ? 1 : 0)
+    if (expectedStatus === 200) {
+      assert.equal(requests[0].origin, previewParent)
+      assert.equal(requests[0].searchParams.get('verificationScope'), 'FULL')
+      assert.equal(requests[0].searchParams.get('organisationId'), A)
+    }
+  }
 })
