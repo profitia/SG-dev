@@ -18,7 +18,7 @@ const require=createRequire(import.meta.url),{Client}=createRequire(new URL('../
 // The native app is CommonJS under tsx. Use its actual SDK loader for opaque
 // in-process receipt evidence; a second ESM module instance owns another map.
 const {platformReceiptEvidence,createPlatformIngestionHost}=require('@profitia/platform-contracts/platform-ingestion')
-const {isOperationDenied}=require('@profitia/platform-contracts/operation-context')
+const {isOperationDenied,operationPayloadDigest}=require('@profitia/platform-contracts/operation-context')
 const DATABASE='sg2_native_worker_'+randomUUID().replaceAll('-',''),ROLE='sg2_worker_admission_fixture',READ_ROLE='sg2_worker_projection_fixture'
 const SOURCE_OWNER='profitia_ingestion_owner',MARKET_OWNER='profitia_market_read_owner',FORECAST_OWNER='profitia_forecast_read_owner'
 const SERIES='native_delegated_forecast_daily',hash=v=>createHash('sha256').update(v).digest('hex')
@@ -73,7 +73,7 @@ test('original scientific worker uses genuine funded SQL, ordinary source role a
       await owner.query("INSERT INTO profitia_ingestion.runtime_bindings(login_role,binding_id,service_id,application_id,profile_id,deployment_id,configuration_version,status,source_ref,expires_at) VALUES($1,$2,$3,'spendguru-forecast-source','PLATFORM_INTERNAL','native-source-fixture','native-source-v1','ACTIVE','SYNTHETIC_ONLY',now()+interval '1 hour')",[ROLE,randomUUID(),randomUUID()])
       await owner.query("INSERT INTO profitia_ingestion.sources(source_id,effect_kind,data_class,payload_schema,quality_version,classification_version,projection_version,status,source_ref,expires_at) VALUES($1,'STORED_SQL_TRANSACTION','SHARED_KNOWLEDGE',$2,$3,$4,'native-queue-receipt-v1','ACTIVE','SYNTHETIC_ONLY',now()+interval '1 hour')",[FORECAST_QUEUE_SOURCE.id,FORECAST_QUEUE_SOURCE.payloadSchema,FORECAST_QUEUE_SOURCE.qualityVersion,FORECAST_QUEUE_SOURCE.classificationVersion])
       await owner.query("INSERT INTO profitia_ingestion.grants(grant_id,login_role,source_id,effect,status,source_ref,expires_at) VALUES($1,$2,$3,'ALLOW','ACTIVE','SYNTHETIC_ONLY',now()+interval '1 hour')",[randomUUID(),ROLE,FORECAST_QUEUE_SOURCE.id])
-      await owner.query("INSERT INTO profitia_ingestion.budgets(policy_id,application_id,source_id,unit,capacity,window_start,window_end,expires_at,status,source_ref) VALUES($1,'spendguru-forecast-source',$2,'SOURCE_TRANSACTION',7,now()-interval '1 hour',now()+interval '1 hour',now()+interval '1 hour','ACTIVE','SYNTHETIC_ONLY')",[randomUUID(),FORECAST_QUEUE_SOURCE.id])
+      await owner.query("INSERT INTO profitia_ingestion.budgets(policy_id,application_id,source_id,unit,capacity,window_start,window_end,expires_at,status,source_ref) VALUES($1,'spendguru-forecast-source',$2,'SOURCE_TRANSACTION',8,now()-interval '1 hour',now()+interval '1 hour',now()+interval '1 hour','ACTIVE','SYNTHETIC_ONLY')",[randomUUID(),FORECAST_QUEUE_SOURCE.id])
       await owner.query('SAVEPOINT native_boundary_candidate')
       await owner.query(nativeSql)
       await assert.rejects(owner.query("DO $$BEGIN RAISE EXCEPTION 'synthetic native boundary migration outage';END$$"))
@@ -356,6 +356,50 @@ test('original scientific worker uses genuine funded SQL, ordinary source role a
           await assertPublicCurrent(modelId)
         }
         assert.equal(networkCalls,0);assert.equal(globalResolutions,0)
+      })
+      await t.test('Verification waits without spending a claim and recovers after an earlier empty receipt',async()=>{
+        const model='damped_holt', basis='END_OF_PERIOD'
+        await port.deliver({...input,deliveryKey:'native_worker_eop_dependency_queue_000006',
+          payload:{...command,kind:'VERIFICATION',targetSemantics:basis,modelId:model}})
+        const peek=async()=>(await verificationBusiness.$queryRawUnsafe('SELECT profitia_forecast_worker.peek($1::text[]) AS c',['VERIFICATION']))[0].c
+        const candidate=await peek()
+        assert.equal(candidate.modelId,model)
+        assert.equal(candidate.targetSemantics,basis)
+        const budget=async()=>(await owner.query("SELECT consumed_count FROM profitia_ingestion.budgets WHERE application_id='spendguru-forecast-worker'")).rows[0].consumed_count
+        const status=async()=>(await owner.query('SELECT status,"leaseVersion" FROM public.forecast_preparation_job WHERE id=$1',[candidate.jobId])).rows[0]
+        const before=await budget()
+        assert.equal(await verification.runOne(),false)
+        assert.deepEqual(await status(),{status:'QUEUED',leaseVersion:0})
+        assert.equal(await budget(),before)
+        const legacyHost=createPlatformIngestionHost({application:workerOptions.application,
+          binding:{...workerOptions.binding,role:VERIFY_ROLE},source:FORECAST_WORKER_SOURCE,
+          independentQuery:queryFor(verificationAudit),validateSharedPayload:value=>value.phase==='CLAIM',
+          transact:(work,limits)=>verificationBusiness.$transaction(async tx=>{
+            await tx.$executeRawUnsafe("SET LOCAL TIME ZONE 'UTC'")
+            return work({query:queryFor(tx),transaction:tx})
+          },{timeout:limits.timeoutMs,maxWait:limits.maxWaitMs})})
+        const payload={...candidate,phase:'CLAIM',step:'CLAIM',leaseOwnerToken:null,argumentsDigest:operationPayloadDigest(['VERIFICATION'])}
+        const legacy=await legacyHost.ingest({resourceId:candidate.seriesId,payload,
+          idempotencyKey:`worker_claim_${operationPayloadDigest(candidate)}`},async(_,tx,context)=>{
+          const canonical=JSON.stringify(Object.fromEntries(Object.entries(payload).sort(([a],[b])=>a<b?-1:a>b?1:0)))
+          const bound=(await tx.$queryRawUnsafe('SELECT profitia_forecast_worker.bind_effect($1::uuid,$2::uuid,$3) AS b',
+            context.platformReservation.effectId,context.decisionId,canonical))[0].b
+          assert.equal(bound,true)
+        })
+        assert((await owner.query('SELECT 1 FROM profitia_ingestion.effects WHERE effect_id=$1 AND status=$2',
+          [legacy.value.effectId,'COMMITTED'])).rowCount===1)
+        assert.equal((await owner.query('SELECT 1 FROM profitia_forecast_worker.starts WHERE job_id=$1',[candidate.jobId])).rowCount,0)
+        assert.equal(await worker.runOne(),true)
+        assert.equal((await peek())?.queueVersion,candidate.queueVersion)
+        assert.equal(await verification.runOne(),true)
+        assert.equal((await status()).leaseVersion,1)
+        assert.equal((await owner.query('SELECT count(*)::int AS n FROM profitia_forecast_worker.starts WHERE job_id=$1',
+          [candidate.jobId])).rows[0].n,1)
+        const replay=await legacyHost.ingest({resourceId:candidate.seriesId,payload,
+          idempotencyKey:`worker_claim_${operationPayloadDigest(candidate)}`},()=>assert.fail('An earlier committed receipt cannot open another write'))
+        assert.deepEqual(replay.value,legacy.value)
+        assert((await owner.query('SELECT 1 FROM profitia_ingestion.effects WHERE effect_id=$1 AND status=$2',
+          [legacy.value.effectId,'COMMITTED'])).rowCount===1)
       })
       await t.test('both quota barriers remain enforced for actual queued work and a stale discovery result',async()=>{
         await port.deliver({...input,deliveryKey:'native_worker_quota_end_period_000007',payload:{...command,targetSemantics:'END_OF_PERIOD',kind:'VERIFICATION'}})
