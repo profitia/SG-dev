@@ -3011,12 +3011,16 @@ export function RawDataView({
   ) || Boolean(selectedForecastVerificationResult)
   const selectedVerificationResultReady = selectedForecastIdentity !== null
     && isExactSelectedVerificationResult(selectedForecastVerificationResult, selectedForecastIdentity)
-  // Native reads deliberately bypass the legacy cache. Depending on each fresh
-  // response object here would make committing a result trigger another read.
-  // Selection, readiness, explicit reload and the existing expiry still recheck
-  // access; the legacy cache retains its original dependency behavior.
-  const verificationResultReadDependency = nativeReadOnly
-    ? selectedVerificationResultReady : selectedForecastVerificationResult
+  // Native responses are not cached across reads. Gate on whether the queue
+  // is blocking this selection, so installing its first result or graduating
+  // from FAST_READY to READY cannot restart the same native request.
+  const verificationWaitingForProgress = selectedProgressiveVariant != null
+    && selectedProgressiveVariant.verificationState !== 'FAST_READY'
+    && selectedProgressiveVariant.verificationState !== 'READY'
+    && selectedProgressiveVariant.verificationState !== 'UNSUPPORTED'
+    && selectedProgressiveVariant.verificationState !== 'FAILED'
+    && !selectedVerificationResultReady
+  const legacyVerificationReadDependency = nativeReadOnly ? null : selectedForecastVerificationResult
   const forecastVerificationBannerState = selectedForecastIdentity
     ? resolveForecastVerificationBannerState({
         forecastVerificationState,
@@ -3138,6 +3142,9 @@ export function RawDataView({
     }
   }, [benchmarkSeriesId, isForecastPortfolioVariant, preparedReadsOnly])
 
+  const selectedCapabilityReady = selectedCapabilityVariant?.currentReadiness === 'READY'
+    && isSelectedVerificationPrepared(selectedCapabilityVariant, selectedProgressiveVariant)
+
   useEffect(() => {
     if (
       !preparedReadsOnly
@@ -3145,15 +3152,7 @@ export function RawDataView({
       || !benchmarkSeriesId
       || !showForecast
       || forecastCapabilityState !== 'ready'
-      || nativeReadOnly&&!nativeCompletion.poll
-    ) {
-      return
-    }
-
-    if (
-      selectedCapabilityVariant?.currentReadiness === 'READY'
-      && isSelectedVerificationPrepared(selectedCapabilityVariant, selectedProgressiveVariant)
-      && !pendingFullNativeCommand
+      || (selectedCapabilityReady && !pendingFullNativeCommand)
     ) {
       return
     }
@@ -3163,7 +3162,9 @@ export function RawDataView({
     let cancelled = false
     let timeoutHandle: number | null = null
     let attempt = 0
-    const maxAttempts = 38
+    // Refresh a missing prepared variant on selection. Only a pending native
+    // command starts the bounded background poll; a read never submits work.
+    const maxAttempts = nativeReadOnly && !nativeCompletion.poll ? 1 : 38
     const pollIntervalMs = 8_000
 
     async function refreshExactCapability() {
@@ -3211,14 +3212,10 @@ export function RawDataView({
     forecastModel,
     isForecastPortfolioVariant,
     preparedReadsOnly,
-    selectedCapabilityVariant?.currentReadiness,
-    selectedCapabilityVariant?.fastVerificationReadiness,
-    selectedCapabilityVariant?.fullVerificationReadiness,
-    selectedCapabilityVariant?.verificationReadiness,
+    selectedCapabilityReady,
     selectedForecastTargetBasis,
-    selectedProgressiveVariant?.currentState,
-    selectedProgressiveVariant?.verificationState,
     showForecast,
+    showForecastVerification,
     pendingFullNativeCommand,
     forecastPreparationPollNonce,
     nativeReadOnly,
@@ -4294,14 +4291,7 @@ export function RawDataView({
       return
     }
 
-    if (
-      selectedProgressiveVariant
-      && selectedProgressiveVariant.verificationState !== 'FAST_READY'
-      && selectedProgressiveVariant.verificationState !== 'READY'
-      && selectedProgressiveVariant.verificationState !== 'UNSUPPORTED'
-      && selectedProgressiveVariant.verificationState !== 'FAILED'
-      && !selectedVerificationResultReady
-    ) {
+    if (verificationWaitingForProgress) {
       forecastVerificationAbortRef.current?.abort()
       setForecastVerificationState('loading')
       setForecastVerificationResult(null)
@@ -4464,7 +4454,7 @@ export function RawDataView({
       }
       controller.abort()
     }
-  }, [benchmarkSeriesId, forecastModel, forecastVerificationReloadNonce, isForecastPortfolioVariant, locale, preparedReadsOnly, selectedCapabilityVariant?.sourceFrequency, selectedCapabilityVariant?.targetCadence, selectedForecastTargetBasis, verificationResultReadDependency, selectedProgressiveVariant?.verificationState, selectedVerificationPrepared, showForecast, showForecastVerification, t])
+  }, [benchmarkSeriesId, forecastModel, forecastVerificationReloadNonce, isForecastPortfolioVariant, legacyVerificationReadDependency, locale, nativeReadOnly, preparedReadsOnly, selectedCapabilityVariant?.sourceFrequency, selectedCapabilityVariant?.targetCadence, selectedForecastTargetBasis, selectedVerificationPrepared, showForecast, showForecastVerification, t, verificationWaitingForProgress])
 
   const forecastPortfolioPayload = isForecastPortfolioVariant
     ? buildForecastPortfolioPayload({
