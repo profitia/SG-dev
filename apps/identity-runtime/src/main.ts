@@ -26,7 +26,8 @@ import { createNodeServer } from './node-server.js'
 import { readDeploymentOrigin } from './deployment-configuration.js'
 import type { SessionBoundary } from './contracts.js'
 import { embeddedTargets, createEmbeddedAccountHandler, type EmbeddedAccountSurface } from './embedded-account.js'
-import { createAccountSurface, accountTransactions, type AccountSurface, type AccountDiagnostic } from './account-provisioning.js'
+import { createAppShellPreviewReader, readAppShellPreviewBinding } from './appshell-preview.js'
+import { createAccountSurface, accountTransactions, verifiedEmailClient, type AccountSurface, type AccountDiagnostic } from './account-provisioning.js'
 let email: EmailSurface | null = null
 let reportEmail:ReturnType<typeof createReportEmailRuntime>|null=null
 let pool: pg.Pool | null = null
@@ -34,6 +35,7 @@ let organisationDelivery:ReturnType<typeof createOrganisationInvitationDelivery>
 async function start() {
 let boundary: SessionBoundary | null = null
 let account: AccountSurface | null = null
+let appShellPreview: ReturnType<typeof createAppShellPreviewReader> | null = null
 let avatar: AssistantAvatarSurface | null = null
 let salutation: AccountSalutationSurface | null = null
 let language: CommunicationLanguageSurface | null = null
@@ -75,6 +77,23 @@ if (process.env.IDENTITY_RUNTIME_ENABLED === 'true') {
   pool.on('error', () => {})
   const authority = createDatabaseAuthority(binding, (sql, values) => pool!.query(sql, values), config.issuer)
   const client = createOfficialClient(config, process.env.CLERK_SECRET_KEY)
+  const previewBinding = process.env.IDENTITY_APPSHELL_PREVIEW_BINDING
+  if (previewBinding !== undefined) {
+    try {
+      const preview = readAppShellPreviewBinding(JSON.parse(previewBinding))
+      if (preview.origin === config.origin || Object.values(config.targets).some(target => target.origin === preview.origin)) {
+        throw Error('APPSHELL_PREVIEW_ORIGIN_OVERLAP')
+      }
+      const previewBoundary = createSessionBoundary({
+        configuration: { ...config, origin: preview.origin },
+        client: verifiedEmailClient(client),
+        authority,
+      })
+      appShellPreview = createAppShellPreviewReader(config.origin, preview, previewBoundary)
+    } catch {
+      console.warn('Identity AppShell Preview is unavailable; preview binding was refused')
+    }
+  }
   if (process.env.IDENTITY_CURRENT_E1_ENABLED==='true') {
     currentE1=createCurrentAuthority((sql,values)=>pool!.query(sql,values as unknown[]),client,binding)
     if (!await currentE1.ready()) throw Error('CURRENT_E1_SCHEMA_REQUIRED')
@@ -191,7 +210,7 @@ if (process.env.IDENTITY_RUNTIME_ENABLED === 'true') {
     embedded = createEmbeddedAccountHandler(config, consumers)
   }
 }
-const server = createNodeServer(origin, createHttpHandler(boundary, account, avatar, email, language, registration, embedded, salutation,currentE1,organisationDraft,organisation,invitationEntry), email !== null); server.listen(port, process.env.HOST ?? '127.0.0.1', () => console.log('identity-runtime started; live readiness requires verified provider and authority'))
+const server = createNodeServer(origin, createHttpHandler(boundary, account, avatar, email, language, registration, embedded, salutation,currentE1,organisationDraft,organisation,invitationEntry,appShellPreview), email !== null); server.listen(port, process.env.HOST ?? '127.0.0.1', () => console.log('identity-runtime started; live readiness requires verified provider and authority'))
 let shuttingDown = false
 for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => {
   if (shuttingDown) return
