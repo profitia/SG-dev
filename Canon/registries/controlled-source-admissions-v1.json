@@ -15421,11 +15421,11 @@
       "taskId": "SG2-BSDC-PRECOMPUTED-FORECASTS-E1-BRENT-CYCLE-20261201",
       "targetEnvironment": "development",
       "scope": "SOURCE_VALIDATION_ONLY",
-      "approvalRef": "owner:chat:01a20840-4865-7f62-b88e-da24c0fa4a9e:E1-1421-EXACT-SOURCE-20261201",
+      "approvalRef": "owner:chat:01a20840-4865-7f62-b88e-da24c0fa4a9e:E1-1421-PROTECTED-INTEGRATION-20261202",
       "sourceSha": "04a3ebd8fdc8f74adece0715cb9cfd4aeab417ef",
       "baseSha": "3333a7b1ff2760163f117838244624c8587a8d54",
-      "validFrom": "2026-12-01T20:31:38.903Z",
-      "validUntil": "2026-12-02T04:31:38.903Z",
+      "validFrom": "2026-12-02T04:45:35Z",
+      "validUntil": "2026-12-03T04:45:35Z",
       "files": [
         {
           "path": "apps/sg-runtime/lib/forecast/source-worker.ts",
