@@ -5,6 +5,7 @@ import {chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} f
 import {tmpdir} from 'node:os'
 import {dirname, join} from 'node:path'
 import test from 'node:test'
+import {planSdkProvisioning} from './development-bridge.mjs'
 import {materializeTaskSdkSnapshot, reserveTaskSdkIdentity, SDK_SOURCE_RECORD, verifyTaskSdkSnapshot} from './task-sdk-snapshot.mjs'
 
 const hash = input => createHash('sha256').update(input).digest('hex')
@@ -79,10 +80,27 @@ test('reservation is stable per registered profile and distinct per task', () =>
   assert.deepEqual(reserveTaskSdkIdentity(profile), card)
   assert.equal(alpha.profileId, card.profileId)
   assert.equal(beta.profileId, card.profileId)
+  assert.equal(alpha.reservationId, reserveTaskSdkIdentity({...profile, initiativeId: null, taskId: 'TASK-ALPHA'}).reservationId)
   assert.notEqual(alpha.reservationId, beta.reservationId)
   assert.notEqual(reserveTaskSdkIdentity({...profile, projectKey: 'ANOTHER_PROFILE'}).profileId, card.profileId)
   assert.notEqual(reserveTaskSdkIdentity({...common, projectKey: 'UNSEEN', taskId: 'TASK-BETA'}).profileId, card.profileId)
   assert.throws(() => reserveTaskSdkIdentity({...profile, environment: 'production'}), /Development/)
+})
+
+test('a new or existing BSDC card and its tasks use the same logical profile', t => {
+  const f = fixture(t)
+  const plan = {repository: 'profitia/SG-dev', targetEnvironment: 'development', projectKey: 'NEW_PROFILE'}
+  const cardPath = 'Canon/proposals/bsdc/NEW_PROFILE/example-development.md'
+  const launch = {targets: [cardPath], initiativeId: 'NEW-INITIATIVE', taskId: 'CREATE-CARD', scope: 'documentation'}
+  const creation = planSdkProvisioning(plan, launch, f.root)
+  assert.equal(creation.cards.length, 1)
+  assert.equal(creation.task, null)
+  f.write(cardPath, '# Project card\n\n| `initiativeId` | `NEW-INITIATIVE` |\n')
+  const resume = planSdkProvisioning(plan, {targets: [first], sdkCardPath: cardPath,
+    taskId: 'IMPLEMENT', scope: 'implementation'}, f.root)
+  assert.equal(resume.task.profileId, creation.cards[0].reservation.profileId)
+  assert.throws(() => planSdkProvisioning(plan, {...launch, initiativeId: 'FOREIGN-INITIATIVE'}, f.root),
+    /identities do not match/)
 })
 
 test('two disjoint exact Git candidates can share a base and keep independent physical proofs', t => {

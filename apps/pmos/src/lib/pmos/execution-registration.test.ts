@@ -10,6 +10,7 @@ import {
   assertTaskConversationBinding,
   deriveTaskConversationId,
   expectedDatabaseName,
+  readExecutionSdkReservation,
   registrationGateSnapshot,
   validateExecutionRegistrationInput,
 } from './execution-registration'
@@ -44,6 +45,22 @@ test('validates and normalizes an honest pre-execution registration', () => {
 test('rejects completion evidence, blocked gates, and escaping paths', () => {
   assert.throws(() => validateExecutionRegistrationInput({ ...input, gates: { ...input.gates, ROUTING_GATE: 'BLOCKED' } }), /BLOCKED/)
   assert.throws(() => validateExecutionRegistrationInput({ ...input, declaredTargetPaths: ['../other-repo/file'] }), /repository-relative/)
+})
+
+test('new SDK reservation is persisted and legacy registration keeps the same task identity', () => {
+  const parsed = validateExecutionRegistrationInput({
+    ...input, schemaVersion: '2.0', hostConversationId: 'actual-host-001', conversationId: undefined, initiativeId: 'EXISTING-INITIATIVE',
+  })
+  const gates = registrationGateSnapshot(parsed)
+  const stored = readExecutionSdkReservation({...parsed, gateSnapshot: gates})
+  const legacy = readExecutionSdkReservation({...parsed, gateSnapshot: registrationGateSnapshot(parsed, false)})
+  assert.equal(stored?.initiativeId, 'EXISTING-INITIATIVE')
+  assert.equal(stored?.reservationId, legacy?.reservationId)
+  assert.notEqual(stored?.profileId, legacy?.profileId)
+  assert.equal(readExecutionSdkReservation({...parsed, scope: 'documentation',
+    gateSnapshot: registrationGateSnapshot({...parsed, scope: 'documentation'})}), null)
+  assert.throws(() => readExecutionSdkReservation({...parsed, gateSnapshot: {...gates, sdkTaskReservationId: 'forged'}}),
+    /no longer matches/)
 })
 
 test('new registration refuses scopes that cannot enter canonical closeout', () => {
