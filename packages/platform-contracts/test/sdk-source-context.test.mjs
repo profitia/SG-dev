@@ -302,13 +302,29 @@ test('closed Finder recovery cannot approve dependency or lifecycle changes in t
 })
 
 
-test('closed invitation input view admits the frozen application and preserves the existing SDK graph',()=>{
+test('the checked-out SDK graph admits its actual source inputs',()=>{
  const root=new URL('../../../',import.meta.url)
  const physical=p=>readFileSync(new URL(p,root))
+ const history=(sha,p)=>execFileSync('git',['show',sha+':'+p],{cwd:root,stdio:['ignore','pipe','pipe']})
+ const source=sdkSourceContext(physical,history)
+ assert(source,'verified current SDK input view is required')
+})
+
+test('closed invitation input view admits the frozen application and preserves the accepted SDK graph',()=>{
+ const root=new URL('../../../',import.meta.url)
+ // Keep exercising the exact reviewed transition after its inputs enter the
+ // active base. Each current checkout is independently verified above.
+ const acceptedAuthority='79ab1d6ebac0a37df9a070b0c682dc4babd75363'
+ const byteCache=new Map()
+ const history=(sha,p)=>{
+  const key=sha+':'+p
+  if(!byteCache.has(key))byteCache.set(key,execFileSync('git',['show',key],{cwd:root,maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe']}))
+  return byteCache.get(key)
+ }
+ const physical=p=>history(acceptedAuthority,p)
  const record=JSON.parse(physical(CURRENT_SDK_SOURCE_RECORD))
  const invitation=record.invitationInputContinuation
  assert(invitation,'reviewed invitation input view is required')
- const history=(sha,p)=>execFileSync('git',['show',sha+':'+p],{cwd:root,stdio:['ignore','pipe','pipe']})
  const readPinned=(sha,paths)=>new Map(paths.map(p=>[p,history(sha,p)]))
  const approved=readPinned(invitation.sourceSnapshotSha,Object.keys(invitation.inputs))
  const original=readPinned(record.sourceSnapshotSha,[...approved.keys()].filter(p=>Object.hasOwn(record.inputs,p)))
