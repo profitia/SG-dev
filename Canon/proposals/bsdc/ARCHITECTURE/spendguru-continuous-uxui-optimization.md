@@ -1,6 +1,6 @@
 # Karta Projektu BSDC — SpendGuru Continuous UX/UI Optimization
 
-**v0.1 · WORKING / NOT_ACCEPTED · DESIGN / BUSINESS CONSULTING · 2026-12-02**
+**v0.1 · OWNER_ACCEPTED · C01/E1 W_TOKU · Development · 2026-12-02**
 
 ## 0. Metryka i ciągłość
 
@@ -11,10 +11,10 @@
 | PDR | `Canon/proposals/bsdc/ARCHITECTURE/spendguru-continuous-uxui-optimization.md` |
 | Profil prowadzący | `ARCHITECTURE` · Development · koordynacja, Karta i AS-BUILT |
 | Ownership | Owner SpendGuru / Profitia przyjmuje projekt i roadmapę oraz odbiera rezultat. Governance Source Layer jest ownerem ścieżki PDR. SG2, SRM i inni producenci odpowiadają za właściwe im powierzchnie zgodnie z exact routingiem. |
-| Akceptacja projektu i roadmapy | Brak. Akceptacja wiąże pełny SHA odczytanej rewizji na `main`. |
+| Akceptacja projektu i roadmapy | Owner zaakceptował v0.1 w [dokładnej rewizji 971ca24217840d18a955a52b9721ea3cdc3b7ac0][accepted-baseline] (D-07). |
 | Wersja i dowód publikacji | v0.1. Pełny SHA, odczyt GitHub i potwierdzenie PMOS/PHR w handoffie zadania `ARCH-UXUI-OPTIMIZATION-20261202-PDR-PUBLICATION`. |
 | Kanon rozwiązania | [UX/UI Design Canon](../../../../docs/agent-instructions/ux-ui-design-canon.md) i wskazana w nim biblioteka MagicPath. |
-| Cykl i mandat | Propozycja C01/E1 · `NIE_ROZPOCZĘTY`. Polecenie Ownera obejmuje consulting i publikację v0.1. |
+| Cykl i mandat | C01/E1 · `W_TOKU` · mandat Ownera z 02.12.2026 obejmuje E1-T01–T03 w Development (D-08). |
 | Trwały AS-BUILT | `Canon/proposals/bsdc/ARCHITECTURE/spendguru-continuous-uxui-optimization-as-built.md` · `PLANNED` · brak freeze. |
 
 ### Dedykowany workspace i Preview
@@ -78,7 +78,7 @@ Statusy dotyczą projektu. `USTALONE` oznacza ustalenie koncepcyjne lub potwierd
 | E6 | USTALONE | Jeden etap z numerowanymi taskami, zależności, mandaty, rejestr, odbiór i plan `FINAL-AS-BUILT`, §5. |
 | F1 | USTALONE | Dyspozycje, potwierdzenia, propozycje i braki zebrano w §0, §6 i §7. |
 | F2 | USTALONE | Model zgodny z BSDC §6.6 i aktualnym routingiem przy zachowaniu granic profili. |
-| F3 | DO_USTALENIA | Przyjęcie projektu i roadmapy przez Ownera na dokładnej opublikowanej rewizji. |
+| F3 | USTALONE | Owner przyjął projekt i roadmapę w [dokładnej rewizji v0.1][accepted-baseline], D-07. |
 | F4 | USTALONE | Punkt wznowienia, taski i granica mandatu w §5 i §8. |
 
 ## 4. Architektura i odpowiedzialność
@@ -109,7 +109,7 @@ Owner otwiera prywatne Preview, sprawdza poprawiony widok i otrzymuje dowód por
 
 ### 5.2. C01/E1 · Gotowość workspace i Preview
 
-Proponowany etap w Development. ARCHITECTURE prowadzi gotowość i dokumentację. SG2 odpowiada za reprezentatywny widok SpendGuru, a ownerzy połączeń za właściwe im aktywne prawa. Po odbiorze model umożliwi samodzielne otwarcie Preview i przyjęcie pierwszego zgłoszenia w tej Karcie.
+Autoryzowany etap w Development. ARCHITECTURE prowadzi gotowość i dokumentację. SG2 odpowiada za reprezentatywny widok SpendGuru, a ownerzy połączeń za właściwe im aktywne prawa. Po odbiorze model umożliwi samodzielne otwarcie Preview i przyjęcie pierwszego zgłoszenia w tej Karcie.
 
 | Task | Zakres i owner | Zależność | DoD i dowód |
 | --- | --- | --- | --- |
@@ -132,8 +132,8 @@ T01 → T02 → T03. Niezależne weryfikacje wewnątrz uruchomionego etapu mogą
 
 | Cykl / etap / task | Status | Profil / mandat | Daty i dowody | Następny krok |
 | --- | --- | --- | --- | --- |
-| C01/E1 | NIE_ROZPOCZĘTY | ARCHITECTURE · brak mandatu etapu | — | Akceptacja rewizji, odrębne uruchomienie. |
-| C01/E1/E1-T01 | NIE_ROZPOCZĘTY | ARCHITECTURE | — | Potwierdzić punkt startu i właściwy profil. |
+| C01/E1 | W_TOKU | ARCHITECTURE · mandat D-08 | Start 02.12.2026 | Rozliczyć gotowość, Preview i odbiór Ownera. |
+| C01/E1/E1-T01 | W_TOKU | ARCHITECTURE · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T01` | Start i PMOS begin 02.12.2026 | Potwierdzić punkt startu, właściwy profil i odtwarzalność. |
 | C01/E1/E1-T02 | NIE_ROZPOCZĘTY | SG2 · ownerzy połączeń wg potrzeb | — | Po T01 wybrać i sprawdzić prywatny reprezentatywny widok. |
 | C01/E1/E1-T03 | NIE_ROZPOCZĘTY | ARCHITECTURE | — | Po T02 rozliczyć odbiór i freeze. |
 
@@ -166,6 +166,8 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 | D-04 | Potwierdzony routing | ARCHITECTURE prowadzi PDR. Ownerzy produktu i uprawnień rozliczają właściwe im zadania. |
 | D-05 | Propozycja | Prywatny Preview jako podstawowa droga lokalnego odbioru. Gotowość podlega C01. |
 | D-06 | Obowiązująca polityka | Trzy zasady BSDC §0.3 z 02.12.2026 zastosowane w §5.3. |
+| D-07 | OWNER_ACCEPTED · 02.12.2026 | Owner przyjął projekt i roadmapę v0.1 z [dokładnej rewizji][accepted-baseline]. |
+| D-08 | OWNER_MANDATE · 02.12.2026 | Owner uruchomił C01/E1 E1-T01–T03 w Development. Mandat obejmuje gotowość istniejącego Codespace, prywatny Preview rzeczywistej aplikacji i rozliczenie po odbiorze. Poprawki wizualne i dalsze cykle oczekują odrębnej dyspozycji. |
 
 Źródła odczytano na authority `main` w rewizji `bd12b8b8e94473ced12e9874da42b46caf6c7ab8`, manifest `3.56.0`.
 
@@ -180,8 +182,10 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 
 - Dokładny HEAD i profil istniejącego Codespace, faktyczny devcontainer, stan lokalny, odtwarzalny start, koszt oraz warunki utrzymania. Status `Available` i migawka Gita wystarczają do potwierdzenia zasobu.
 - Reprezentatywny widok, prywatny port i dostęp Ownera, konieczne bindingi oraz rzeczywista izolacja pozostają zakresem testu gotowości C01.
-- Projekt i roadmapa oczekują akceptacji. Aktywne ścieżki optymalizacji i wcześniejsze odbiory innych projektów są źródłami do ponownego użycia w granicach ich właściwych dowodów.
+- Projekt i roadmapa przyjęte w D-07. Aktywne ścieżki optymalizacji i wcześniejsze odbiory innych projektów są źródłami do ponownego użycia w granicach ich właściwych dowodów.
 
 ## 8. Punkt wznowienia
 
-`DESIGN / WORKING / NOT_ACCEPTED`. Odczytać tę samą Kartę na `main` i sprawdzić decyzję Ownera wobec dokładnej rewizji. C01/E1 oczekuje odrębnego mandatu. Po jego wydaniu wykonać profilowy preflight dla E1-T01–T03, rozpocząć od potwierdzenia istniejącego workspace i aktualizować rejestr §5.4. Zadanie publikacji v0.1 ma własny PMOS/PHR.
+`C01/E1 W_TOKU · DEVELOPMENT`. Wznowienie korzysta z [zaakceptowanej rewizji][accepted-baseline], mandatu D-08 i stanu tasków w §5.4. Po udostępnieniu prywatnego Preview Owner dokonuje samodzielnego odbioru. Odbiór uruchamia rozliczenie T03 w ramach bieżącego mandatu.
+
+[accepted-baseline]: https://github.com/profitia/SG-dev/blob/971ca24217840d18a955a52b9721ea3cdc3b7ac0/Canon/proposals/bsdc/ARCHITECTURE/spendguru-continuous-uxui-optimization.md
