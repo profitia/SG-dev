@@ -485,8 +485,12 @@ jobs:
           set -euo pipefail
           test "$MATRIX_RESULT" = success
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --paginate --slurp |
-            jq --exit-status --arg head "$CANDIDATE_HEAD_SHA" --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" '
+          # GitHub can report the matrix complete before its step metadata is visible.
+          # Re-read the same attempt, keeping every exact evidence requirement.
+          for retry_delay in 0 3 6 12 24 30; do
+            (( retry_delay == 0 )) || sleep "$retry_delay"
+            if timeout 10s gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --paginate --slurp |
+              jq --exit-status --arg head "$CANDIDATE_HEAD_SHA" --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" '
               def require_step($name):
                 [.steps[] | select(.name == $name)] |
                 length == 1 and all(.[]; .status == "completed" and .conclusion == "success");
@@ -498,7 +502,12 @@ jobs:
                 require_step("Actual API, ordinary-role persistence, revocation and audit rollback") and
                 (if .name == "SRM operation tests (persistence)" then
                   require_step("Typecheck and application build without deployment")
-                else true end))'
+                else true end))'; then
+              exit 0
+            fi
+          done
+          echo '::error::Exact SRM evidence remains incomplete after bounded metadata re-reads'
+          exit 1
       - name: Record exact isolated validation source
         if: steps.adoption.outputs.enabled == 'true'
         working-directory: apps/srm
