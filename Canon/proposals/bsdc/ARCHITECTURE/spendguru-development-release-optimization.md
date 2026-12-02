@@ -953,3 +953,19 @@ Owner uruchomił C04/E8 w Full Autopilot na podstawie [zaakceptowanej Karty v0.9
 | E8-T02 | Kwalifikacja implementacji | Wydzielony tryb Platform CI wiąże integralność danych SDK ze Source Admission i odtwarza ją niezależnie. Potwierdzenie na zaufanym `main` i rzeczywistych przykładach pozostaje warunkiem odbioru. |
 | E8-T03 | Kwalifikacja implementacji | Most Development i PMOS wyprowadzają rezerwację w dotychczasowym lifecycle. Adopcja istniejących zadań wymaga odczytu na przyjętej wersji w ich właściwych profilach. |
 | E8-T04 | Otwarty | Pomiary chronionego pilota, kanonizacja, zamknięcie continuity i potwierdzenie gotowości wznowienia C03/P1. |
+
+## 15.8. REL-01 — Independent Release Composition · P0 AppShell
+
+Owner rozszerzył bieżący mandat o odblokowanie prywatnego środowiska UX/UI. REL-01 dotyczy jednego rzeczywistego przypadku Development. Odrębne zakresy C04/E8, C03/P1, SYNC-01 i QUAL-01 zachowują przyjętą kolejność, warunki odbioru i zamrożone rewizje. Szerszą zmianę ocenić po rzeczywistym odblokowaniu. Do tego czasu ograniczyć wykonanie do koniecznej zależności AppShell w D-11.
+
+| Powiązanie | Dokładny zakres |
+| --- | --- |
+| Aktualna authority | Rzeczywisty chroniony main i obowiązująca polityka w chwili kwalifikacji. Historyczne pliki są wejściem kontroli i nie wybierają authority. |
+| Historyczne LKG | Identity Development `af29e43c1c7646f886de6ec135bae90c643b0c14`, live deployment `dep-dc2i1q3ncjis73d1rd10`, świeży readback i rollback po stronie operatora. |
+| Zaakceptowane źródło | [#1460](https://github.com/profitia/SG-dev/pull/1460), merge `d74708bc2903d52aa1faf9d9018ad030a82cd552`, oryginalny dowód źródłowy `15638288192`. |
+| Wydanie | [#1463](https://github.com/profitia/SG-dev/pull/1463), commit `72846786aeeb0550e19c05bbf1cc9da09158c25c`, tree `28023b25e14d53c57f7625adfea0815d92347845`. Pełna delta trzech plików SHA-256 `25b641010b4dc261c5ed544ede76c525b2823c0a05f5a8c6bd01a066935b182a`. Zakres bez onboardingu i SQL013/014. |
+| Rozdzielenie odpowiedzialności | Development & Release Optimization prowadzi kwalifikację w ARCHITECTURE. Właściwy operator UX/UI wykonuje D-11 i D-09, potwierdza prywatną sesję i chroniony odczyt. |
+
+Natywna kwalifikacja [46942765593](https://github.com/profitia/SG-dev/actions/runs/46942765593) zachowuje FAIL na historycznym manifeście i zaliczone etapy produktu. [Dowód producenta 45263945162](https://github.com/profitia/SG-dev/actions/runs/45263945162) dotyczy dokładnego LKG. Stan REL-01 pozostaje otwarty do pozytywnej obowiązującej kwalifikacji, skoordynowanego wydania D-11 i potwierdzenia rzeczywistego chronionego odczytu w istniejącym prywatnym Codespace.
+
+Po odbiorze porównać zakres. C03/E7 dotyczy pracy równoległej i blokad kwalifikacji. SYNC-01 dotyczy synchronizacji i niezależnej integracji. QUAL-01 dotyczy kwalifikacji i zastosowania dowodów. REL-01 sprawdza lukę między zintegrowanym źródłem a bezpiecznym wydaniem wybranej, dokładnej delty na istniejący runtime. Ustalić rzeczywiste pokrycie po dowodzie operacyjnym przed rozszerzeniem zakresu.
