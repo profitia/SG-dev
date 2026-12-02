@@ -7723,6 +7723,49 @@ export const MANIFEST_SUCCESSOR_1102_REVIEW=Object.freeze({
   }),
 })
 export const GV_01B_REVIEW_ID='GV_01B_CLOSED_SOURCE_REVIEW'
+
+// The product admission in #1438 does not qualify its own ledger or SDK data.
+export const C03_P1_DATA_REVIEW = Object.freeze({
+  prNumber: 1438,
+  branch: 'sg2/architecture-c03-e7-source-admission-20261202',
+  reviewId: 'C03_E7_P1_PROTECTED_DATA_1438',
+  sourceSha: '3fb31153ac77c36ccfe1221e4a626d62bea63b2c',
+  baseSha: 'a200c364ac14c7c4ef2093ffe148dd7b90573e0c',
+  validFrom: '2026-12-02T14:00:00Z',
+  validUntil: '2026-12-03T14:00:00Z',
+  entries: Object.freeze({
+    'Canon/registries/controlled-source-admissions-v1.json': Object.freeze({
+      before: '32763fba9ed72479ab27476e831924a6be2c6062',
+      sha: '406fcfe57496d908ecc2986514e59a1bf6624b9c',
+      status: 'modified', mode: '100644', owner: 'Governance Source Layer', surface: 'SG2-BASE-019',
+    }),
+    'apps/architecture-lab/current-sdk-source.json': Object.freeze({
+      before: 'd4bc2f78cfa7dff1705377d9c90009a37c195509',
+      sha: 'f192c8ca7aa2eaaf7d2b344fcd70271c276bdd83',
+      status: 'modified', mode: '100644', owner: 'Architecture Platform', surface: 'ARCH-BASE-002',
+    }),
+  }),
+})
+
+const c03P1DataTarget = pr => pr?.number === C03_P1_DATA_REVIEW.prNumber || pr?.head?.ref === C03_P1_DATA_REVIEW.branch
+const C03_P1_SDK_PINS = ['scripts/governance/controlled-package-ci.mjs', 'scripts/governance/controlled-package-ci.test.mjs']
+
+function c03P1DataFilesMatch(files) {
+  const entries = C03_P1_DATA_REVIEW.entries
+  return Array.isArray(files) && files.length === Object.keys(entries).length
+    && new Set(files.map(file => file?.filename)).size === files.length
+    && files.every(file => {
+      const entry = entries[file?.filename]
+      return entry && file.status === entry.status && !Object.hasOwn(file, 'previous_filename')
+        && (file.filename === CURRENT_SDK_SOURCE_RECORD ? shaPattern.test(file.sha ?? '') : file.sha === entry.sha)
+    })
+}
+
+function assertC03P1DataWindow(now) {
+  const {validFrom, validUntil} = C03_P1_DATA_REVIEW
+  if (!(Date.parse(validFrom) <= now && now < Date.parse(validUntil))) fail('C03_P1_PROTECTED_REVIEW_OUTSIDE_WINDOW')
+}
+
 export const GV_01B_REVIEW=Object.freeze({
   branch:'architecture/gv01b-closed-source',
   sourceSha:'8cc552056a04aa42db482a645474916149f789bf',
@@ -7920,7 +7963,9 @@ export async function resolveCandidateAdmission(c, number, expectedSha, request 
     : findTrustedAdmission(expectedSha,repositoryRoot)
   if (sourceRecord && !pr) fail('SOURCE_ADMISSION_PR_REQUIRED')
   if(finderMonitorReviewTarget(pr)&&sourceRecord)fail('FINDER_MONITOR_PROTECTED_REVIEW_REQUIRED')
-  if (family !== 'ARCHITECTURE' && !sourceRecord && !qualityStage1Branch(pr?.head?.ref) && !finderMonitorReviewTarget(pr)) return {sha: selectCandidate(c, pr, expectedSha)}
+  const c03P1Data = c03P1DataTarget(pr)
+  if (c03P1Data && (sourceRecord || process.env.SOURCE_ADMISSION_ID)) fail('C03_P1_PROTECTED_REVIEW_REQUIRED')
+  if (family !== 'ARCHITECTURE' && !sourceRecord && !qualityStage1Branch(pr?.head?.ref) && !finderMonitorReviewTarget(pr) && !c03P1Data) return {sha: selectCandidate(c, pr, expectedSha)}
   if (!Number.isInteger(pr.changed_files) || pr.changed_files < 1 || pr.changed_files > 300) fail('ARCHITECTURE_FILE_LIST_REQUIRED')
   const files = []
   for (let page = 1; page <= 4; page++) {
@@ -7934,6 +7979,18 @@ export async function resolveCandidateAdmission(c, number, expectedSha, request 
   // read, then bind the complete list to the actual pinned Git tree below.
   const current = (await request(endpoint)).data
   if (candidateFamily(c, current, expectedSha) !== family || current.base.sha !== pr.base.sha || current.changed_files !== pr.changed_files) fail('CANDIDATE_CHANGED_DURING_RESOLUTION')
+  if (c03P1Data || c03P1DataTarget(current)) {
+    const review = C03_P1_DATA_REVIEW
+    if (c.event !== 'workflow_dispatch' || Number(number) !== review.prNumber || pr.number !== review.prNumber
+      || current.number !== review.prNumber || pr.head.ref !== review.branch || current.head.ref !== review.branch
+      || current.base.sha !== c.controlSha || current.changed_files !== files.length || !c03P1DataFilesMatch(files)) {
+      fail('C03_P1_PROTECTED_REVIEW_IDENTITY_REJECTED')
+    }
+    assertC03P1DataWindow(Date.now())
+    assertProtectedArchitectureRoutes(files, repositoryRoot, review, 'C03_P1_PROTECTED_REVIEW_ROUTING_REJECTED')
+    return {sha: expectedSha, admission: {kind: 'C03_P1_DATA', baseSha: current.base.sha, candidatePr: review.prNumber,
+      files: files.map(({filename, status, sha}) => ({filename, status, sha}))}}
+  }
   if(finderMonitorReviewTarget(current)){
     const selected=selectCandidate(c,current,expectedSha,{files,repositoryRoot})
     return {sha:selected,admission:{kind:'FINDER_MONITOR_SOURCE',reviewId:'SG2-FINDER-MONITOR-PCI-BINDING-20261117',actor:current.user.login,baseSha:c.controlSha,files:files.map(({filename,status,sha})=>({filename,status,sha}))}}
@@ -8506,6 +8563,51 @@ export function assertLocalPackageSources(root, candidateLock, authorityRoot = c
 // historical product-contract proof. Candidate JavaScript is never imported.
 export const MANIFEST_SUCCESSOR_SOURCE_REVIEW_ID='MANIFEST_SUCCESSOR_1102_REVIEW'
 const protectedArchitectureReviewDigest=review=>createHash('sha256').update(JSON.stringify(review)).digest('hex')
+export function assertC03P1DataCheckout(root, {sha, controlSha, admission}, repositoryRoot = controlRoot(), now = Date.now()) {
+  const review = C03_P1_DATA_REVIEW
+  if (admission?.kind !== 'C03_P1_DATA' || admission.baseSha !== controlSha || !shaPattern.test(controlSha ?? '')
+    || admission.candidatePr !== review.prNumber || !c03P1DataFilesMatch(admission.files)) {
+    fail('C03_P1_PROTECTED_REVIEW_IDENTITY_REJECTED')
+  }
+  assertC03P1DataWindow(now)
+  assertProtectedArchitectureRoutes(admission.files, repositoryRoot, review, 'C03_P1_PROTECTED_REVIEW_ROUTING_REJECTED')
+  assertPristineSourceInput(root, sha)
+  for (const ancestor of [controlSha, review.sourceSha]) {
+    try { executionGit(root, ['merge-base', '--is-ancestor', ancestor, sha]) }
+    catch { fail('C03_P1_PROTECTED_REVIEW_ANCESTRY_REJECTED') }
+  }
+  const gitBytes = (commit, name) => execFileSync('git', ['show', `${commit}:${name}`], {cwd: root, maxBuffer: 8 * 1024 * 1024})
+  const sdkEntry = review.entries[CURRENT_SDK_SOURCE_RECORD]
+  const projectSdk = (commit, blob) => {
+    const bytes = gitBytes(commit, CURRENT_SDK_SOURCE_RECORD)
+    if (calendarBlob(bytes) !== blob) fail('C03_P1_PROTECTED_REVIEW_SDK_REJECTED')
+    const descriptor = JSON.parse(bytes.toString('utf8'))
+    for (const file of C03_P1_SDK_PINS) descriptor.inputs[file] = createHash('sha256').update(gitBytes(controlSha, file)).digest('hex')
+    return Buffer.from(`${JSON.stringify(descriptor, null, 2)}\n`)
+  }
+  const beforeSdk = projectSdk(review.baseSha, sdkEntry.before)
+  const afterSdk = projectSdk(review.sourceSha, sdkEntry.sha)
+  if (!gitBytes(controlSha, CURRENT_SDK_SOURCE_RECORD).equals(beforeSdk)) fail('C03_P1_PROTECTED_REVIEW_SDK_REJECTED')
+  const expected = Object.entries(review.entries).map(([name, entry]) => {
+    const before = name === CURRENT_SDK_SOURCE_RECORD ? calendarBlob(beforeSdk) : entry.before
+    const after = name === CURRENT_SDK_SOURCE_RECORD ? calendarBlob(afterSdk) : entry.sha
+    return `:${entry.mode} ${entry.mode} ${before} ${after} M\0${name}\0`
+  }).join('')
+  if (executionGit(root, ['diff', '--raw', '--no-renames', '--abbrev=40', '-z', controlSha, sha]) !== expected) {
+    fail('C03_P1_PROTECTED_REVIEW_DIFF_REJECTED')
+  }
+  for (const {filename: name, sha: blob} of admission.files) {
+    const file = path.join(root, name)
+    const stat = fs.lstatSync(file)
+    if (!stat.isFile() || stat.size > 1024 * 1024 || fs.realpathSync(file) !== file
+      || executionGit(root, ['hash-object', '--no-filters', '--', name]) !== blob) {
+      fail('C03_P1_PROTECTED_REVIEW_BYTES_REJECTED')
+    }
+  }
+  return {protectedSourceReviewId: review.reviewId, protectedSourceReviewDigest: protectedArchitectureReviewDigest(review),
+    originalSourceSha: review.sourceSha}
+}
+
 export function manifestSuccessorSourceReviewDigest(){
   return protectedArchitectureReviewDigest(MANIFEST_SUCCESSOR_1102_REVIEW)
 }
@@ -8520,7 +8622,7 @@ export function assertManifestSuccessorSourceValidation(root,state,repositoryRoo
 export function assertManifestSuccessorSourceProof(proof,run,candidateSha,workflowId,options){
   return assertProtectedArchitectureProof(proof,run,candidateSha,workflowId,MANIFEST_SUCCESSOR_1102_REVIEW,MANIFEST_SUCCESSOR_SOURCE_REVIEW_ID,options)
 }
-function assertProtectedArchitectureProof(proof,run,candidateSha,workflowId,review,reviewId,{currentRunId,currentRef,completedJobs=[],expectedControlDigest=controlPolicyDigest()}={}){
+function assertProtectedArchitectureProof(proof,run,candidateSha,workflowId,review,reviewId,{currentRunId,currentRef,completedJobs=[],expectedControlDigest=controlPolicyDigest()}={}, reviewedCandidateSha=review.sourceSha){
   const sameRun=String(run.id)===String(currentRunId)&&currentRef==='refs/heads/main'&&run.event==='push'
     &&completedJobs.some(j=>j.name==='SG2 controlled operation integration'&&j.conclusion==='success')
   if(run.workflow_id!==workflowId||run.repository?.full_name!==REPOSITORY||run.head_branch!=='main'
@@ -8528,8 +8630,8 @@ function assertProtectedArchitectureProof(proof,run,candidateSha,workflowId,revi
     ||(!sameRun&&run.conclusion!=='success'))fail('UNTRUSTED_VALIDATION_RUN')
   if(proof?.schemaVersion!=='2.0'||proof.scope!=='EXACT_PROTECTED_SOURCE_VALIDATION'
     ||proof.repository!==REPOSITORY||proof.targetEnvironment!=='development'||proof.workflow!==WORKFLOW
-    ||candidateSha!==review.sourceSha||proof.candidateSha!==candidateSha
-    ||proof.originalSourceSha!==candidateSha||proof.controlSha!==run.head_sha||String(proof.runId)!==String(run.id)
+    ||candidateSha!==reviewedCandidateSha||proof.candidateSha!==candidateSha
+    ||proof.originalSourceSha!==review.sourceSha||proof.controlSha!==run.head_sha||String(proof.runId)!==String(run.id)
     ||proof.protectedSourceReviewId!==reviewId
     ||proof.protectedSourceReviewDigest!==protectedArchitectureReviewDigest(review)
     ||Object.hasOwn(proof,'sourceAdmissionId')||Object.hasOwn(proof,'sourceAdmissionDigest')
@@ -8543,7 +8645,15 @@ function assertProtectedArchitectureProof(proof,run,candidateSha,workflowId,revi
   return proof
 }
 
-export function assertProof(proof, run, candidateSha, workflowId, {currentRunId, currentRef, completedJobs = [], expectedControlDigest = controlPolicyDigest()} = {}) {
+export function assertProof(proof, run, candidateSha, workflowId, {currentRunId, currentRef, completedJobs = [], expectedControlDigest = controlPolicyDigest(), now = Date.now()} = {}) {
+  const review = C03_P1_DATA_REVIEW
+  if (candidateSha === review.sourceSha || proof?.protectedSourceReviewId === review.reviewId) {
+    assertC03P1DataWindow(now)
+    if (!shaPattern.test(candidateSha ?? '') || run.event !== 'workflow_dispatch'
+      || run.triggering_actor?.login !== 'profitia' || proof?.candidatePr !== review.prNumber
+      || !validGv01bPrNumber(proof?.runAttempt) || proof.runAttempt !== run.run_attempt) fail('C03_P1_PROOF_IDENTITY_REJECTED')
+    return assertProtectedArchitectureProof(proof,run,candidateSha,workflowId,review,review.reviewId,{expectedControlDigest},candidateSha)
+  }
   if(candidateSha===GV_01B_REVIEW.sourceSha||proof?.protectedSourceReviewId===GV_01B_REVIEW_ID){
     if(run.event!=='workflow_dispatch'||run.triggering_actor?.login!=='profitia'
       ||!validGv01bPrNumber(proof?.candidatePr)||!validGv01bPrNumber(proof?.runAttempt)
@@ -8778,6 +8888,14 @@ export function checkAdmittedPackages(root,authorityRoot=controlRoot(),reviewedL
 function checkCandidate(root = candidateRoot()) {
   const c = assertTrustedContext(context()), state = readJson(statePath())
   if (state.controlSha !== c.controlSha || state.runId !== process.env.GITHUB_RUN_ID || !shaPattern.test(state.sha) || execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim() !== state.sha) fail('CANDIDATE_CHECKOUT_MISMATCH')
+  if (state.admission?.kind === 'C03_P1_DATA') {
+    const protectedReview = assertC03P1DataCheckout(root, state)
+    const runAttempt = Number(process.env.GITHUB_RUN_ATTEMPT)
+    if (!validGv01bPrNumber(runAttempt)) fail('C03_P1_PROOF_IDENTITY_REJECTED')
+    return {state, app: checkAdmittedPackages(root), genericSource: true, protectedReview: {
+      ...protectedReview, candidatePr: state.admission.candidatePr, runAttempt,
+    }}
+  }
   if(state.admission?.kind==='ARCHITECTURE'&&completeFunctionalMatches(state.admission.files,CALENDAR_PK_PROTECTED_REVIEW)){
     const protectedReview=assertCalendarPkProtectedSource(root,state)
     return {state,app:checkAdmittedPackages(root,controlRoot(),undefined,CALENDAR_PK_PROTECTED_REVIEW),protectedReview,genericSource:true}
@@ -8912,14 +9030,18 @@ function proof() {
   output('proof_sha', state.sha)
 }
 export async function verifyGv01bProofTarget(proof,run,verificationRun,request=api,repositoryRoot=controlRoot()){
+  return verifyProtectedPrProofTarget(proof,run,verificationRun,request,repositoryRoot,'ARCHITECTURE','GV_01B_PROOF_PR_REJECTED')
+}
+
+async function verifyProtectedPrProofTarget(proof,run,verificationRun,request,repositoryRoot,expectedKind,error){
   if(verificationRun.event!=='pull_request'||!verificationRun.pull_requests?.some(pr=>pr.number===proof.candidatePr
-    &&pr.head?.sha===proof.candidateSha&&pr.base?.ref==='main'))fail('GV_01B_PROOF_PR_REJECTED')
+    &&pr.head?.sha===proof.candidateSha&&pr.base?.ref==='main'))fail(error)
   const {data: main}=await request(`repos/${REPOSITORY}/git/ref/heads/main`)
   if(main.object?.sha!==proof.controlSha)fail('SOURCE_AUTHORITY_ADVANCED')
   const c={repository:REPOSITORY,ref:'refs/heads/main',workflowRef:`${REPOSITORY}/${WORKFLOW}@refs/heads/main`,
     event:run.event,actor:run.actor?.login,triggeringActor:run.triggering_actor?.login,controlSha:proof.controlSha}
   const {admission}=await resolveCandidateAdmission(c,String(proof.candidatePr),proof.candidateSha,request,repositoryRoot)
-  if(admission?.candidatePr!==proof.candidatePr)fail('GV_01B_PROOF_PR_REJECTED')
+  if(admission?.kind!==expectedKind||admission.candidatePr!==proof.candidatePr)fail(error)
 }
 
 async function verify() {
@@ -8940,13 +9062,15 @@ async function verify() {
       const p = readJson(path.join(directory, 'proof.json'))
       if (p.candidateSha !== sha) continue
       const jobs = String(run.id) === process.env.GITHUB_RUN_ID ? (await api(`repos/${REPOSITORY}/actions/runs/${run.id}/jobs`)).data.jobs : []
-      const proofRun=sha===GV_01B_REVIEW.sourceSha?(await api(`repos/${REPOSITORY}/actions/runs/${run.id}`)).data:run
+      const c03P1Proof = p.protectedSourceReviewId === C03_P1_DATA_REVIEW.reviewId
+      const proofRun=(sha===GV_01B_REVIEW.sourceSha || c03P1Proof)?(await api(`repos/${REPOSITORY}/actions/runs/${run.id}`)).data:run
       if(String(proofRun.id)!==String(run.id))fail('UNTRUSTED_VALIDATION_RUN')
       assertProof(p, proofRun, sha, workflow.id, {currentRunId: process.env.GITHUB_RUN_ID, currentRef: process.env.GITHUB_REF, completedJobs: jobs})
       const sourceFiles = await Promise.all(policyFiles.map(name => readControlPolicyFile(name,proofRun.head_sha)))
       const actualControl = createHash('sha256'); for (const bytes of sourceFiles) actualControl.update(bytes)
       if (actualControl.digest('hex') !== p.controlPolicyDigest) fail('CONTROL_POLICY_PROVENANCE_MISMATCH')
       if(sha===GV_01B_REVIEW.sourceSha)await verifyGv01bProofTarget(p,proofRun,current)
+      if (c03P1Proof) await verifyProtectedPrProofTarget(p,proofRun,current,api,controlRoot(),'C03_P1_DATA','C03_P1_PROOF_IDENTITY_REJECTED')
       if(p.schemaVersion==='2.0'){
         if(p.scope==='EXACT_SOURCE_VALIDATION'){
           const ledger=JSON.parse(Buffer.from((await api('repos/'+REPOSITORY+'/contents/Canon/registries/controlled-source-admissions-v1.json?ref='+run.head_sha)).data.content,'base64'))
