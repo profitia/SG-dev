@@ -15446,6 +15446,40 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "SG2:C03-E7-1345-PCI",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "C03-E7-1345-PCI",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a1fe1a-1ec8-7fc3-adf2-8a9db538f31b:01a2357a-b496-73d2-b71f-2b0cca3f0b84",
+      "sourceSha": "d4acdcc5179f1778c4c68dc5082324087c2d9498",
+      "baseSha": "25c483aa6fd0f9db3bcbaa92cce99ded86c4a4e6",
+      "validFrom": "2026-12-02T06:39:22Z",
+      "validUntil": "2026-12-02T10:39:22Z",
+      "files": [
+        {
+          "path": "apps/dashboard-preview/components/raw-data-view/magicpath/CanonChartTimePresets.tsx",
+          "blob": "20b2975d7f615fb16f31bcce0564149e515c9bba",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "Dashboard Preview",
+          "surfaceId": "SG2-BASE-003"
+        },
+        {
+          "path": "packages/sg2-price-change-index-ui/src/SmartPreparationFields.tsx",
+          "blob": "ef0e72f12db492764ed6e73523f6cea9e9c55cb4",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG2 Price Change Index",
+          "surfaceId": "SG2-PCI-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
