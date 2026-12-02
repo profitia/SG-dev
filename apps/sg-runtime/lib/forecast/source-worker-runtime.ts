@@ -29,7 +29,8 @@ export function readSg2ForecastWorkerConfiguration(env:Input=process.env){
     configurationVersion:t.configurationVersion,identityIssuer:'urn:profitia:database-service-runtime:v1',organisationId:null,
     features:['knowledge_ingestion'],operations:['knowledge.ingest']}
   const binding:PlatformIngestionBinding={applicationId:application.appId,environment:'development',deploymentId,configurationVersion:t.configurationVersion,
-    projectId:t.projectId,branchId:t.branchId,databaseName:t.databaseName,role:lane.runtimeRole,schemaDigest:t.sourceSchemaDigest}
+    projectId:t.projectId,branchId:t.branchId,databaseName:t.databaseName,role:lane.runtimeRole,schemaDigest:t.sourceSchemaDigest,
+    unmeteredSchemaDigest:t.unmeteredSourceSchemaDigest}
   return Object.freeze({provider:'native' as const,application,binding,databaseUrl:url.toString(),boundaryDigest:t.boundaryDigest,
     mode:lane.mode as ForecastPreparationWorkerMode,workerId:env.RENDER_INSTANCE_ID?.trim()||lane.serviceId})
 }
