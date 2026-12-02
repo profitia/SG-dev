@@ -1448,8 +1448,8 @@
     "packages/platform-contracts/test/request-operations.test.mjs": "6c534bea118ae484607d3002f729f1cf9409f1999f647c90a5b38409058241df",
     "packages/platform-contracts/test/request-reservation.test.mjs": "85795d13c93934199062e076b0de28835e294ca08587131868aee37c3e30c4ed",
     "packages/platform-contracts/test/request-work.test.mjs": "a23c5ec092293070e278cd892ab2a3721a04ea7e91f199f012e23dcf85fe1f1d",
-    "packages/platform-contracts/test/sdk-source-context.mjs": "64b850c60f7957cb4c8af7c3a4f5deee93ccad8416110e2faeaac4718925fef1",
-    "packages/platform-contracts/test/sdk-source-context.test.mjs": "dd0850598d2fbaa5e62824a085afa5d17af489e7bb51573367a080102471cf9f",
+    "packages/platform-contracts/test/sdk-source-context.mjs": "eb73dd22da161b893f45497dd7d895c9a79f0490edae679b302c992478e1e55d",
+    "packages/platform-contracts/test/sdk-source-context.test.mjs": "f693da63879739c6ae2aed1a41fcfa86c397f0979e368fc128e938b7ed25d92c",
     "packages/platform-contracts/test/service-read.test.mjs": "975c8df45b3a48631ff2d7a5e418effa62e68b92830b8fa47754fbabb7d65e28",
     "packages/platform-contracts/test/sg2-denial-audit-reader-postgres.test.mjs": "2565037ffb9ac8c08c2cbe5335afccb0048021fe906831b87f4b5b5754922f0f",
     "packages/platform-contracts/test/sg2-denial-audit-reader.test.mjs": "1ab97c864003d750cad00d5f1ece0777b197de7d913e28995ce0044bef81e157",
@@ -2241,5 +2241,20 @@
       "apps/sg-runtime/tests/source-worker.integration.test.mjs": "533c2fcd3974be7a31dc04a47a79af784941c997596e49a6506a6e92c4736b80"
     },
     "baseAbsences": []
+  },
+  "invitationInputContinuation": {
+    "sourceSnapshotSha": "3d2033c8bc66d332daaf9f9d95ab54f58c871964",
+    "inputs": {
+      "apps/identity-runtime/scripts/install-organisation-lifecycle.mjs": "8d80b39e0076ced88a8b09993835a73166eb452b12bb15e48a82123d771ab4da",
+      "apps/identity-runtime/src/main.ts": "4fe3b4dc7352d88a331a120a05ff3ebb765b6f16d9adbd9be9ddd81ef6484627",
+      "apps/identity-runtime/src/organisation-onboarding.ts": "0dd030b0bebafc822606c0d35e93bb1de058bb24b5a58f163c27f7aafd0bf590",
+      "apps/identity-runtime/src/organisation-store.ts": "ff4dcacb96751bbb8c055ea6a98361a9f5d7b5616f0d9347b271a3b80af9c95a",
+      "apps/identity-runtime/test/organisation-installation-plan.test.mjs": "1f0c7ef500d69a6691edb660b2c511af35cd694973a14a6d7e60782cf7d1d6a8",
+      "apps/identity-runtime/test/organisation-onboarding.test.mjs": "decdab29f6efe3d781fd5a4c70d436a5c122d197c290dac90a348c790a81ec4b",
+      "apps/identity-runtime/test/organisation-store.test.mjs": "42d441a29390c3b55b0b1d45dc9154d45afd2ee026adc9847462595ef2ff459c",
+      "packages/platform-contracts/migrations/profile/014-organisation-invitation-management.sql": "79d2ce9196732b849847bb4758cd4ca7f14d1f39e1bfbf67566812377d9fba84",
+      "packages/platform-contracts/src/organisation-lifecycle.d.mts": "09f56fcec0ec8116ba50eaed52a4d2104ce3d3dd785629236ae716ed57ccc23f",
+      "packages/platform-contracts/src/organisation-lifecycle.mjs": "d645fba343c2d3e61328f59cd23f1ccb4b1a0ed539099f44f7902a7ca1388a8a"
+    }
   }
 }

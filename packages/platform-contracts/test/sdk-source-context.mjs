@@ -12,6 +12,41 @@ const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const plain=v=>v!==null&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype
 const sourcePath=p=>typeof p==='string'&&p.length<=1024&&/^[A-Za-z0-9_.@/\[\]-]+$/.test(p)
  &&!p.startsWith('/')&&p.split('/').every(x=>x&&x!=='.'&&x!=='..'&&!['.git','node_modules','.pmos','.context','.env','.env.local'].includes(x))
+// Only the frozen invitation lifecycle is admitted here, independently of
+// the existing Forecasts application view. Runtime policy is outside this verifier.
+const invitationSourceSha='3d2033c8bc66d332daaf9f9d95ab54f58c871964'
+const invitationMigration='packages/platform-contracts/migrations/profile/014-organisation-invitation-management.sql'
+const invitationInputs=Object.freeze({
+ "apps/identity-runtime/scripts/install-organisation-lifecycle.mjs": "8d80b39e0076ced88a8b09993835a73166eb452b12bb15e48a82123d771ab4da",
+ "apps/identity-runtime/src/main.ts": "4fe3b4dc7352d88a331a120a05ff3ebb765b6f16d9adbd9be9ddd81ef6484627",
+ "apps/identity-runtime/src/organisation-onboarding.ts": "0dd030b0bebafc822606c0d35e93bb1de058bb24b5a58f163c27f7aafd0bf590",
+ "apps/identity-runtime/src/organisation-store.ts": "ff4dcacb96751bbb8c055ea6a98361a9f5d7b5616f0d9347b271a3b80af9c95a",
+ "apps/identity-runtime/test/organisation-installation-plan.test.mjs": "1f0c7ef500d69a6691edb660b2c511af35cd694973a14a6d7e60782cf7d1d6a8",
+ "apps/identity-runtime/test/organisation-onboarding.test.mjs": "decdab29f6efe3d781fd5a4c70d436a5c122d197c290dac90a348c790a81ec4b",
+ "apps/identity-runtime/test/organisation-store.test.mjs": "42d441a29390c3b55b0b1d45dc9154d45afd2ee026adc9847462595ef2ff459c",
+ "packages/platform-contracts/migrations/profile/014-organisation-invitation-management.sql": "79d2ce9196732b849847bb4758cd4ca7f14d1f39e1bfbf67566812377d9fba84",
+ "packages/platform-contracts/src/organisation-lifecycle.d.mts": "09f56fcec0ec8116ba50eaed52a4d2104ce3d3dd785629236ae716ed57ccc23f",
+ "packages/platform-contracts/src/organisation-lifecycle.mjs": "d645fba343c2d3e61328f59cd23f1ccb4b1a0ed539099f44f7902a7ca1388a8a"
+})
+
+function selectInvitationView(record,current,historical){
+ if(!Object.hasOwn(record,'invitationInputContinuation'))return false
+ const next=record.invitationInputContinuation
+ assert(plain(next)&&Object.keys(next).sort().join(',')==='inputs,sourceSnapshotSha'
+  &&next.sourceSnapshotSha===invitationSourceSha&&plain(next.inputs)
+  &&Object.keys(next.inputs).length===Object.keys(invitationInputs).length
+  &&Object.entries(invitationInputs).every(([p,digest])=>next.inputs[p]===digest),
+ 'only the exact reviewed invitation lifecycle input view')
+ assert(!Object.hasOwn(record.inputs,invitationMigration)
+  &&Object.keys(invitationInputs).every(p=>p===invitationMigration||Object.hasOwn(record.inputs,p)),
+ 'complete invitation lifecycle predecessor coverage')
+ let migration
+ try{migration=current(invitationMigration)}catch(error){if(sdkSourcePathAbsent(error,invitationMigration,historical))return false;throw error}
+ assert.equal(hash(migration),invitationInputs[invitationMigration],'current SDK source '+invitationMigration)
+ record.inputs={...record.inputs,...invitationInputs}
+ record.sourceSnapshotSha=invitationSourceSha
+ return true
+}
 export function sdkSourcePathAbsent(error,p,historical){
  if(error?.code==='ENOENT')return true
  if(error?.status!==128||typeof historical!=='function')return false
@@ -55,7 +90,9 @@ export function sdkSourceContext(current,historical,{recordPath=CURRENT_SDK_SOUR
  }
  validateInputs(r.inputs)
  if(Object.hasOwn(r,'reviewedSdkInputContinuation'))assert(Object.hasOwn(r,'applicationInputContinuation'),'reviewed SDK continuation requires its complete successor view')
- if(Object.hasOwn(r,'applicationInputContinuation')){
+ const invitationView=selectInvitationView(r,current,historical)
+ if(invitationView)validateInputs(r.inputs)
+ if(!invitationView&&Object.hasOwn(r,'applicationInputContinuation')){
   // Trusted source metadata may describe one complete application successor
   // while authority main still contains the qualified base. Neither view can
   // shrink its closure or alter the SDK, receipts or historical Git evidence.
