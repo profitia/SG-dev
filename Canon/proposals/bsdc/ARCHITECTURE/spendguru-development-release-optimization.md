@@ -950,6 +950,6 @@ Owner uruchomił C04/E8 w Full Autopilot na podstawie [zaakceptowanej Karty v0.9
 | Task | Stan | Dowód i najbliższa zależność |
 | --- | --- | --- |
 | E8-T01 | Lokalny wynik | Odtworzono wcześniejszy PoC i pełne 1712 wejść. Nowy mechanizm odtworzył dwa niezależne widoki testowe oraz rzeczywisty widok Forecasts z 1711 wejściami i 61 zachowanymi dowodami. |
-| E8-T02 | Kwalifikacja implementacji | Przebieg Governance wiąże integralność danych SDK ze Source Admission i odtwarza ją niezależnie. Potwierdzenie na zaufanym `main` i rzeczywistych przykładach pozostaje warunkiem odbioru. |
+| E8-T02 | Kwalifikacja implementacji | Wydzielony tryb Platform CI wiąże integralność danych SDK ze Source Admission i odtwarza ją niezależnie. Potwierdzenie na zaufanym `main` i rzeczywistych przykładach pozostaje warunkiem odbioru. |
 | E8-T03 | Kwalifikacja implementacji | Most Development i PMOS wyprowadzają rezerwację w dotychczasowym lifecycle. Adopcja istniejących zadań wymaga odczytu na przyjętej wersji w ich właściwych profilach. |
 | E8-T04 | Otwarty | Pomiary chronionego pilota, kanonizacja, zamknięcie continuity i potwierdzenie gotowości wznowienia C03/P1. |

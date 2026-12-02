@@ -4,7 +4,8 @@ import {createHash} from 'node:crypto'
 import {lstatSync, readFileSync, writeFileSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {assertArchitectureCheckout, assertPristineSourceInput, controlPolicyDigest} from './controlled-package-ci.mjs'
+import {assertArchitectureCheckout, assertPristineSourceInput, assertTrustedContext, controlPolicyDigest,
+  WORKFLOW as SNAPSHOT_WORKFLOW} from './controlled-package-ci.mjs'
 import {sourceAdmissionDigest, trustedAdmissionById} from './development-execution.mjs'
 import {normalizeRepositorySlug, resolveProjectProfile} from './project-profile.mjs'
 import {materializeTaskSdkSnapshot, verifyTaskSdkSnapshot} from './task-sdk-snapshot.mjs'
@@ -13,8 +14,8 @@ const REPOSITORY = 'profitia/SG-dev'
 const authority = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SNAPSHOT_SCOPE = 'QUALIFIED_TASK_SDK_INPUTS_ONLY'
 const HISTORICAL_SCOPE = 'HISTORICAL_TASK_SDK_COMPARISON'
-export const SNAPSHOT_WORKFLOW = '.github/workflows/governance-preflight.yml'
-const DIGEST_INPUTS = [SNAPSHOT_WORKFLOW, 'scripts/governance/task-sdk-snapshot.mjs',
+export {SNAPSHOT_WORKFLOW}
+const DIGEST_INPUTS = ['scripts/governance/task-sdk-snapshot.mjs',
   'scripts/governance/task-sdk-snapshot-qualification.mjs']
 const sha = /^[a-f0-9]{40}$/
 const natural = /^[1-9][0-9]*$/
@@ -27,10 +28,8 @@ function assertAdmissionWindow(admission, now) {
 }
 
 function assertTrustedIssuer(context) {
-  assert(context.repository === REPOSITORY && context.ref === 'refs/heads/main'
-    && context.workflowRef === `${REPOSITORY}/${SNAPSHOT_WORKFLOW}@refs/heads/main`, 'UNTRUSTED_WORKFLOW_SOURCE')
-  assert(context.event === 'workflow_dispatch' && context.actor === 'profitia' && context.triggeringActor === 'profitia'
-    && sha.test(context.controlSha ?? '') && context.controlSha === context.workflowSha, 'UNTRUSTED_EXECUTION')
+  assertTrustedContext(context)
+  assert(context.event === 'workflow_dispatch' && context.controlSha === context.workflowSha, 'UNTRUSTED_EXECUTION')
   return context
 }
 

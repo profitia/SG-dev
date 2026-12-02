@@ -859,3 +859,5 @@ test('synthetic preflight still rejects an actually stale code baseline and a di
   const other=runGovernancePreflight(input)
   assert.equal(other.gates.REPOSITORY_GATE.status,'BLOCKED');assert.equal(other.verdict,'BLOCKED')
 })
+import './task-sdk-snapshot.test.mjs'
+import './task-sdk-snapshot-qualification.test.mjs'

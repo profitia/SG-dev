@@ -9,6 +9,7 @@ const oid = /^[0-9a-f]{40}$/
 const sha256 = /^[0-9a-f]{64}$/
 const id = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/
 const recordMode = /^(100644|100755)$/
+const technicalScopes = new Set(['architecture', 'governance', 'implementation', 'product'])
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const identifier = value => typeof value === 'string' && id.test(value)
 
@@ -38,7 +39,7 @@ export function reserveTaskSdkIdentity({repository, environment, projectKey, ini
 
 export function taskSdkReservation({repository, environment, projectKey, scope, taskId, initiativeId = null}) {
   if (repository.toLowerCase() !== 'profitia/sg-dev' || environment !== 'development'
-    || scope === 'audit' || scope === 'documentation') return null
+    || !technicalScopes.has(scope)) return null
   return reserveTaskSdkIdentity({repository: repository.toLowerCase(), environment, projectKey, taskId, initiativeId})
 }
 

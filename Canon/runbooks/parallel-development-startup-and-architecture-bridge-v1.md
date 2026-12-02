@@ -47,8 +47,9 @@ PMOS zapisuje identyfikator rezerwacji przy zwykłym `pmos:begin`. Odczyt kwalif
 Po przyjęciu mechanizmu przez Governance odrębny przebieg na `main` odtwarza dane SDK z fizycznych obiektów Git. Uruchom go dla wewnętrznego PR, oczekiwanego SHA i ważnego rekordu Source Admission. Przy odczycie scalonego PR użyj dokładnego pierwotnego SHA rekordu, obecnego w historii przyjętego merge.
 
 ```bash
-gh workflow run governance-preflight.yml --repo profitia/SG-dev --ref main \
-  -f candidate_pr=NUMER_PR -f expected_sha=PELNY_SHA -f source_admission_id=ID_REKORDU
+gh workflow run platform-contracts-ci.yml --repo profitia/SG-dev --ref main \
+  -f mode=validate-task-sdk-snapshot -f candidate_pr=NUMER_PR -f expected_sha=PELNY_SHA \
+  -f source_admission_id=ID_REKORDU
 ```
 
 Weryfikacja w drugiej instancji runnera odtwarza tę samą kompozycję z zatwierdzonych obiektów i sprawdza aktualny zakres dopuszczenia. Wynik `QUALIFIED_TASK_SDK_INPUTS_ONLY` wiąże integralność danych z zamrożoną podstawą i dokładnym kandydatem. Wynik `HISTORICAL_TASK_SDK_COMPARISON` służy wyłącznie porównaniu zamrożonego źródła już przyjętego przez właściwą ścieżkę. Kwalifikacja produktu, integracja i release zachowują własne kontrole. Wspólny SDK Core oraz jego zmiany podlegają dotychczasowym regułom.
