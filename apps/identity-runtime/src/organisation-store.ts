@@ -4,10 +4,10 @@ import {createHash,randomUUID} from 'node:crypto'
 import {checkOrganisationConversationRequest} from './organisation-http.js'
 import type {AccessQuery,AccessStoreBinding} from '@profitia/platform-contracts/access-store'
 import type {OperationContext} from '@profitia/platform-contracts/operation-context'
-import {ORGANISATION_LIFECYCLE_OPERATIONS} from '@profitia/platform-contracts/operation-context'
+import {ORGANISATION_LIFECYCLE_OPERATIONS,OperationDenied,type OrganisationLifecycleOperation} from '@profitia/platform-contracts/operation-context'
 import {createOrganisationLifecycleBackend,createOrganisationLifecycleSql,organisationLifecycleSchemaDigest,organisationAccessProjectionSchemaDigest,organisationEmailKey,sealOrganisationInvitation,organisationInvitationManagementSchemaDigest,type OrganisationLifecycleUnit} from '@profitia/platform-contracts/organisation-lifecycle'
 import {createOrganisationInvitationProof,organisationInvitationTokenHash} from '@profitia/platform-contracts/organisation-invitations'
-import {normalizeOrganisationSlug,normalizeCompanyRecord,normalizeCompanySelection,normalizeInvitationEmail,suggestOrganisationSlug,OrganisationProfileError} from '@profitia/platform-contracts/organisation-profile'
+import {normalizeOrganisationSlug,normalizeCompanyRecord,normalizeCompanySelection,normalizeInvitationEmail,normalizePolishNip,suggestOrganisationSlug,OrganisationProfileError} from '@profitia/platform-contracts/organisation-profile'
 import {ProfileConflict} from '@profitia/platform-contracts/user-profile'
 import type {StoredCompanyRecord} from '@profitia/platform-contracts/organisation-bootstrap'
 import type {OrganisationConversationSurface} from './organisation-http.js'
@@ -33,6 +33,55 @@ export type OrganisationStore=OrganisationConversationSurface&{
  readStoredCompany(input:Readonly<{nip:string;context:Readonly<OperationContext>}>):Promise<StoredCompanyRecord|null>
  acceptInvitation(request:Request,input:unknown):Promise<Readonly<{status:string}>>
 }
+/**
+ * Shared Development opens onboarding only for an explicit, time-bound set of
+ * verified E1 accounts and company records. Values come from server settings,
+ * never from a browser header or a requested tenant.
+ */
+export function readOrganisationAcceptanceCohort(raw:string|undefined,now=Date.now){
+ const userIdPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
+ const configurationError=()=>Error('ORGANISATION_COHORT_CONFIGURATION_REQUIRED')
+ let value:unknown
+ try{value=JSON.parse(raw??'null')}catch{throw configurationError()}
+ if(!value||typeof value!=='object'||!('expiresAt'in value)||!('organisations'in value)
+  ||typeof value.expiresAt!=='string'||!Array.isArray(value.organisations)||value.organisations.length===0)throw configurationError()
+ const expiresAt=Date.parse(value.expiresAt)
+ if(!Number.isFinite(expiresAt)||new Date(expiresAt).toISOString()!==value.expiresAt)throw configurationError()
+ const organisations=new Map<string,{ownerId:string;members:Map<string,string>}>()
+ for(const entry of value.organisations){
+  let nip:string
+  try{nip=normalizePolishNip(entry?.nip)}catch{throw configurationError()}
+  if(nip!==entry.nip||organisations.has(nip)||typeof entry.ownerId!=='string'||!userIdPattern.test(entry.ownerId)
+   ||!Array.isArray(entry.members))throw configurationError()
+  const members=new Map<string,string>()
+  const subjects=new Set<string>()
+  for(const member of entry.members){
+   if(typeof member?.userId!=='string'||!userIdPattern.test(member.userId)||member.userId===entry.ownerId||members.has(member.userId)
+    ||typeof member.clerkSubject!=='string'||!/^user_[A-Za-z0-9_]{1,250}$/.test(member.clerkSubject)||subjects.has(member.clerkSubject))throw configurationError()
+   members.set(member.userId,member.clerkSubject)
+   subjects.add(member.clerkSubject)
+  }
+  organisations.set(nip,{ownerId:entry.ownerId,members})
+ }
+ const denied=()=>new OperationDenied('PERMISSION_DENIED')
+ return Object.freeze({
+  requireActor(actorId:string,clerkSubject:string){
+   if(now()>=expiresAt||![...organisations.values()].some(entry=>entry.ownerId===actorId||entry.members.get(actorId)===clerkSubject))throw denied()
+  },
+  requireOwner(actorId:string,nip:string){
+   if(now()>=expiresAt||organisations.get(nip)?.ownerId!==actorId)throw denied()
+  },
+  requireOrganisation(actorId:string,clerkSubject:string,nip:unknown){
+   const entry=typeof nip==='string'?organisations.get(nip):undefined
+   if(now()>=expiresAt||!entry||(entry.ownerId!==actorId&&entry.members.get(actorId)!==clerkSubject))throw denied()
+  },
+  requireRecipient(nip:unknown,clerkSubject:string|null){
+   const entry=typeof nip==='string'?organisations.get(nip):undefined
+   if(now()>=expiresAt||!entry||!clerkSubject||![...entry.members.values()].includes(clerkSubject))throw denied()
+  },
+ })
+}
+
 /** Official SDK lookup is internal to the server. Never trust partial email
  * search hits, unverified addresses, pagination truncation or browser user IDs. */
 export function createOrganisationRecipientLookup(client:unknown){
@@ -61,6 +110,7 @@ export function createOrganisationStore(options:{
  encryptionKey:Uint8Array;keyId:string;transact:ReturnType<typeof accountTransactions>;independentQuery:AccessQuery
  accessProjectionSchemaDigest?:string;invitationManagementSchemaDigest?:string;deploymentId:string;configurationVersion:string;companySource:OrganisationCompanySource;workspaceAccess:OrganisationWorkspaceAccess
  workspaceTargetId:string;workspaceRouteKey:string;findRecipients:(emails:readonly string[])=>Promise<ReadonlyMap<string,string|null>>;now?:()=>number
+ acceptanceCohort?:ReturnType<typeof readOrganisationAcceptanceCohort>
 }):OrganisationStore{
  const configuration=readConfiguration(options.configuration),now=options.now??Date.now,target=configuration.targets[options.workspaceTargetId]
  const workspacePath=target?.routes[options.workspaceRouteKey],proofKey=Buffer.from(options.proofKey),key=Buffer.from(options.encryptionKey)
@@ -76,6 +126,16 @@ export function createOrganisationStore(options:{
   identityApplication:{appId:configuration.applicationId,environment:configuration.environment,issuer:configuration.issuer,authorizedParties:[request&&peerOperationIdentityRequest(request)?new URL(peerOperationIdentityRequest(request)!.url).origin:configuration.origin]},
   application:{appId:configuration.applicationId,profileId:'SPENDGURU_SAAS',environment:configuration.environment,deploymentId:options.deploymentId,
    configurationVersion:options.configurationVersion,identityIssuer:configuration.issuer,organisationId:null,features:['organisation_admin'],operations:ORGANISATION_LIFECYCLE_OPERATIONS.filter(op=>op!=='organisation.access.synchronise'||readEntitlements!==undefined)}})
+ const cohort=options.acceptanceCohort
+ function execute<T>(request:Request,operation:OrganisationLifecycleOperation,input:unknown,effect:(unit:OrganisationLifecycleUnit)=>Promise<T>){
+  return backend(request).execute(request,operation,input,async unit=>{
+   const {context,identityKey,profile}=unit
+   cohort?.requireActor(context.actorId,identityKey.subject)
+   if(operation!=='organisation.invitation.accept'&&profile.organisationId!==null)
+    cohort?.requireOrganisation(context.actorId,identityKey.subject,profile.organisation?.company?.nip)
+   return effect(unit)
+  })
+ }
  const one=async(query:AccessQuery,text:string,args:unknown[]=[]):Promise<Record<string,any>>=>{const rows=(await query(text,args)).rows;if(rows.length!==1)throw Error('ORGANISATION_STORE_UNAVAILABLE');return rows[0]! as Record<string,any>}
  async function checked<T>(request:Request,write:boolean,run:()=>Promise<T>):Promise<T>{
   checkOrganisationConversationRequest(request,configuration,write)
@@ -130,6 +190,7 @@ export function createOrganisationStore(options:{
     if(email===null){items.push({index,recipientKey:null,subject:null,delivery:null});continue}
     if(!subjects.has(email))throw Error('RECIPIENT_LOOKUP_INCOMPLETE')
     const subject=user.verified.includes(email)?unit.identityKey.subject:subjects.get(email)??null
+    if(cohort&&!user.verified.includes(email))cohort.requireRecipient(org.company.nip,subject)
     const invitationId=randomUUID(),proof=createOrganisationInvitationProof({now}),createdAt=new Date(Date.parse(proof.expiresAt)-7*24*60*60*1000).toISOString()
     const recipientProfile=subject?salutations[subject]??null:null
     const message:OrganisationInvitationEmail={token:proof.token,createdAt,expiresAt:proof.expiresAt,inviterName:profile.first_name??null,inviterEmail:user.primary,
@@ -157,10 +218,10 @@ export function createOrganisationStore(options:{
   ...(readEntitlements?{synchroniseAccess:(request:Request,input:unknown)=>checked(request,true,async()=>{
    // Finish the own-context Root transaction BEFORE the cross-service read.
    // Never hold the global authority write fence across a remote service call.
-   const scope=await backend(request).execute(request,'organisation.access.synchronise',input,async unit=>({
+   const scope=await execute(request,'organisation.access.synchronise',input,async unit=>({
     userId:unit.context.actorId,organisationId:unit.context.organisationId!,applicationId:target.applicationId}))
    const snapshot=await readEntitlements(request,scope)
-   return backend(request).execute(request,'organisation.access.synchronise',input,async unit=>{
+   return execute(request,'organisation.access.synchronise',input,async unit=>{
    if(unit.context.actorId!==scope.userId||unit.context.organisationId!==scope.organisationId)throw Error('ACCESS_PROJECTION_SCOPE_CHANGED')
    await renew(unit)
    const body=JSON.stringify(snapshot),proof=await sql.attest(unit.query,{operation:'organisation.access.synchronise.commit',principal:unit.context.actorId,
@@ -169,7 +230,7 @@ export function createOrganisationStore(options:{
    if(!result||!['SYNCHRONISED','PENDING_PACKAGE','RECONCILIATION_REQUIRED'].includes(result.status))throw Error('ACCESS_PROJECTION_UNAVAILABLE')
    return {...result,organisationId:unit.context.organisationId!} as {status:'SYNCHRONISED'|'PENDING_PACKAGE'|'RECONCILIATION_REQUIRED';expiresAt?:string;organisationId:string}
   })})}:{}),
-  snapshot:request=>checked(request,false,()=>backend(request).execute(request,'organisation.onboarding.read',{},async unit=>{
+  snapshot:request=>checked(request,false,()=>execute(request,'organisation.onboarding.read',{},async unit=>{
    const draft=(await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_snapshot($1::uuid) AS draft',[unit.context.decisionId])).draft
    if(!draft||typeof draft.version!=='string'||!draft.answers||typeof draft.answers!=='object')throw Error('ONBOARDING_DRAFT_UNAVAILABLE')
    const profile=unit.profile.profile??{},organisation=unit.profile.organisation??null,categories=unit.profile.categories??[]
@@ -184,8 +245,9 @@ export function createOrganisationStore(options:{
     ...(readEntitlements?{accessProjectionRequired:true}:{}),
     ...(organisation?{categoriesRequired:categories.length===0,procurementVersion:unit.profile.procurementVersion}:{})} as OnboardingSnapshot
   })),
-  lookupCompany:(request,input)=>checked(request,true,()=>backend(request).execute(request,'organisation.company.lookup',input,async unit=>{
+  lookupCompany:(request,input)=>checked(request,true,()=>execute(request,'organisation.company.lookup',input,async unit=>{
    const {nip,draftVersion}=unit.input
+   cohort?.requireOwner(unit.context.actorId,nip)
    const draft=(await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_lookup_draft($1::uuid) AS draft',[unit.context.decisionId])).draft
    if(draft?.version!==draftVersion||draft.answers?.nip!==nip)throw new ProfileConflict()
    if(draft.organisationExists===true)return {status:'ORGANISATION_ALREADY_EXISTS' as const}
@@ -200,13 +262,13 @@ export function createOrganisationStore(options:{
    }
    return {company:selected!.company,selection:{sourceRef:selected!.sourceRef,version:selected!.version},suggestedSlug:suggestOrganisationSlug(selected!.company.legalName)}
   })),
-  checkSlug:(request,input)=>checked(request,true,()=>backend(request).execute(request,'organisation.slug.check',input,async unit=>({
+  checkSlug:(request,input)=>checked(request,true,()=>execute(request,'organisation.slug.check',input,async unit=>({
    available:(await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_slug($1,$2::uuid) AS available',[unit.input.slug,unit.context.decisionId])).available===true
   }))),
-  savePersonalCategories:(request,input)=>checked(request,true,()=>backend(request).execute(request,'organisation.procurement.write',input,async unit=>
+  savePersonalCategories:(request,input)=>checked(request,true,()=>execute(request,'organisation.procurement.write',input,async unit=>
    (await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_categories($1::bigint,$2::jsonb,$3::uuid) AS saved',
     [unit.input.expectedVersion,JSON.stringify(unit.input.categories),unit.context.decisionId])).saved as {version:string})),
-  sendInvitations:(request,input)=>checked(request,true,()=>backend(request).execute(request,'organisation.invitation.create',input,async unit=>{
+  sendInvitations:(request,input)=>checked(request,true,()=>execute(request,'organisation.invitation.create',input,async unit=>{
    const {commandId,action,email,expectedInvitationId}=unit.input
    if(action&&!options.invitationManagementSchemaDigest)throw new BoundaryError(503,'INVITATION_MANAGEMENT_UNAVAILABLE')
    const replay=(await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_invitation_replay($1::uuid,$2::uuid) AS receipt',[commandId,unit.context.decisionId])).receipt
@@ -219,7 +281,7 @@ export function createOrganisationStore(options:{
    const items=await prepareInvitations(unit,unit.input.emails)
    return await commit(unit,options.invitationManagementSchemaDigest?'enqueue_managed':'enqueue',{commandId,items}) as {items:readonly InvitationItem[]}
   })),
-  activation:request=>checked(request,false,()=>backend(request).execute(request,'organisation.activation.read',{},async unit=>{
+  activation:request=>checked(request,false,()=>execute(request,'organisation.activation.read',{},async unit=>{
    if((unit.profile.categories??[]).length===0)return {status:'UNAVAILABLE' as const}
    const decision=await options.workspaceAccess.resolve(request,{userId:unit.context.actorId,organisationId:unit.context.organisationId!,applicationId:target.applicationId})
    if(decision.status!=='READY')return {status:decision.status}
@@ -230,12 +292,24 @@ export function createOrganisationStore(options:{
   })),
   async readStoredCompany({nip,context}){
    if(context.operation!=='organisation.create'||context.mode!=='BOOTSTRAP'||context.organisationId!==null||context.actorKind!=='HUMAN')throw Error('GOVERNED_STORED_COMPANY_READ_REQUIRED')
+   cohort?.requireOwner(context.actorId,nip)
    return stored((await one(options.independentQuery,'SELECT profitia_profile.organisation_lifecycle_stored_company($1) AS company',[nip])).company,nip)
   },
-  acceptInvitation:(request,input)=>checked(request,true,()=>backend(request).execute(request,'organisation.invitation.accept',input,async unit=>{
+  acceptInvitation:(request,input)=>checked(request,true,()=>execute(request,'organisation.invitation.accept',input,async unit=>{
    const user=await ownUser(unit)
-   return await commit(unit,'accept',{commandId:unit.input.commandId,tokenHash:organisationInvitationTokenHash(unit.input.proof),
+   const result=await commit(unit,'accept',{commandId:unit.input.commandId,tokenHash:organisationInvitationTokenHash(unit.input.proof),
     recipientKeys:user.verified.map(email=>organisationEmailKey(email,proofKey))}) as {status:string}
+   if(cohort&&['ACCEPTED','ALREADY_MEMBER'].includes(result.status)){
+    // Read the selection set by the native accept operation before the same
+    // transaction commits. A foreign invite rolls back both membership and selection.
+    const {actorId,actor}=unit.context
+    const proof=await sql.attest(unit.query,{operation:'organisation.lifecycle.context',principal:actorId,
+     expiresAt:Math.min(Date.parse(unit.expiresAt),Date.parse(actor.expiresAt))})
+    const {context}=await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_context($1::bigint,$2) AS context',[proof.until,proof.signature])
+    if(context?.userId!==actorId||!context.organisationId)throw new OperationDenied('PERMISSION_DENIED')
+    cohort.requireOrganisation(actorId,unit.identityKey.subject,context.organisation?.company?.nip)
+   }
+   return result
   })),
  }
  return Object.freeze(surface)
