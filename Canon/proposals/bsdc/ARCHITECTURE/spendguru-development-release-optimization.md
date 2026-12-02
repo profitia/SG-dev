@@ -16,6 +16,7 @@
 | Odbiór E1 | **OWNER_ACCEPTED / SUCCESS** · 21.11.2026 |
 | Status C02 / E6 | **C02 ZAKOŃCZONY · E6-T01–T02 i C02/QW-01–06 PASS · 30.11.2026.** Pełny SG2 28 min 12 s. Dowody techniczne, FINAL-AS-BUILT v1.1 i zamknięte continuity trzech profili w §11.9. |
 | Status C03 / E7 | **W TOKU · P1 selektywnie zawieszony z powodu wspólnych wejść SDK. P0/P2 kontynuowane niezależnie w granicach mandatu.** Mandat i kryteria odbioru w §14. Zmiana kolejności w §15.7. |
+| Status C04 / E8 | **URUCHOMIONY PRZEZ OWNERA · W TOKU.** Mandat i dowody w §15.7.7. |
 
 ## 1. Potrzeba biznesowa i rezultat
 
@@ -76,7 +77,7 @@ Krótka walidacja R1 obejmuje dokładnego kandydata, w tym test osadzonego kompo
 | **GV-02** | Odpowiednie wymagane dowody CI, merge i release | P1 | B / R4 | GV-01 lub kompatybilny kontroler | **PRZYJĘTE CZĘŚCIOWO** · #1339 technicznie dostarczony, #1345 dowodowo PASS. W backlogu ochrona przed użyciem nieważnego dowodu, rzeczywisty publikator pełnych ścieżek, trwałe auto-merge i nieodebrany test UI. |
 | **RL-01** | Warunkowe zmniejszenie kosztu wydawania i sprzężenia SG2/Findera z SHA/Neon — **CONDITIONAL w E5, bez ingerencji przy HOLD** | P2 | B; C wyłącznie po dowodzie / R4 | Analiza wariantów, test recovery | WARUNKOWY / POZA AKTYWNYM ZAKRESEM E5 |
 | **RL-02** | Warunkowa koordynacja wydań wielousługowych, bezpieczna promocja i rollback — **CONDITIONAL w E5** | P2 | B; C wyłącznie po dowodzie / R3–R4 | RL-01 lub osobna analiza | WARUNKOWY / POZA AKTYWNYM ZAKRESEM E5 |
-| **SDK-01** | **Universal Task-Dedicated SDK Snapshot & BSDC Development Provisioning** | **C04/E8 — przyspieszony, przed wznowieniem zablokowanego P1** | BR-05 / BR-09 | Osobny mandat z ochroną Source/GSL i niezależnym wystawcą | KIERUNEK ZATWIERDZONY · oczekuje na odrębny mandat E8. |
+| **SDK-01** | **Universal Task-Dedicated SDK Snapshot & BSDC Development Provisioning** | **C04/E8 — przyspieszony, przed wznowieniem zablokowanego P1** | BR-05 / BR-09 | Osobny mandat z ochroną Source/GSL i niezależnym wystawcą | W TOKU · mandat C04/E8 z 02.12.2026 w §15.7.7. |
 | **SYNC-01** | Selective Integration & Synchronization Optimization — stabilna kwalifikacja i ograniczone oczekiwanie gotowych niezależnych kandydatów | P1 — wysoki, po SDK-01 | A jako cel operacyjny; B dla ograniczonego przełączenia; R3/R4 według rzeczywistej delty | BR-03–05, BR-07–09; istniejący koordynator; residual scope po SDK-01 | ROADMAPA ZATWIERDZONA · wymagany odrębny mandat C05/E9 |
 | **QUAL-01** | Qualification & Evidence Reuse Optimization — minimalna liczba pełnych przebiegów, niezależne dowody i aktualna autoryzacja | P1 — wysoki, po SDK-01 | A jako cel operacyjny; B dla ograniczonego przełączenia; R3/R4 według rzeczywistej delty | CI-03, GV-01/GV-02, BR-05/08/09, SDK-01, DOC-01 | ROADMAPA ZATWIERDZONA · wymagany odrębny mandat C05/E9 |
 | **DOC-01** | **Lightweight Reference Documentation Publication** · lekka chroniona publikacja dokumentacji referencyjnej | Backlog | CI-03 / BR-09 | Rozdzielenie czystej dokumentacji od zmiany routingu, integralności SDK lub reguł zaufania | ROADMAPA ZATWIERDZONA · odrębne dopuszczenie wdrożenia · [#1416](https://github.com/profitia/SG-dev/pull/1416). |
@@ -941,3 +942,14 @@ Preferowany pierwszy krok: ograniczony quick win z użyciem PoC; proponowany wcz
 **Kanonizacja:** dopiero po potwierdzonym działaniu mechanizmu dopisać do aktywnego BSDC 1.3 obowiązek logicznej rezerwacji kontekstu przy tworzeniu Karty i taska oraz automatycznego materializowania snapshotu w autoryzowanym lifecycle. Zachować rozróżnienie konsultacji i wykonania z §6.3–6.3a oraz obecne zasady metryki §9. Nie zmieniać numeracji wersji kanonu bez odrębnego uzgodnienia. Nie tworzyć nowej bramki Ownera.
 
 **Warunek powrotu do C03/P1:** chroniony mechanizm stosowalny do rzeczywistej kompozycji P1, zachowane pierwotne wejścia, aktualny preflight i właściwe dopuszczenia. DoD C03 pozostaje w całości obowiązujące. Po rozliczeniu E8 i C03 ocenić residual scope SYNC-01, QUAL-01 i DOC-01 zgodnie z §15.6.
+
+### 15.7.7. Rejestr uruchomienia C04/E8 · 02.12.2026
+
+Owner uruchomił C04/E8 w Full Autopilot na podstawie [zaakceptowanej Karty v0.9](https://github.com/profitia/SG-dev/blob/32653d0e1a077e7125305f099b359f342a8431e3/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization.md). Pierwszy użyteczny wynik ma timebox 240 minut. Wykonanie korzysta z istniejących uprawnień, zasobów i zasad kosztowych. Task PMOS `ARCH-DEV-RELEASE-OPT-20261121-C04-E8-SDK01`, rejestracja `cmx68yk4b0000vvtv8mvu05mn`. C03/P1 zachowuje selektywny HOLD oraz pierwotny freeze, dowody i pomiary. C05/E9 pozostaje poza mandatem.
+
+| Task | Stan | Dowód i najbliższa zależność |
+| --- | --- | --- |
+| E8-T01 | Lokalny wynik | Odtworzono wcześniejszy PoC i pełne 1712 wejść. Nowy mechanizm odtworzył dwa niezależne widoki testowe oraz rzeczywisty widok Forecasts z 1711 wejściami i 61 zachowanymi dowodami. |
+| E8-T02 | Kwalifikacja implementacji | Wydzielony tryb Platform CI wiąże integralność danych SDK ze Source Admission i odtwarza ją niezależnie. Potwierdzenie na zaufanym `main` i rzeczywistych przykładach pozostaje warunkiem odbioru. |
+| E8-T03 | Kwalifikacja implementacji | Most Development i PMOS wyprowadzają rezerwację w dotychczasowym lifecycle. Adopcja istniejących zadań wymaga odczytu na przyjętej wersji w ich właściwych profilach. |
+| E8-T04 | Otwarty | Pomiary chronionego pilota, kanonizacja, zamknięcie continuity i potwierdzenie gotowości wznowienia C03/P1. |

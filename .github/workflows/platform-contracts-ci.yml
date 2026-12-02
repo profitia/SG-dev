@@ -49,7 +49,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [integration, validate-sg2, policy-probe, test-only-pr1283, publish-e4-source-evidence, publish-gv02-r1-proof, gv02-protected-executor]
+        options: [integration, validate-sg2, validate-task-sdk-snapshot, policy-probe, test-only-pr1283, publish-e4-source-evidence, publish-gv02-r1-proof, gv02-protected-executor]
         default: integration
       candidate_pr:
         description: 'Internal SG2/SRM or bounded Architecture producer PR; empty validates exact main'
@@ -150,7 +150,7 @@ jobs:
           node-version: '24'
       - name: Validate registered routing and workspace isolation
         id: routing-tests
-        run: node --test scripts/governance/governance.test.mjs scripts/governance/development-workspace.test.mjs scripts/governance/controlled-package-ci.test.mjs scripts/governance/controlled-package-ci-path-coverage.test.mjs scripts/governance/development-execution.test.mjs
+        run: node --test scripts/governance/governance.test.mjs scripts/governance/development-workspace.test.mjs scripts/governance/controlled-package-ci.test.mjs scripts/governance/controlled-package-ci-path-coverage.test.mjs scripts/governance/development-execution.test.mjs scripts/governance/task-sdk-snapshot.test.mjs scripts/governance/task-sdk-snapshot-qualification.test.mjs
 
   architecture-qualification:
     name: Architecture qualification
@@ -895,6 +895,79 @@ jobs:
           path: ${{ runner.temp }}/sg2-test-only-pr1283-proof.json
           retention-days: 30
           if-no-files-found: error
+
+  task-sdk-qualification:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'validate-task-sdk-snapshot'
+    runs-on: ubuntu-latest
+    environment: architecture-development
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pull-requests: read
+    env: &task-sdk-inputs
+      CANDIDATE_ROOT: ${{ github.workspace }}/candidate
+      CANDIDATE_PR: ${{ inputs.candidate_pr }}
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      SOURCE_ADMISSION_ID: ${{ inputs.source_admission_id }}
+    steps:
+      - name: Require exact candidate and admission selectors
+        run: |
+          [[ "$CANDIDATE_PR" =~ ^[1-9][0-9]*$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ -n "$SOURCE_ADMISSION_ID" ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: &task-sdk-control
+          ref: ${{ github.sha }}
+          path: control
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: &task-sdk-candidate
+          ref: ${{ inputs.expected_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: &task-sdk-node
+          node-version: '24'
+      - name: Qualify task SDK inputs from trusted main and exact Git
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/task-sdk-snapshot"
+          node control/scripts/governance/task-sdk-snapshot-qualification.mjs qualify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: task-sdk-snapshot-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/task-sdk-snapshot/qualification.json
+          retention-days: 30
+          if-no-files-found: error
+
+  task-sdk-independent-verification:
+    needs: task-sdk-qualification
+    if: needs.task-sdk-qualification.result == 'success'
+    runs-on: ubuntu-latest
+    environment: architecture-development
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    env: *task-sdk-inputs
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: *task-sdk-control
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: *task-sdk-candidate
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: *task-sdk-node
+      - name: Rebuild the qualified view and check the original run binding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/task-sdk-snapshot"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "task-sdk-snapshot-$GITHUB_RUN_ATTEMPT" --dir "$RUNNER_TEMP/task-sdk-snapshot"
+          node control/scripts/governance/task-sdk-snapshot-qualification.mjs verify
 
   environment-policy-probe:
     name: Main-only environment policy probe
