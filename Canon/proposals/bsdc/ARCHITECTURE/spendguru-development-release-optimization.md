@@ -77,6 +77,8 @@ Krótka walidacja R1 obejmuje dokładnego kandydata, w tym test osadzonego kompo
 | **RL-01** | Warunkowe zmniejszenie kosztu wydawania i sprzężenia SG2/Findera z SHA/Neon — **CONDITIONAL w E5, bez ingerencji przy HOLD** | P2 | B; C wyłącznie po dowodzie / R4 | Analiza wariantów, test recovery | WARUNKOWY / POZA AKTYWNYM ZAKRESEM E5 |
 | **RL-02** | Warunkowa koordynacja wydań wielousługowych, bezpieczna promocja i rollback — **CONDITIONAL w E5** | P2 | B; C wyłącznie po dowodzie / R3–R4 | RL-01 lub osobna analiza | WARUNKOWY / POZA AKTYWNYM ZAKRESEM E5 |
 | **SDK-01** | **Modular SDK Qualification & BSDC Integration** · równoległa kwalifikacja niezależnych widoków wejść SDK | Priorytetowy kolejny cykl **C04 / E8** | BR-05 / BR-09 | Osobny mandat z ochroną Source/GSL i niezależnym wystawcą | ROADMAPA ZATWIERDZONA · implementacja przed odrębnym GO E8 pozostaje wstrzymana. |
+| **SYNC-01** | Selective Integration & Synchronization Optimization — stabilna kwalifikacja i ograniczone oczekiwanie gotowych niezależnych kandydatów | P1 — wysoki, po SDK-01 | A jako cel operacyjny; B dla ograniczonego przełączenia; R3/R4 według rzeczywistej delty | BR-03–05, BR-07–09; istniejący koordynator; residual scope po SDK-01 | ROADMAPA ZATWIERDZONA · wymagany odrębny mandat C05/E9 |
+| **QUAL-01** | Qualification & Evidence Reuse Optimization — minimalna liczba pełnych przebiegów, niezależne dowody i aktualna autoryzacja | P1 — wysoki, po SDK-01 | A jako cel operacyjny; B dla ograniczonego przełączenia; R3/R4 według rzeczywistej delty | CI-03, GV-01/GV-02, BR-05/08/09, SDK-01, DOC-01 | ROADMAPA ZATWIERDZONA · wymagany odrębny mandat C05/E9 |
 | **DOC-01** | **Lightweight Reference Documentation Publication** · lekka chroniona publikacja dokumentacji referencyjnej | Backlog | CI-03 / BR-09 | Rozdzielenie czystej dokumentacji od zmiany routingu, integralności SDK lub reguł zaufania | ROADMAPA ZATWIERDZONA · odrębne dopuszczenie wdrożenia · [#1416](https://github.com/profitia/SG-dev/pull/1416). |
 
 **Nie ma tasków dotyczących utworzenia organizacji GitHub, transferu repozytoriów, zmiany konta, wdrożenia Merge Queue na docelowym koncie ani obsługi migracyjnego freeze.** Są to zadania przyszłego, odrębnego projektu.
@@ -788,3 +790,64 @@ Trzy niezależne strumienie to pilot środowisk, selektywna kwalifikacja i wydan
 | BR-07 | Otwarte. Brak bieżącej kompozycji z kwalifikacją i mandatem do wydania. Pomiar freeze → acceptance nie rozpoczął się. |
 | BR-08, BR-09 | Strict, zero bypassów i brak zdalnych zmian pilota. W tej próbie zero pełnych przebiegów, dodatkowych opłat za zasoby, ponowień i czynności Ownera. Licznik decyzji powyżej. |
 | BR-10 | Częściowe. Karta i datowany odczyt w kumulatywnym AS-BUILT. C03 PMOS aktywny. Finalne PHR i closeout według profilu po rzeczywistym odbiorze. ARCHITECTURE ma MEMOROS wyłączony. |
+
+## 15. Continuous Development Optimization — roadmapa po C03/E7
+
+**Decyzja Ownera · 02.12.2026.** Zatwierdzono kolejność roadmapy i zasadę DEVELOPMENT & RELEASE CONTINUITY. C03/E7 nadal obejmuje pełny odbiór P0–P2 i BR-01–BR-10. SDK-01, SYNC-01, QUAL-01 i DOC-01 wymagają odrębnych mandatów wykonawczych.
+
+### 15.1. Wymaganie nadrzędne: DEVELOPMENT & RELEASE CONTINUITY
+
+Optymalizacja ma być prowadzona równolegle z normalnym developmentem produktowym. ZERO GLOBAL DEVELOPMENT FREEZE: nie wprowadzać planowej globalnej pauzy developmentu, integracji ani wydań w celu prac optymalizacyjnych. Utrzymać dotychczasową chronioną ścieżkę jako działającą podstawę do czasu rzeczywistego odbioru następców. Projektować i kwalifikować zmiany w izolacji, używać zgodności wstecznej, równoległej weryfikacji bez skutków zapisowych (shadow), ograniczonych pilotów i stopniowej aktywacji tam, gdzie jest to uzasadnione. Utrzymać LKG i sprawdzony rollback. Rezerwować jedynie rzeczywiście współdzielone zasoby zapisowe na ograniczony czas, po ocenie wpływu i zależności. Nie wprowadzać dwóch konkurencyjnych autorytatywnych mechanizmów governance. Ochrona main, aktualne autoryzacje, izolacja danych i fail-closed pozostają obowiązujące. Jeżeli bezpieczeństwo rzeczywiście wymaga pauzy, ograniczyć ją do dotkniętego zakresu; ewentualny globalny STOP wymaga udowodnionej konieczności i właściwej decyzji, a nie wygody implementacji.
+
+### 15.2. Dowody i ograniczenia diagnozy
+
+Niezależny odczyt GitHub 02.12.2026: w okresie 01.12 06:47 – 02.12 06:47 CET 39 nowych PR-ów i 37 scaleń (36 spośród nowych); mediana PR → merge dla 37 scalonych: 319 s, 22 w maks. 10 min, 32 w maks. 60 min. PR-y obejmują dokumentację i dopuszczenia, nie tylko funkcjonalności. Pomiar liczby ukończonych funkcjonalności i deploymentów pozostaje odrębny.
+
+[#1421](https://github.com/profitia/SG-dev/pull/1421): 01.12 21:18:17 CET → 02.12 06:36:15 CET, 9 h 17 min 58 s; dwa pliki produktu (`apps/sg-runtime/lib/forecast/source-worker.ts`, `apps/sg-runtime/tests/source-worker.integration.test.mjs`). [#1425](https://github.com/profitia/SG-dev/pull/1425/commits): sześć commitów 21:33:42–22:09:58 CET, pierwszy pakiet i pięć odświeżeń, w tym PMOS i dokumentacja; merge 22:14 CET. To zaobserwowany koszt zmiennej podstawy, nie dowód trwałego livelock. Nie ustalono przyczyn całej przerwy nocnej ani redundancji każdego odświeżenia. Koordynator `scripts/governance/development-integration.mjs` wymaga `fork === base` (inaczej `STALE / STRICT_BASE_UPDATE_REQUIRED`), sprawdza policy digest, zależności, zasoby i kolizje; zachować obowiązujące strict i ponownie wiązać rzeczywisty wynikowy kandydat, nie mylić tego z koniecznością powtórzenia wszystkich testów.
+
+| Run | Kontrolowany job SG2 | Wynik |
+| --- | ---: | --- |
+| [46746558287](https://github.com/profitia/SG-dev/actions/runs/46746558287) | 38:24 | PASS |
+| [46746698292](https://github.com/profitia/SG-dev/actions/runs/46746698292) | 38:50 | PASS |
+| [46812648368](https://github.com/profitia/SG-dev/actions/runs/46812648368) | 36:51 | PASS |
+| [46812980937](https://github.com/profitia/SG-dev/actions/runs/46812980937) | 41:39 | PASS |
+| **Suma czterech jobów** | **2:35:44** | Nie czas kalendarzowy ani pełny koszt CI |
+| [46812899725](https://github.com/profitia/SG-dev/actions/runs/46812899725) | 00:26 — natywna weryfikacja SG2 | PASS |
+
+Pierwotna autoryzacja Source wygasła 02.12 05:31:38.903 CET. [#1433](https://github.com/profitia/SG-dev/pull/1433) zmienia wyłącznie `approvalRef`, `validFrom` i `validUntil` rekordu, bez zmiany dwóch blobów i SDK. Nie przesądza to automatycznie ważności wcześniejszego dowodu dla nowej kompozycji. Aktualna autoryzacja, techniczny dowód, zaufany wystawca i rzeczywista kompozycja są osobnymi warunkami.
+
+[#1434](https://github.com/profitia/SG-dev/pull/1434) (kandydat, nie wdrożony stan): dodaje `invitationInputContinuation`, zmienia weryfikator i test. `selectInvitationView()` wybiera widok zaproszeń, a gałąź application continuation działa tylko przy braku tego widoku. Test odrzuca połączenie Forecasts i Identity. Identity dotyka również współdzielonych kontraktów i migracji; nie zakładać rozłączności bez analizy przechodnich zależności. Aktualny weryfikator main zachowuje jeden kompletny application successor. Potwierdza to potrzebę SDK-01, a nie automatyczną możliwość integracji dowolnych zmian.
+
+### 15.3. Rozdzielenie zakresów i kolejność
+
+| Cykl / pozycja | Rezultat | Warunek następnego kroku |
+| --- | --- | --- |
+| C03/E7 — bieżący | Oryginalny odbiór P0–P2 i BR-01–BR-10; rzeczywiste P1 release i bezpieczna delegacja P2 | Bez zmiany mandatu, budżetu, DoD ani automatycznego uruchomienia E8 |
+| C04/E8 — SDK-01 | Niezależne, wersjonowane profile / widoki integralności rzeczywistych wejść i zależności, wspólne SDK Core, bez duplikacji rdzenia; trwałe powiązanie z PDR/BSDC, przy zachowaniu niezależnej kwalifikacji | Pilot dwóch rozłącznych torów; pomiar residual scope SYNC/QUAL; osobny mandat E8 |
+| C05/E9 — SYNC-01 + QUAL-01 | Wykorzystanie istniejącego koordynatora i weryfikatorów; wyłącznie pozostała po E8 delta gwarancji postępu i dowodów | Odrębny mandat po ocenie E8; nie trzeba implementować pozycji, które E8 już rozwiązał |
+| DOC-01 | Lekka publikacja dokumentacji referencyjnej bez nieuzasadnionych zmian zaufanego kontrolera i SDK | Zachować w roadmapie; ocenić residual scope po odbiorze SDK-01, osobny mandat; dopuszczalny niezależny szybki pilot tylko jeśli wcześniej autoryzowany i bez kolizji |
+
+C03 zawiera już candidate freeze, detekcję driftu, selekcję grup, konfliktów, reuse, odrębne wydanie i pomiary. Nie odtwarzać tych elementów. SDK-01 usuwa globalną rezerwację selektora i rozdziela rzeczywiste grafy wejść; trwała identyfikacja profilu BSDC nie zamraża funkcjonalności na jednej wersji SDK i nie udziela uprawnień. SYNC-01 dotyczy pozostałego problemu postępu integracji i release mimo niematerialnego driftu; QUAL-01 dotyczy równoważności dowodów i liczby powtórzeń poza samym selektorem. Ciągłość developmentu obowiązuje każdy cykl. Nie tworzyć osobnej inicjatywy, kolejnego koordynatora ani globalnej bramki. Oznaczenie C05/E9 odnosi się do tej inicjatywy, nie do osobnego projektu Parallel Development.
+
+### 15.4. SYNC-01 — proponowany Business DoD (residual scope)
+
+- SYNC-D01: pięć rzeczywistych równolegle pracujących, autoryzowanych projektów (reuse dowodów C03 tam, gdzie aktualne), niezależne lokalne iteracje podczas prac optymalizacyjnych.
+- SYNC-D02: gotowy kandydat rozpoczyna kwalifikację niezależnie od gotowości innych; nie wymaga dołączania obcych zmian do freeze bez wykazanej zależności. Świeże wiązanie exact i obowiązkowe kontrole wynikowego drzewa pozostają.
+- SYNC-D03: reprezentatywny niematerialny drift nie powoduje nieuzasadnionego restartu pracy ani utraty ważnych dowodów; materialny konflikt zatrzymuje jedynie dotkniętą grupę i rzeczywistych odbiorców. Osobno konflikty Git, semantyczne, kontraktowe i kwalifikacyjne.
+- SYNC-D04: zmierzony mechanizm bounded waiting / starvation prevention dla uprawnionych i gotowych kandydatów przy reprezentatywnej współbieżności; brak obietnicy nieograniczonego postępu przy niespełnionych warunkach, awarii lub realnym konflikcie. Liczbowy limit oczekiwania ustalić na podstawie baseline i testu E8 przed autoryzacją E9.
+- SYNC-D05: rzeczywisty merge, dopuszczony release, funkcjonalny odbiór; zero możliwych do uniknięcia interwencji Ownera; strict, zero bypass, kontrolowane krótkie okna, rollback i brak globalnego freeze.
+
+### 15.5. QUAL-01 — proponowany Business DoD (residual scope)
+
+- QUAL-D01: każdy pełny przebieg ma materialne uzasadnienie i potwierdzony zakres wejść, zależności, polityki i autoryzacji; zinwentaryzować cztery przebiegi #1421 i rozdzielić konieczne od potencjalnie zastępowalnych.
+- QUAL-D02: dowód niezmienionego zakresu może zostać ponownie użyty pomiędzy transportami i kompozycjami wyłącznie po niezależnej weryfikacji zgodności pełnego grafu wejść, definicji kontroli, wystawcy, integralności, ważności oraz aktualnych reguł. Równoważność bazy, kandydata i resulting main musi być wykazana, nie zakładana.
+- QUAL-D03: odnowienie autoryzacji nie wymusza ponownego testu wyłącznie z powodu upływu okna, jeśli nowy zaufany kontrakt dopuszcza dowód, a techniczne wejścia i warunki jego ważności są niezmienione. Brak aktualnej autoryzacji zawsze blokuje operację.
+- QUAL-D04: reprezentatywna niezależna zmiana dokumentacji (z DOC-01, gdy stosowalne) lub innego wejścia spoza grafu nie powoduje powtórzenia testów produktu bez materialnej przyczyny. Zmiana zaufanej polityki/weryfikatora zachowuje wymagane kontrole.
+- QUAL-D05: negatywne próby odmowy dla zmienionego materialnego wejścia, niekompletnej kompozycji, zmienionego kontraktu/polityki, obcego/podmienionego, odwołanego albo nieważnego dowodu; komplet wymaganych asercji. Brak automatycznej zmiany R4 na R1.
+- QUAL-D06: realny porównywalny pilot pokazuje mniej pełnych przebiegów i runner-minut przy zachowaniu bezpieczeństwa i wyniku biznesowego; liczbowy cel po E8 na podstawie zmierzonej usuwalnej redundancji, bez z góry zakładanej eliminacji wszystkich czterech jobów.
+
+### 15.6. Pomiary i reguły aktywacji
+
+Mierzyć READY → FREEZE → QUALIFICATION → MERGE → LIVE → BUSINESS ACCEPTANCE. Utrzymywać znacznik pierwszej gotowości, czas oczekiwania na współdzielony zasób, zmiany HEAD bez zmiany produktu, materialne/niematerialne odświeżenia, liczbę pełnych przebiegów i verification-only, przyczyny ponowień, runner-min, koszt jeśli dostępny, formalnie wymagane i zbędne interwencje Ownera oraz rzeczywiście zakończone funkcjonalności. Rozróżniać czas kalendarzowy od sumy runnerów. Mierzyć też nieplanowane przerwy w istniejących ścieżkach developmentu i release spowodowane optymalizacją. Wymaganie docelowe: zero planowych globalnych freeze; lokalne okna rejestrowane i ograniczane do koniecznego zakresu. Nie nakładać nowych formalnych bramek dokumentacyjnych dla każdego taska.
+
+Po odbiorze SDK-01 przypisać każdemu wymaganiu SYNC-01, QUAL-01 i DOC-01 wynik COVERED / RESIDUAL / NOT VERIFIED i dowód; skreślić z dalszej implementacji elementy już spełnione, zachowując historię i kryteria. Czas, budżet, konkretna metoda, zakres pilotów i autoryzacja następnego cyklu wymagają odrębnej decyzji. Decyzja z 02.12.2026 zatwierdza roadmapę. Wykonanie bieżącego C03/E7 ma dotychczasowe granice, a każdy późniejszy zakres wymaga odrębnego mandatu.
