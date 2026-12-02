@@ -1,46 +1,48 @@
+import { createClerkIdentityAuthenticator } from '@profitia/platform-contracts/identity-provider'
 import { closed, exactOrigin } from './config.js'
-import type { SessionBoundary } from './contracts.js'
+import type { IdentityAuthority, RuntimeConfiguration, RuntimeSdk } from './contracts.js'
 
-export const appShellPreviewAccountPath = '/v1/previews/appshell/account'
+export const appShellPreviewHeader = 'x-profitia-appshell-preview'
+const accountPath = '/v1/session'
 
-type Binding = Readonly<{ origin: string; userId: string }>
+export function createAppShellPreviewAuthenticator(
+  configuration: RuntimeConfiguration,
+  client: RuntimeSdk,
+  authority: IdentityAuthority,
+  env: Readonly<Record<string, string | undefined>>,
+  now: () => number,
+) {
+  if (env.RENDER_SERVICE_ID !== 'srv-dbcse6jrjlhs73eib3sg'
+    || configuration.applicationId !== 'identity-runtime-development'
+    || configuration.environment !== 'development' || !env.IDENTITY_APPSHELL_PREVIEW_BINDING) return null
 
-export function readAppShellPreviewBinding(input: unknown): Binding {
+  let input: unknown
+  try { input = JSON.parse(env.IDENTITY_APPSHELL_PREVIEW_BINDING) } catch { return null }
   if (!closed(input) || Object.keys(input).sort().join(',') !== 'origin,userId'
     || !exactOrigin(input.origin) || !/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,56}[a-z0-9])?-3001\.app\.github\.dev$/.test(input.origin)
-    || typeof input.userId !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(input.userId)) {
-    throw Error('APPSHELL_PREVIEW_BINDING_REQUIRED')
-  }
+    || input.origin === configuration.origin || Object.values(configuration.targets).some(target => target.origin === input.origin)
+    || typeof input.userId !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(input.userId)) return null
 
-  return Object.freeze({ origin: input.origin, userId: input.userId })
-}
+  const { origin, userId } = input
+  const verify = createClerkIdentityAuthenticator({ client, application: {
+    appId: configuration.applicationId,
+    environment: configuration.environment,
+    issuer: configuration.issuer,
+    authorizedParties: [origin],
+  }, resolveBinding: key => authority.resolveBinding(key), now })
 
-export function createAppShellPreviewReader(
-  identityOrigin: string,
-  binding: Binding,
-  boundary: Pick<SessionBoundary, 'session'>,
-  now = Date.now,
-) {
-  const headers = { 'Cache-Control': 'private, no-store', Vary: 'Authorization', 'X-Content-Type-Options': 'nosniff' }
-  const denied = (status: number) => Response.json({ authenticated: false }, { status, headers })
-
-  return async (request: Request): Promise<Response> => {
+  return async (request: Request) => {
     const url = new URL(request.url)
-    if (url.origin !== identityOrigin || url.pathname !== appShellPreviewAccountPath
-      || url.search || url.hash || url.username || url.password) return denied(404)
-    if (request.method !== 'GET') return denied(405)
-    if (request.signal.aborted || request.headers.has('cookie') || request.headers.has('origin')) return denied(403)
+    if (url.pathname !== accountPath || request.method !== 'GET' || request.signal.aborted
+      || request.headers.get(appShellPreviewHeader) !== '1' || request.headers.has('cookie') || request.headers.has('origin')) return null
     const authorization = request.headers.get('authorization') ?? ''
-    if (authorization.length > 8192 || !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(authorization)) return denied(401)
+    if (authorization.length > 8192 || !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(authorization)) return null
 
-    // The operator can revoke this one origin and account pairing in configuration.
-    // Every read requires a fresh proof and current existing account authority.
-    const decision = await boundary.session(new Request(binding.origin + '/v1/account', {
+    // The marker selects the verifier. Only a current proof for this one origin
+    // and account can pass it, and the normal session checker applies revocation.
+    const actor = await verify(new Request(origin + accountPath, {
       headers: { authorization }, signal: request.signal,
     }))
-    if (decision.status !== 'authenticated') return denied(decision.status === 'unavailable' ? 503 : 401)
-    const expiresAt = Date.parse(decision.actor.expiresAt)
-    if (decision.actor.userId !== binding.userId || !(expiresAt > now()) || request.signal.aborted) return denied(403)
-    return Response.json({ authenticated: true, userId: binding.userId, expiresAt: new Date(expiresAt).toISOString() }, { headers })
+    return actor?.userId === userId ? actor : null
   }
 }

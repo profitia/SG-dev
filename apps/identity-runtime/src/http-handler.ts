@@ -1,4 +1,3 @@
-import { appShellPreviewAccountPath } from './appshell-preview.js'
 import {PEER_OPERATION_HEADER} from '@profitia/platform-contracts/peer-operation'
 import {conversationThemeClientScript} from './account-visuals.js'
 import {organisationInvitationEntryClientScript} from './organisation-onboarding.js'
@@ -27,13 +26,10 @@ async function body(request: Request, maximum = 4096): Promise<unknown> {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new BoundaryError(400, 'INVALID_JSON') }
 }
 /** A missing SDK/authority is an explicit health-only application, never an operational login. */
-export function createHttpHandler(boundary: SessionBoundary | null, account: AccountSurface | null = null, avatar: AssistantAvatarSurface | null = null, email: EmailSurface | null = null, language: CommunicationLanguageSurface | null = null, registration: RegistrationSurface | null = null, embedded: ((request: Request) => Promise<Response | null>) | null = null, salutation: AccountSalutationSurface | null = null, currentE1: CurrentE1Authority | null = null, organisationDraft: OrganisationDraftSurface | null = null, organisation: OrganisationHttpSurface | null = null, invitationEntry: Readonly<{targetId:string;routeKey:string}> | null = null, appShellPreview: ((request: Request) => Promise<Response>) | null = null) {
+export function createHttpHandler(boundary: SessionBoundary | null, account: AccountSurface | null = null, avatar: AssistantAvatarSurface | null = null, email: EmailSurface | null = null, language: CommunicationLanguageSurface | null = null, registration: RegistrationSurface | null = null, embedded: ((request: Request) => Promise<Response | null>) | null = null, salutation: AccountSalutationSurface | null = null, currentE1: CurrentE1Authority | null = null, organisationDraft: OrganisationDraftSurface | null = null, organisation: OrganisationHttpSurface | null = null, invitationEntry: Readonly<{targetId:string;routeKey:string}> | null = null) {
   return async (request: Request): Promise<Response> => {
     try {
       const url = new URL(request.url)
-      if (url.pathname === appShellPreviewAccountPath) {
-        return appShellPreview ? await appShellPreview(request) : json(404, { error: 'NOT_FOUND' })
-      }
       if (url.pathname.startsWith('/v1/e1/')) {
         if (url.search || url.hash || !['/v1/e1/ready','/v1/e1/authorize','/v1/e1/source/ready','/v1/e1/source/authorize','/v1/e1/recurring/ready','/v1/e1/recurring/component-ready','/v1/e1/recurring/consent','/v1/e1/recurring/authorize','/v1/e1/knowledge/ready','/v1/e1/knowledge/human','/v1/e1/knowledge/worker'].includes(url.pathname)) return json(404,{error:'NOT_FOUND'})
         if (!boundary || !currentE1) return json(503,{error:'E1_AUTHORITY_UNAVAILABLE'})
