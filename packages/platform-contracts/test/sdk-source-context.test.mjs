@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
+import {readFileSync} from 'node:fs'
 import {sdkSourceContext,CURRENT_SDK_SOURCE_RECORD} from './sdk-source-context.mjs'
 const hash=x=>createHash('sha256').update(x).digest('hex')
 const manifest='packages/platform-contracts/package.json',code='packages/platform-contracts/src/operation-context.mjs'
@@ -298,4 +299,42 @@ test('closed Finder recovery rejects changed source identity, scope and physical
 })
 test('closed Finder recovery cannot approve dependency or lifecycle changes in the host manifest',()=>{
  const f=finderContinuationFixture();f.successor();const p='apps/sg-runtime/package.json',m=JSON.parse(f.current.get(p));m.scripts.postinstall='unapproved hook';f.current.set(p,JSON.stringify(m));assert.throws(f.run)
+})
+
+
+test('closed invitation input view admits the frozen application and preserves the existing SDK graph',()=>{
+ const root=new URL('../../../',import.meta.url)
+ const physical=p=>readFileSync(new URL(p,root))
+ const record=JSON.parse(physical(CURRENT_SDK_SOURCE_RECORD))
+ const invitation=record.invitationInputContinuation
+ assert(invitation,'reviewed invitation input view is required')
+ const history=(sha,p)=>execFileSync('git',['show',sha+':'+p],{cwd:root,stdio:['ignore','pipe','pipe']})
+ const readPinned=(sha,paths)=>new Map(paths.map(p=>[p,history(sha,p)]))
+ const approved=readPinned(invitation.sourceSnapshotSha,Object.keys(invitation.inputs))
+ const original=readPinned(record.sourceSnapshotSha,[...approved.keys()].filter(p=>Object.hasOwn(record.inputs,p)))
+ const before=(p)=>{
+  if(original.has(p))return original.get(p)
+  if(approved.has(p))throw Object.assign(Error('Absent in the base'),{code:'ENOENT'})
+  return physical(p)
+ }
+ const run=(variants=new Map(),override=record)=>sdkSourceContext(
+  p=>p===CURRENT_SDK_SOURCE_RECORD?Buffer.from(JSON.stringify(override)):(variants.has(p)?variants.get(p):before(p)),history)
+ const base=run()
+ assert.equal(base.record.sourceSnapshotSha,record.sourceSnapshotSha)
+ const next=run(approved)
+ assert.equal(next.record.sourceSnapshotSha,invitation.sourceSnapshotSha)
+ assert.deepEqual(next.record.retainedReceipts,base.record.retainedReceipts)
+ for(const [p,bytes] of approved)assert.equal(next.currentSourceDigests[p],hash(bytes))
+ const first=[...original.keys()][0]
+ assert.throws(()=>run(new Map([[first,approved.get(first)]])),/current SDK source/)
+ assert.throws(()=>run(new Map([...approved,[first,original.get(first)]])),/current SDK source/)
+ const wrong=structuredClone(record)
+ wrong.invitationInputContinuation.inputs[first]='0'.repeat(64)
+ assert.throws(()=>run(approved,wrong),/exact reviewed invitation/)
+ const application=record.applicationInputContinuation
+ if(application){
+  const parallel=readPinned(application.sourceSnapshotSha,Object.keys(application.inputs))
+  assert.equal(run(parallel).record.sourceSnapshotSha,application.sourceSnapshotSha)
+  assert.throws(()=>run(new Map([...parallel,...approved])),/current SDK source/)
+ }
 })
