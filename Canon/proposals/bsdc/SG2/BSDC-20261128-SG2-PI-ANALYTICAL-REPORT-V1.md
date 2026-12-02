@@ -707,6 +707,7 @@ Status `USTALONE` oznacza uzgodnioną definicję projektową. **Dokładna rewizj
 | DEC-06 | Outcome-First Development w C01. Wykonać najpierw badania i walidację z obowiązkowym zapisem każdej iteracji. Osiągnąć `CLIENT SAMPLE READY`, uwzględnić feedback PORR i zatwierdzić `SOLUTION FREEZE`. W odrębnie uruchomionym etapie wdrożyć i odebrać pełne rozwiązanie. Mapowanie i zasada Minimum Viable Experimentation w §7.8. | `OWNER_APPROVED` z 02.12.2026 dla dokładnego źródła v0.6. Decyzja DEC-05 zachowuje oryginalny zapis historyczny. |
 | DEC-04 · wariant badań | 10 USD łącznie kosztów zewnętrznych API, do trzech kontrolowanych generacji, zapytania Brave M/P zgodnie z roadmapą i Minimum Viable Experimentation. Przed wywołaniami potwierdzić ceny, uprawnienia, licencje, retencję i prawa do danych oraz kontekstu PORR. Użyć istniejących autoryzowanych dostępów. | `OWNER_APPROVED` dla limitu C01/E2. Prawo użycia konkretnych źródeł i gotowość operacji wymagają kwalifikacji. |
 | DEC-07 | Trwała, odwoływalna delegacja operacyjna dla Procurement Insights w SG2 Development. Właściwi operatorzy utrzymują istniejące dopuszczenia i poświadczenia w zaakceptowanym zakresie oraz w granicach aktualnych praw nadrzędnych. Stosują bezterminowe dopuszczenie techniczne tam, gdzie pozwala kontrakt, a dla wymaganych terminów odnawiają dostęp z wyprzedzeniem. | `OWNER_APPROVED` z 02.12.2026 jako decyzja operacyjna po publikacji v0.6. Zastępuje wcześniejszy termin 04.12.2026, 18:00 CET, dla mandatu Procurement Insights. Zakres, licencje, retencja, limity DEC-04, osobna zgoda na przekazanie PDF-u i warunki uruchomienia C01/E3 wynikają z dotychczasowych decyzji. |
+| DEC-08 | Macrobond, Brave Search i instytucjonalne OpenAI API są zatwierdzonymi dostawcami platformowymi SpendGuru. W ustalonym zakresie standardowego użycia podstawą operacyjną jest dostęp przez istniejące autoryzowane API. Macrobond działa na podstawie umowy w duchu D-22. Brave Search i OpenAI są rozliczane według rzeczywistego zużycia środków prepaid. Taryfa Brave Search wynosi 5 USD za 1000 zapytań, z pierwszeństwem potwierdzonego rozliczenia konta. | `OWNER_APPROVED` z 02.12.2026, do odwołania. Stosować przy kolejnych zadaniach i sesjach bez powtarzania kwalifikacji planu, umowy lub salda, o ile zakres i warunki pozostają zgodne. Nadal obowiązują techniczne dopuszczenia, limity DEC-04, retencja, zasady przetwarzania i redystrybucji oraz separacja organizacji. |
 
 **Akceptacja dokładnej rewizji:** właściciel formalnie zaakceptował v0.4, w tym specyfikację rozwiązania w §3 i zintegrowaną roadmapę E6 oraz FINAL-01–10 w §7, w dyspozycji „Formalna akceptacja i publikacja Karty Projektu BSDC v0.4” z 28.11.2026. Status obu części: **`OWNER_APPROVED`**. SHA-256 źródłowego dokumentu przekazanego do akceptacji: `cc41c782294e01d332b1c34e852f503baf850f6f4e593cebe1b55e76ff55363e`. Ta redakcja utrwala metadane akceptacji i granice mandatu.
 
@@ -716,7 +717,7 @@ Status `USTALONE` oznacza uzgodnioną definicję projektową. **Dokładna rewizj
 
 ## 10. Procedura uzgodnienia, publikacji i wznowienia
 
-Punkty 1–5 i §§10.1–10.2 zachowują historię uzgodnień i publikacji. Bieżący punkt wznowienia C01/E2 opisuje §10.3.
+Punkty 1–5 i §§10.1–10.2 zachowują historię uzgodnień i publikacji. Punkt wznowienia C01/E2 i stałą zasadę dostawców opisują §§10.3–10.4.
 
 1. **Końcowa recenzja techniczna Codexa:** `ACCEPT` dla dokładnej rewizji v0.4.
 2. **Decyzje właściciela:** `OWNER_APPROVED` dla v0.4 rozwiązania i roadmapy E6 oraz DEC-01, DEC-02, DEC-03 i modelu wykonania DEC-05. DEC-04 ma status `OPEN` przed przyszłą płatną próbą LIVE.
@@ -746,6 +747,13 @@ Punkty 1–5 i §§10.1–10.2 zachowują historię uzgodnień i publikacji. Bie
 - **Otwarte dopuszczenia pierwszej próby.** Istniejące szablony OpenAI mają wygasłe i wykorzystane rezerwacje prób. Nowe rezerwacje wymagają dokładnego powiązania z DEC-04 oraz zachowania wcześniejszych liczników i dowodów. Mechanizm SQL035 obejmuje dopuszczenia `UNMETERED`. Rzeczywista próba OpenAI jest `METERED`. Do kwalifikacji pozostają aktywny projekt i retencja OpenAI, prawa Macrobond/ICE do konkretnego kontraktu i pochodnych, stawka aktywnego konta Brave, oba profile researchu oraz kwalifikacja pakietu i dokładnego T0. Potwierdzone wydanie EIA może wejść do próby w swoim oknie aktualności.
 - **Punkt wykonania.** Pierwsza kwalifikowana rezerwacja, zamrożenie pakietu, generacja i prywatny PDF po przejściu DEC-04. Koszt i rejestr eksperymentu rozliczyć per rzeczywista próba. Odbiór próbki i prawo przekazania dokładnego PDF-u PORR rozliczyć według §7.8.1.2. Snapshot SDK `NOT REQUIRED` na ścieżce kwalifikacji dostępu i przygotowania prywatnego raportu.
 
+### 10.4. Stała podstawa użycia dostawców platformowych · DEC-08
+
+- **Wykonanie w C01/E2.** Wznawiając zadanie lub eksperyment, odczytaj DEC-08 i istniejące ścieżki Source Admission. Korzystaj z aktywnych połączeń, limitów i licencji oraz przypiętych dowodów. Zweryfikuj znaczenie, daty i porównywalność konkretnych danych wejściowych. Dodatkowa weryfikacja prawna dotyczy zmiany warunków lub konkretnego zastosowania poza ustalonym zakresem.
+- **Operacje i koszty.** Źródłem limitu X001 pozostaje DEC-04 (10 USD łącznie, do trzech generacji). Gdy połączenie nie działa, operator rozróżnia awarię, brak autoryzacji lub poświadczeń, limit techniczny i stan prepaid. O rzeczywistym wyczerpaniu salda informuje Ownera. Stosuje istniejące odnowienia według DEC-07, bez dodatkowych terminów ponownej decyzji biznesowej.
+- **Architecture Platform.** Koordynacja wspólnej zasady przez istniejący [kontrakt Source Hub](../../../v1.1-platform-source-hub-universal-first-party-consumer-access.md), [Parallel Development i D-22](../../../runbooks/parallel-development-workspaces-v1.md) oraz istniejącą ścieżkę OpenAI Source Admission. Zapisać decyzję i punkt wznowienia w PMOS/PHR. Produktowe i międzyprojektowe przyjęcie normatywne pozostaje w obowiązującym routingu Architecture.
+- **Granice.** DEC-08 umożliwia standardowe operacje. Prawo użycia treści, danych i pochodnych w konkretnym transferze oraz klientowskim wydaniu nadal wynika z odpowiedniej licencji. W przypadku X001 sprawdzić tylko konkretne rozbieżności, szczególnie prawa do materiału ICE poza zwykłym wewnętrznym użyciem, efektywną retencję projektu oraz dokładny zakres PDF-u. C01/E3 pozostaje `NOT_STARTED / NOT_AUTHORIZED`.
+
 ## 11. Rejestr konsolidacji i uzgodnień v0.2 → v0.4 (bez dodatkowego dokumentu)
 
 | Uwaga recenzentów | Decyzja redakcyjno-projektowa | Lokalizacja w Karcie |
@@ -764,4 +772,4 @@ Punkty 1–5 i §§10.1–10.2 zachowują historię uzgodnień i publikacji. Bie
 
 ---
 
-**STATUS KARTY** `v0.6 / OWNER_APPROVED` · 02.12.2026, z odrębnym zapisem operacyjnym DEC-07. **C01/E2 `IN_PROGRESS`.** Bazowe E1 i C01/E3 `NOT_STARTED / NOT_AUTHORIZED`. Limit DEC-04 zatwierdzony, płatne działania po kwalifikacji. Aktualny punkt wznowienia w §10.3.
+**STATUS KARTY** `v0.6 / OWNER_APPROVED` · 02.12.2026, z odrębnymi zapisami operacyjnymi DEC-07 i DEC-08. **C01/E2 `IN_PROGRESS`.** Bazowe E1 i C01/E3 `NOT_STARTED / NOT_AUTHORIZED`. Limit DEC-04 zatwierdzony, płatne działania po kwalifikacji. Aktualny punkt wznowienia w §§10.3–10.4.
