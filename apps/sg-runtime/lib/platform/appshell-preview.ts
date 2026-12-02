@@ -55,22 +55,22 @@ async function boundedJson(response: Response): Promise<unknown> {
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
-const identityPreviewEndpoint = 'https://identity-runtime-development.onrender.com/v1/previews/appshell/account'
+const identityPreviewEndpoint = 'https://identity-runtime-development.onrender.com/v1/session'
 
 export async function readPreviewAccount(
   request: Request,
   preview: AppShellPreview,
-  { transport = fetch, now = Date.now }: { transport?: typeof fetch; now?: () => number } = {},
+  { transport = fetch }: { transport?: typeof fetch } = {},
 ): Promise<Response> {
   if (request.method !== 'GET') return accountUnavailable(405)
   try {
-    return await forwardPreviewAccount(request, preview, transport, now)
+    return await forwardPreviewAccount(request, preview, transport)
   } catch {
     return accountUnavailable()
   }
 }
 
-async function forwardPreviewAccount(request: Request, preview: AppShellPreview, transport: typeof fetch, now: () => number) {
+async function forwardPreviewAccount(request: Request, preview: AppShellPreview, transport: typeof fetch) {
   const boundary = createPublicIdentityRequestBoundary({
     publicOrigins: [preview.origin],
     internalOrigins: ['http://localhost:3001', 'http://127.0.0.1:3001', 'http://[::1]:3001'],
@@ -89,16 +89,13 @@ async function forwardPreviewAccount(request: Request, preview: AppShellPreview,
 
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(4000)])
   const response = await transport(identityPreviewEndpoint, {
-    method: 'GET', headers: { authorization }, credentials: 'omit', cache: 'no-store', redirect: 'error', signal,
+    method: 'GET', headers: { authorization, 'x-profitia-appshell-preview': '1' }, credentials: 'omit', cache: 'no-store', redirect: 'error', signal,
   })
   if (!response.ok) {
     await response.body?.cancel()
     return accountUnavailable([401, 403].includes(response.status) ? response.status : 503)
   }
-  const result = await boundedJson(response) as { authenticated: boolean; userId: string; expiresAt: string }
-  if (!result || Object.keys(result).sort().join(',') !== 'authenticated,expiresAt,userId'
-    || result.authenticated !== true || typeof result.userId !== 'string'
-    || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(result.userId)
-    || typeof result.expiresAt !== 'string' || !(Date.parse(result.expiresAt) > now()) || signal.aborted) return accountUnavailable()
-  return new Response(JSON.stringify({ ...result, assistantAvatar: null, salutation: null }), { status: 200, headers: noStore })
+  const result = await boundedJson(response) as { authenticated: boolean }
+  if (!result || Object.keys(result).join(',') !== 'authenticated' || result.authenticated !== true || signal.aborted) return accountUnavailable()
+  return Response.json({ authenticated: true }, { headers: noStore })
 }

@@ -2,14 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { appShellPreviewRoute, readAppShellPreview, readPreviewAccount } from '../lib/platform/appshell-preview'
 
-const now = Date.parse('2026-12-02T10:00:00.000Z')
 const origin = 'https://dedicated-space-3001.app.github.dev'
 const env = {
   APP_ENV: 'development', TASK_ENVIRONMENT: 'development', TARGET_ENVIRONMENT: 'development',
   NODE_ENV: 'development', CODESPACES: 'true', CODESPACE_NAME: 'dedicated-space',
   PROFITIA_APPSHELL_PREVIEW_ENABLED: 'true', PROFITIA_APPSHELL_PREVIEW_PUBLISHABLE_KEY: 'pk_test_fixture',
 }
-const account = { authenticated: true, userId: '12345678-1111-2222-3333-123456789012', expiresAt: new Date(now + 60000).toISOString() }
+const account = { authenticated: true }
 const authorization = 'Bearer header.payload.signature'
 
 test('Preview is opt-in and limited to the local Development Codespace', () => {
@@ -37,11 +36,11 @@ test('the local account read sends the bearer only to the pinned Identity endpoi
     return Response.json(account)
   }
   const request = new Request('http://localhost:3001/api/account', { headers: { Host: new URL(origin).host, Authorization: authorization } })
-  const response = await readPreviewAccount(request, readAppShellPreview(env)!, { transport, now: () => now })
+  const response = await readPreviewAccount(request, readAppShellPreview(env)!, { transport })
   assert.equal(response.status, 200)
-  assert.deepEqual(await response.json(), { ...account, assistantAvatar: null, salutation: null })
-  assert.equal(String(calls[0][0]), 'https://identity-runtime-development.onrender.com/v1/previews/appshell/account')
-  assert.deepEqual(calls[0][1]?.headers, { authorization })
+  assert.deepEqual(await response.json(), account)
+  assert.equal(String(calls[0][0]), 'https://identity-runtime-development.onrender.com/v1/session')
+  assert.deepEqual(calls[0][1]?.headers, { authorization, 'x-profitia-appshell-preview': '1' })
   assert.equal(calls[0][1]?.redirect, 'error')
   assert.equal(calls[0][1]?.credentials, 'omit')
 })
