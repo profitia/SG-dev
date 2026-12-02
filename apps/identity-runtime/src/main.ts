@@ -155,6 +155,7 @@ if (process.env.IDENTITY_RUNTIME_ENABLED === 'true') {
         deploymentId:process.env.RENDER_GIT_COMMIT??'local-development',configurationVersion:createHash('sha256').update(JSON.stringify(config)).digest('hex')}
       const ports=createOrganisationServiceConnections({...connections,intentKey:Buffer.from(key!,'hex')})
       const store=createOrganisationStore({...common,...ports,...(connections.accessProjectionSchemaDigest?{accessProjectionSchemaDigest:connections.accessProjectionSchemaDigest}:{}),lifecycleSchemaDigest:connections.lifecycleSchemaDigest,
+        ...(connections.invitationManagementSchemaDigest?{invitationManagementSchemaDigest:connections.invitationManagementSchemaDigest}:{}),
         encryptionKey:Buffer.from(process.env.IDENTITY_EMAIL_ENCRYPTION_KEY,'hex'),keyId:e.keyId,
         workspaceTargetId:connections.workspaceTargetId,workspaceRouteKey:connections.workspaceRouteKey,findRecipients:createOrganisationRecipientLookup(client)})
       const workspacePeerFlag=process.env.IDENTITY_ORGANISATION_WORKSPACE_PEER_ENABLED
