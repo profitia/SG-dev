@@ -1,3 +1,4 @@
+import * as requestLedgerContract from '@profitia/platform-contracts/request-ledger'
 import { FORECAST_REQUEST_PROJECTION, forecastRequestResourceId, projectForecastRequest, readForecastRequest } from '@/lib/forecast/request-operation'
 import { FORECAST_VERIFICATION_PROJECTION, readForecastVerificationSelection, forecastVerificationResourceId, projectForecastVerificationResponse } from './forecast-verification'
 import { FORECAST_READINESS_PROJECTION, readForecastReadinessSelection, forecastReadinessResourceId, projectForecastReadinessResponse } from './forecast-readiness'
@@ -242,13 +243,21 @@ export function createSg2PrivateForecastReadinessHost(options: Sg2PrivateHostOpt
  * product adapter binds the unchanged typed command and private SQL receipt. */
 export function createSg2PrivateForecastRequestHost(options: Sg2PrivateHostOptions & {
   module: { id: 'benchmark'; schemaDigest: string; auditSchemaDigest: string }
-  requestLedgerDigest: string; commandBoundaryDigest: string
+  requestLedgerDigest: string; commandBoundaryDigest: string; forecastQuotaSchemaDigest?: string
 }) {
   if (!/^[a-f0-9]{64}$/.test(options.requestLedgerDigest) || !/^[a-f0-9]{64}$/.test(options.commandBoundaryDigest)
     || options.application.operations.length !== 1) throw new TypeError('Accepted private request/command boundary required')
   const commandBoundaryDigest = options.commandBoundaryDigest
+  const forecastQuotaSchemaDigest = options.forecastQuotaSchemaDigest
+  if (forecastQuotaSchemaDigest !== undefined
+    && (options.application.environment !== 'development' || options.application.appId !== 'spendguru'
+      || !/^[a-f0-9]{64}$/.test(forecastQuotaSchemaDigest)
+      || !Object.hasOwn(requestLedgerContract, 'forecastRequestQuotaSchemaDigest'))) {
+    throw new TypeError('Accepted Development Forecast quota contract required')
+  }
   return createPrivateOperationHost<Prisma.TransactionClient>({
-    ...hostBase(options, 'benchmark', ['forecast.request']), requestLedger: { schemaDigest: options.requestLedgerDigest },
+    ...hostBase(options, 'benchmark', ['forecast.request']),
+    requestLedger: { schemaDigest: options.requestLedgerDigest, ...(forecastQuotaSchemaDigest ? { forecastQuotaSchemaDigest } : {}) },
     readResources: async ({ actor, request, scope, query }) => {
       const command = await readForecastRequest(request.payload)
       if (actor.kind !== 'HUMAN' || !scope.organisationId || !scope.userId

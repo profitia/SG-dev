@@ -69,7 +69,7 @@ type PrivateConfiguration = Readonly<{
   dashboardEmbed?: NativeDashboardBinding
   supplierSummary?: Readonly<{ origin: string; configurationVersion: string }>
   category?: Readonly<{ configurationVersion: string; boundaryDigest: string }>
-  forecastRequest?: Readonly<{ configurationVersion: string; boundaryDigest: string; requestLedgerDigest: string;jobSchemaDigest?:string }>
+  forecastRequest?: Readonly<{ configurationVersion: string; boundaryDigest: string; requestLedgerDigest: string; forecastQuotaSchemaDigest?: string;jobSchemaDigest?:string }>
   marketRead?: Readonly<{configurationVersion:string;databaseUrl:string;binding:StoredMarketBinding}>
   forecastRead?: Readonly<{configurationVersion:string;databaseUrl:string;binding:StoredForecastBinding}>
 }>
@@ -90,6 +90,9 @@ export function readSg2PrivateSelectionConfiguration(env: EnvironmentInput = pro
     if (env[flag] !== undefined && !['true','false'].includes(env[flag]!)) unavailable()
   }
   if(env.PROFITIA_FORECAST_DISPATCH_ENABLED==='true'&&env.PROFITIA_FORECAST_REQUEST_ENABLED!=='true')unavailable()
+  const forecastQuotaSchemaDigest = env.PROFITIA_FORECAST_REQUEST_UNMETERED_SCHEMA_DIGEST
+  if (forecastQuotaSchemaDigest !== undefined
+    && (env.PROFITIA_FORECAST_REQUEST_ENABLED !== 'true' || !/^[a-f0-9]{64}$/.test(forecastQuotaSchemaDigest))) unavailable()
   if (env.PROFITIA_OPERATION_CONFIGURATION_VERSION !== targets.configurationVersion
     || env.RENDER_SERVICE_ID !== target.serviceId || !/^[a-f0-9]{40}$/.test(env.RENDER_GIT_COMMIT ?? '')
     || (env.APP_ENV !== undefined && env.APP_ENV !== identity.application.environment)
@@ -164,6 +167,7 @@ export function readSg2PrivateSelectionConfiguration(env: EnvironmentInput = pro
       configurationVersion: env.PROFITIA_FORECAST_DISPATCH_ENABLED==='true'?target.forecastDispatch.foregroundConfigurationVersion:target.forecastRequest.configurationVersion,
       boundaryDigest: target.forecastRequest.boundaryDigest,
       requestLedgerDigest: target.forecastRequest.requestLedgerDigest,
+      ...(forecastQuotaSchemaDigest ? { forecastQuotaSchemaDigest } : {}),
       ...(env.PROFITIA_FORECAST_DISPATCH_ENABLED==='true'?{jobSchemaDigest:target.forecastDispatch.jobSchemaDigest}:{}),
     } } : {}),
     ...(env.PROFITIA_CATEGORY_ENABLED === 'true' ? { category: {
@@ -232,6 +236,7 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
     application: { ...config.application, configurationVersion: config.forecastRequest.configurationVersion,
       operations: ['forecast.request'], features: ['forecast'] },
     requestLedgerDigest: config.forecastRequest.requestLedgerDigest, commandBoundaryDigest: config.forecastRequest.boundaryDigest,
+    forecastQuotaSchemaDigest: config.forecastRequest.forecastQuotaSchemaDigest,
   }) }) : undefined
   const marketRead=config.marketRead?(()=>{
     const source=new PrismaClient({datasources:{db:{url:poolUrl(config.marketRead.databaseUrl,1,'profitia_market_read')}}})
