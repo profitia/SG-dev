@@ -1,6 +1,6 @@
 # Karta Projektu BSDC — SpendGuru Continuous UX/UI Optimization
 
-**v0.1 · WORKING / NOT_ACCEPTED · DESIGN / BUSINESS CONSULTING · 2026-12-02**
+**v0.1 · OWNER_ACCEPTED · C01/E1 W_TOKU · Development · 2026-12-02**
 
 ## 0. Metryka i ciągłość
 
@@ -11,10 +11,10 @@
 | PDR | `Canon/proposals/bsdc/ARCHITECTURE/spendguru-continuous-uxui-optimization.md` |
 | Profil prowadzący | `ARCHITECTURE` · Development · koordynacja, Karta i AS-BUILT |
 | Ownership | Owner SpendGuru / Profitia przyjmuje projekt i roadmapę oraz odbiera rezultat. Governance Source Layer jest ownerem ścieżki PDR. SG2, SRM i inni producenci odpowiadają za właściwe im powierzchnie zgodnie z exact routingiem. |
-| Akceptacja projektu i roadmapy | Brak. Akceptacja wiąże pełny SHA odczytanej rewizji na `main`. |
+| Akceptacja projektu i roadmapy | Owner zaakceptował v0.1 w [dokładnej rewizji 971ca24217840d18a955a52b9721ea3cdc3b7ac0][accepted-baseline] (D-07). |
 | Wersja i dowód publikacji | v0.1. Pełny SHA, odczyt GitHub i potwierdzenie PMOS/PHR w handoffie zadania `ARCH-UXUI-OPTIMIZATION-20261202-PDR-PUBLICATION`. |
 | Kanon rozwiązania | [UX/UI Design Canon](../../../../docs/agent-instructions/ux-ui-design-canon.md) i wskazana w nim biblioteka MagicPath. |
-| Cykl i mandat | Propozycja C01/E1 · `NIE_ROZPOCZĘTY`. Polecenie Ownera obejmuje consulting i publikację v0.1. |
+| Cykl i mandat | C01/E1 · `W_TOKU` · mandat Ownera z 02.12.2026 obejmuje E1-T01–T03 w Development (D-08). |
 | Trwały AS-BUILT | `Canon/proposals/bsdc/ARCHITECTURE/spendguru-continuous-uxui-optimization-as-built.md` · `PLANNED` · brak freeze. |
 
 ### Dedykowany workspace i Preview
@@ -22,12 +22,12 @@
 | Status | Ustalenie |
 | --- | --- |
 | Dyspozycja Ownera | Istniejący **SG Continuous UX/UI Optimization** to dedykowany Codespace tej inicjatywy. Owner podał adres IDE w bieżącym czacie. |
-| Potwierdzone · GitHub Codespaces API, 02.12.2026 | Zgodna nazwa i identyfikator wskazanego hosta, repozytorium `profitia/SG-dev`, stan API `Available`, owner i płatnik `profitia`. Maszyna 2 vCPU / 8 GB RAM / 32 GB, West Europe. Auto-stop po 30 min, skonfigurowana retencja 30 dni, API nie zwróciło terminu wygaśnięcia. |
-| Potwierdzone · migawka Git z API | Ref `main`, ahead/behind 0/0, flagi zmian niezatwierdzonych i niewypchniętych `false`. Jest to migawka providera, pełny SHA hosta i lokalny stan pozostają do potwierdzenia. |
-| Dostęp i widoczność | Adres i techniczny identyfikator IDE pozostają w prywatnym obiegu. Referencje to wpis w sekcji [Twoje Codespaces](https://github.com/codespaces) po zalogowaniu na konto właściciela oraz zadanie publikacji w prywatnym PHR. |
-| Do potwierdzenia we właściwym mandacie | Katalog checkoutu, HEAD, pliki lokalne/ignorowane, aktywny task/PR, faktyczna ścieżka devcontainer (pole API `null`), binding profilu, sposób uruchomienia i odtworzenia. Rejestr wskazuje odrębne recepty `.devcontainer/architecture/devcontainer.json`, `.devcontainer/sg2/devcontainer.json` i `.devcontainer/srm/devcontainer.json`. Dedykowany host nie figuruje jako osobny profil ani jako standardowy workspace `SG-dev Architecture`. |
-| Prywatne Preview | Potrzebne w C01. Port, URL, widoczność Private, tożsamość aplikacyjna, reprezentatywny widok, rzeczywiste bindingi i odczyty są do ustalenia. Odczyt metadanych przeprowadzono bez uruchamiania hosta. |
-| Start i recovery | Oprzeć na [aktywnym runbooku](../../../runbooks/parallel-development-workspaces-v1.md) i rzeczywiście używanej recepturze. Po autoryzacji utrwalić przypięty Git SHA, komendę startu, prywatny port, konieczne uprawnienia i właściciela ciągłości. Przed zmianami potwierdzić stan lokalnej pracy i efektywną retencję. |
+| Potwierdzone · GitHub i terminal (02.12.2026) | `profitia/SG-dev`, `/workspaces/SG-dev`. Wznowiono wskazany istniejący host i zaktualizowano czysty `main` metodą fast-forward. Odczytana rewizja pakietu SG2: `d1fddaa79a3e8252f20c9020aa1a45f03fcc199b`. Maszyna 2 vCPU / 8 GB RAM / 32 GB, West Europe, płatnik `profitia`. |
+| Auto-stop i zachowanie | Auto-stop po 30 minutach. GitHub API pokazuje okres 30 dni, a menu tego Codespace oferuje **Auto-delete codespace**, co oznacza, że zachowanie bez automatycznego usuwania jest już włączone. |
+| Dostęp i widoczność | Adres i techniczny identyfikator IDE pozostają w prywatnym obiegu. Referencje to wpis w sekcji [Twoje Codespaces](https://github.com/codespaces) po zalogowaniu na konto właściciela oraz zapis profilowy PHR. |
+| Faktyczny devcontainer | Domyślny obraz Codespaces `mcr.microsoft.com/vscode/devcontainers/universal:latest`, Node `v24.22.2`, npm `11.19.1`, bez wybranego pliku devcontainer i bez wstępnych portów. Recepta repozytorium dla SG2 to `.devcontainer/sg2/devcontainer.json`. Tożsamość zadań pozostaje w profilach ARCHITECTURE (T01/T03) i SG2 (T02). |
+| Start i odtworzenie | Otworzyć ten sam Codespace, sprawdzić `git status` i właściwą rewizję, wykonać bezpieczny fast-forward przy braku zmian. W `apps/sg-runtime` sprawdził się `npm ci --install-links --ignore-scripts --include=dev --no-audit --no-fund` z własnym odczytowym dostępem Codespace do GitHub Packages. Po usunięciu tokenów z procesu wykonać generację klienta Prisma z obu schematów bez migracji. Wznowienie korzysta z osobnego, właściwego dopuszczenia Identity/E1 dla lokalnego procesu. |
+| Prywatne Preview | `sg-runtime` uruchamia się na localhost:3001. `/pl` i `/pl/dashboard` pokazały stan niedostępnego konta, a `/api/account` zwróciło 503 i `authenticated: false`. Port testowy zamknięto, checkout jest czysty. |
 
 ## 1. Potrzeba użytkownika i oczekiwany rezultat
 
@@ -78,7 +78,7 @@ Statusy dotyczą projektu. `USTALONE` oznacza ustalenie koncepcyjne lub potwierd
 | E6 | USTALONE | Jeden etap z numerowanymi taskami, zależności, mandaty, rejestr, odbiór i plan `FINAL-AS-BUILT`, §5. |
 | F1 | USTALONE | Dyspozycje, potwierdzenia, propozycje i braki zebrano w §0, §6 i §7. |
 | F2 | USTALONE | Model zgodny z BSDC §6.6 i aktualnym routingiem przy zachowaniu granic profili. |
-| F3 | DO_USTALENIA | Przyjęcie projektu i roadmapy przez Ownera na dokładnej opublikowanej rewizji. |
+| F3 | USTALONE | Owner przyjął projekt i roadmapę w [dokładnej rewizji v0.1][accepted-baseline], D-07. |
 | F4 | USTALONE | Punkt wznowienia, taski i granica mandatu w §5 i §8. |
 
 ## 4. Architektura i odpowiedzialność
@@ -109,7 +109,7 @@ Owner otwiera prywatne Preview, sprawdza poprawiony widok i otrzymuje dowód por
 
 ### 5.2. C01/E1 · Gotowość workspace i Preview
 
-Proponowany etap w Development. ARCHITECTURE prowadzi gotowość i dokumentację. SG2 odpowiada za reprezentatywny widok SpendGuru, a ownerzy połączeń za właściwe im aktywne prawa. Po odbiorze model umożliwi samodzielne otwarcie Preview i przyjęcie pierwszego zgłoszenia w tej Karcie.
+Autoryzowany etap w Development. ARCHITECTURE prowadzi gotowość i dokumentację. SG2 odpowiada za reprezentatywny widok SpendGuru, a ownerzy połączeń za właściwe im aktywne prawa. Po odbiorze model umożliwi samodzielne otwarcie Preview i przyjęcie pierwszego zgłoszenia w tej Karcie.
 
 | Task | Zakres i owner | Zależność | DoD i dowód |
 | --- | --- | --- | --- |
@@ -132,9 +132,9 @@ T01 → T02 → T03. Niezależne weryfikacje wewnątrz uruchomionego etapu mogą
 
 | Cykl / etap / task | Status | Profil / mandat | Daty i dowody | Następny krok |
 | --- | --- | --- | --- | --- |
-| C01/E1 | NIE_ROZPOCZĘTY | ARCHITECTURE · brak mandatu etapu | — | Akceptacja rewizji, odrębne uruchomienie. |
-| C01/E1/E1-T01 | NIE_ROZPOCZĘTY | ARCHITECTURE | — | Potwierdzić punkt startu i właściwy profil. |
-| C01/E1/E1-T02 | NIE_ROZPOCZĘTY | SG2 · ownerzy połączeń wg potrzeb | — | Po T01 wybrać i sprawdzić prywatny reprezentatywny widok. |
+| C01/E1 | W_TOKU | ARCHITECTURE · mandat D-08 | Start 02.12.2026 | Rozliczyć gotowość, Preview i odbiór Ownera. |
+| C01/E1/E1-T01 | CZĘŚCIOWY | ARCHITECTURE · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T01` | Start 02.12.2026. Potwierdzony host, retencja, checkout i odtworzenie zależności. [PHR T01][t01-phr] | Punkt odtworzenia chronionego Preview zależy od T02. |
+| C01/E1/E1-T02 | CZĘŚCIOWY | SG2 · `ARCH-UXUI-OPTIMIZATION-20261202-C01-E1-T02`; kwalifikacja D-09 w `…-T02-RESUME-01` | Instalacja i test rzeczywistego procesu lokalnego. [PHR T02][t02-phr] | Do rozstrzygnięcia obsługa lokalnego AppShell przez istniejący Identity/E1. |
 | C01/E1/E1-T03 | NIE_ROZPOCZĘTY | ARCHITECTURE | — | Po T02 rozliczyć odbiór i freeze. |
 
 Backlog UX jest pusty na 02.12.2026. Przy pierwszym zgłoszeniu dopisać `UX-001`, datę, widok, oczekiwany rezultat, taskId/profil, stan, dowody i następny krok. Tutaj odnotowuje się też obserwacje Live Check & Correction. Referencje do PR i SHA, CI, prywatnego Preview, odbioru, potencjalnego wydania i PHR dopisuje się po uzyskaniu danych.
@@ -166,6 +166,9 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 | D-04 | Potwierdzony routing | ARCHITECTURE prowadzi PDR. Ownerzy produktu i uprawnień rozliczają właściwe im zadania. |
 | D-05 | Propozycja | Prywatny Preview jako podstawowa droga lokalnego odbioru. Gotowość podlega C01. |
 | D-06 | Obowiązująca polityka | Trzy zasady BSDC §0.3 z 02.12.2026 zastosowane w §5.3. |
+| D-07 | OWNER_ACCEPTED · 02.12.2026 | Owner przyjął projekt i roadmapę v0.1 z [dokładnej rewizji][accepted-baseline]. |
+| D-08 | OWNER_MANDATE · 02.12.2026 | Owner uruchomił C01/E1 E1-T01–T03 w Development. Mandat obejmuje gotowość istniejącego Codespace, prywatny Preview rzeczywistej aplikacji i rozliczenie po odbiorze. Poprawki wizualne i dalsze cykle oczekują odrębnej dyspozycji. |
+| D-09 | OWNER_APPROVED · 02.12.2026 | Zgoda na jedno odwoływalne powiązanie Development dla dokładnego prywatnego originu istniejącego Codespace, w zakresie istniejących uprawnień użytkownika. Do przekazania w chronionym kanale właściwych ownerów SG2 i Identity/E1. |
 
 Źródła odczytano na authority `main` w rewizji `bd12b8b8e94473ced12e9874da42b46caf6c7ab8`, manifest `3.56.0`.
 
@@ -178,10 +181,16 @@ Po przekazaniu wyniku do użytku obserwacje i korekty dopisuje się w §5.4 z pu
 
 ## 7. Otwarte kwestie
 
-- Dokładny HEAD i profil istniejącego Codespace, faktyczny devcontainer, stan lokalny, odtwarzalny start, koszt oraz warunki utrzymania. Status `Available` i migawka Gita wystarczają do potwierdzenia zasobu.
+- Potwierdzono checkout, obraz i retencję istniejącego hosta. Faktyczne naliczenie kosztu pozostaje do odczytu. Zgoda D-09 dotyczy dokładnego originu. Aktualny kanał odczytów z Codespaces obejmuje dwie projekcje Market Data i Forecast. AppShell wymaga obsługi konta dla własnego originu, a chroniony runtime SG2 wymaga tożsamości konkretnej usługi Render i właściwej roli bazy. Rejestracja originu sama nie dostarcza tej obsługi.
 - Reprezentatywny widok, prywatny port i dostęp Ownera, konieczne bindingi oraz rzeczywista izolacja pozostają zakresem testu gotowości C01.
-- Projekt i roadmapa oczekują akceptacji. Aktywne ścieżki optymalizacji i wcześniejsze odbiory innych projektów są źródłami do ponownego użycia w granicach ich właściwych dowodów.
+- Projekt i roadmapa przyjęte w D-07. Aktywne ścieżki optymalizacji i wcześniejsze odbiory innych projektów są źródłami do ponownego użycia w granicach ich właściwych dowodów.
 
 ## 8. Punkt wznowienia
 
-`DESIGN / WORKING / NOT_ACCEPTED`. Odczytać tę samą Kartę na `main` i sprawdzić decyzję Ownera wobec dokładnej rewizji. C01/E1 oczekuje odrębnego mandatu. Po jego wydaniu wykonać profilowy preflight dla E1-T01–T03, rozpocząć od potwierdzenia istniejącego workspace i aktualizować rejestr §5.4. Zadanie publikacji v0.1 ma własny PMOS/PHR.
+`C01/E1 W_TOKU · DEVELOPMENT`. Wznowienie korzysta z [zaakceptowanej rewizji][accepted-baseline], mandatu D-08 i stanu tasków w §5.4. Po udostępnieniu prywatnego Preview Owner dokonuje samodzielnego odbioru. Odbiór uruchamia rozliczenie T03 w ramach bieżącego mandatu.
+
+[accepted-baseline]: https://github.com/profitia/SG-dev/blob/971ca24217840d18a955a52b9721ea3cdc3b7ac0/Canon/proposals/bsdc/ARCHITECTURE/spendguru-continuous-uxui-optimization.md
+
+[t01-phr]: https://github.com/profitia/project-history-repository/blob/8f4f4f0d720596b2b9953d68f110092c8ac42c76/history/2026/12/02/2026-12-02-16-41-58Z__architecture-arch-uxui-optimization-20261202-c01-e1-t01/manifest.json
+
+[t02-phr]: https://github.com/profitia/project-history-repository/blob/4f3a41654b7b6b2fd734ed352a465c7e12a34033/history/2026/12/02/2026-12-02-16-40-05Z__sg2-arch-uxui-optimization-20261202-c01-e1-t02/manifest.json
