@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "3333a7b1ff2760163f117838244624c8587a8d54",
+  "sourceSnapshotSha": "25c483aa6fd0f9db3bcbaa92cce99ded86c4a4e6",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -73,6 +73,7 @@
     "apps/dashboard-preview/components/native-embedded-read-provider.tsx": "e245d00190128c623d4738c3519262766eea62d7a36d200d5e7938b0d9885056",
     "apps/dashboard-preview/components/raw-data-view/index.tsx": "9b09b4bd2e45fd6c9701ff90a40449613ec5488cea387ecf8151ddaac8ae7f83",
     "apps/dashboard-preview/components/raw-data-view/magicpath-benchmark-chart.tsx": "57a855fbff07263d2138660e88091b7a52320eb5a54d97174774249a28c0c150",
+    "apps/dashboard-preview/components/raw-data-view/magicpath/CanonChartTimePresets.tsx": "08c1cd3de61e98e6e85a2b812aa35cba6b73bd1707c1cfbf3b1ef4d19b1666e6",
     "apps/dashboard-preview/deployment/native-forecast-targets.json": "57cbbfbdba720ddf4ce7a78dd3e46ac46a4eaa5288bd855772dc07e933a10cb6",
     "apps/dashboard-preview/lib/benchmark-forecast/native-command-presentation.ts": "c7c6e87cd75f2bd07eff7af5aafe7bb9b49a543af7144b544a6a48a592bd1109",
     "apps/dashboard-preview/lib/platform/native-embedded-command.ts": "4edee704e55bf0a7aeee1338b370fd99fbb3e9e1e4aa7a90812ad80cafdedb38",
@@ -514,7 +515,7 @@
     "apps/sg-runtime/lib/forecast/service.ts": "e11a73987b6eb009170a6fde03d5185e090d8be8b03e9d454950bdf6c6a8879b",
     "apps/sg-runtime/lib/forecast/source-worker-runtime.ts": "9b855c944052fdcbc5771c81ff81b4be276ced567373f5fbe039d77ff5439f73",
     "apps/sg-runtime/lib/forecast/source-worker-science.ts": "25aa58160b41353bff25966707416a0d9d6a4f9026181f20e9ee23109c39e6c2",
-    "apps/sg-runtime/lib/forecast/source-worker.ts": "fa51cdd8606ad4f031e123340fc30506d7f136dd6a02414ac1c1cebaab282195",
+    "apps/sg-runtime/lib/forecast/source-worker.ts": "5c7ad085f03e988e6a13cabcb13355945a4c0e723e298ea674a9d0d273d51ad0",
     "apps/sg-runtime/lib/forecast/stored-current-read.ts": "826a701ba13ee2f22d7d8e075bfdf38a64c033db2bc66027194c523762eb7267",
     "apps/sg-runtime/lib/forecast/stored-period-current.ts": "3814294e9dbbe8fa8a348b86bb5874b59b2a7f41ee61d60e038da5eb4d27b6e5",
     "apps/sg-runtime/lib/forecast/stored-readiness-read.ts": "7cb29e394b40f485f05fdcc41c1e33d210ee0c076e48cebb826dbd9f0fde3fc9",
@@ -735,7 +736,7 @@
     "apps/sg-runtime/tests/sentry-observability.test.ts": "f662412df9f7bb45544588edd2090fd1c724e4be383109ece74371377ffe65d7",
     "apps/sg-runtime/tests/shared-benchmark-picker.test.tsx": "74b92696d1b0ea405cbc4bfe774e5645b9e18ca6ea264525b9952d359c4e8a5f",
     "apps/sg-runtime/tests/source-worker-runtime.test.ts": "33fa639ec6b2b45e91bb16f55dbd806dc4e126979282c2bc59f757c9224c173f",
-    "apps/sg-runtime/tests/source-worker.integration.test.mjs": "77ed7bab150ca5764d010b63a91a3fdf3f86e18cc0c840875489ae0f6beda84e",
+    "apps/sg-runtime/tests/source-worker.integration.test.mjs": "533c2fcd3974be7a31dc04a47a79af784941c997596e49a6506a6e92c4736b80",
     "apps/sg-runtime/tests/stored-forecast-current.integration.test.mjs": "597d5d1ed59361c80daa49b071522a811e90950a0592c1142b264368a0ae76ce",
     "apps/sg-runtime/tests/supplier-summary.test.ts": "bc1e7210535200549992ba05e0794b4d9ffa5e00b7b4dbf69d0368dc2ee0a4f9",
     "apps/sg-runtime/tests/xray-appshell-ui.test.tsx": "cb5ac1991918d182f5363fd822245595ad34ac8fa0a795601419734561d4c95b",
@@ -2235,10 +2236,10 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "04a3ebd8fdc8f74adece0715cb9cfd4aeab417ef",
+    "sourceSnapshotSha": "d4acdcc5179f1778c4c68dc5082324087c2d9498",
     "inputs": {
-      "apps/sg-runtime/lib/forecast/source-worker.ts": "5c7ad085f03e988e6a13cabcb13355945a4c0e723e298ea674a9d0d273d51ad0",
-      "apps/sg-runtime/tests/source-worker.integration.test.mjs": "533c2fcd3974be7a31dc04a47a79af784941c997596e49a6506a6e92c4736b80"
+      "apps/dashboard-preview/components/raw-data-view/magicpath/CanonChartTimePresets.tsx": "395758e09b64ee8841c7d04dd106c0c93f012206b6c440e9d2ef1d72f465f4bb",
+      "packages/sg2-price-change-index-ui/src/SmartPreparationFields.tsx": "d421b650c6d946c9b45adeef326c1cdac2a8902b5111ff5846dc9b60bcd297f5"
     },
     "baseAbsences": []
   }
