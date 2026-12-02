@@ -20,3 +20,4 @@ export declare function createOrganisationLifecycleBackend<T>(options:{
 export declare function createOrganisationLifecycleSql(options:{binding:AccessStoreBinding;issuer:string;schemaDigest:string;proofKey:Uint8Array;now?:()=>number}):Readonly<{descriptor(query:AccessQuery):Promise<any>;queryOne(query:AccessQuery,text:string,values?:unknown[]):Promise<Record<string,any>>;attest(query:AccessQuery,input:{operation:string;principal:string;issuer?:string;identityUntil?:number;expiresAt:number}):Promise<Readonly<{until:number;signature:string}>>}>
 
 export declare function organisationAccessProjectionSchemaDigest():string
+export declare function organisationInvitationManagementSchemaDigest():string

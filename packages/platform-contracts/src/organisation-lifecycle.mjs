@@ -13,6 +13,7 @@ export const ORGANISATION_LIFECYCLE_CONTRACT=Object.freeze({id:'profitia.organis
 export const organisationLifecycleSchemaUrl=new URL('../migrations/profile/009-organisation-lifecycle.sql',import.meta.url).href
 export const organisationLifecycleSchemaDigest=()=>createHash('sha256').update(readFileSync(new URL(organisationLifecycleSchemaUrl))).digest('hex')
 export const organisationAccessProjectionSchemaDigest=()=>createHash('sha256').update(readFileSync(new URL('../migrations/profile/010-organisation-access-projection.sql',import.meta.url))).digest('hex')
+export const organisationInvitationManagementSchemaDigest=()=>createHash('sha256').update(readFileSync(new URL('../migrations/profile/014-organisation-invitation-management.sql',import.meta.url))).digest('hex')
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 const exact=(v,keys)=>v!==null&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype
  &&Reflect.ownKeys(v).length===keys.length&&Object.keys(v).every(k=>keys.includes(k))
@@ -49,6 +50,11 @@ export function normalizeOrganisationLifecycleInput(operation,value){
   return Object.freeze({expectedVersion:value.expectedVersion,categories:normalizeProcurementCategories(value.categories)})
  }
  if(operation==='organisation.invitation.create'){
+  if(exact(value,['commandId','action','expectedInvitationId','email'])&&['REVOKE','RESEND'].includes(value.action)
+    &&uuid.test(value.commandId??'')&&uuid.test(value.expectedInvitationId??'')){
+   return Object.freeze({commandId:value.commandId.toLowerCase(),action:value.action,
+    expectedInvitationId:value.expectedInvitationId.toLowerCase(),email:normalizeInvitationEmail(value.email)})
+  }
   if(!exact(value,['commandId','emails'])||!uuid.test(value.commandId??'')||!Array.isArray(value.emails)||value.emails.length<1||value.emails.length>20)throw TypeError('Bounded invitation command required')
   // Retain positions, invalid values and duplicates for per-recipient outcomes.
   const emails=value.emails.map(v=>{try{return normalizeInvitationEmail(v)}catch{return null}})
@@ -113,7 +119,12 @@ export function createOrganisationLifecycleBackend(options){
     identityKey=structuredClone(key);return store.resolveBinding(independentQuery,key)
    }})
    // The proof-bearing input is withheld from Root/audit payload entirely.
-   const payload=operation==='organisation.invitation.accept'?{commandId:normalized.commandId,proofDigest:createHmac('sha256',proofKey).update('invitation.accept\0'+normalized.proof).digest('hex')}:normalized
+   let payload=normalized
+   if(operation==='organisation.invitation.accept')payload={commandId:normalized.commandId,proofDigest:createHmac('sha256',proofKey).update('invitation.accept\0'+normalized.proof).digest('hex')}
+   if(operation==='organisation.invitation.create'&&'action'in normalized){
+    const {email,...command}=normalized
+    payload={...command,recipientKey:organisationEmailKey(email,proofKey)}
+   }
    const resourceId='current-'+operation.replaceAll('.','-'),requests=new WeakMap()
    let externalActor
    const executor=createOperationExecutor({application,organisationLifecycleSchemaDigest:digest,now,
