@@ -586,6 +586,16 @@ Owner przyjął zasadę **Minimum Viable Experimentation** dla planowanego etapu
 
 **Best Known Configuration.** Utrzymywać jeden wersjonowany wskaźnik na najlepszą potwierdzoną iterację z krótkim uzasadnieniem na podstawie ocen, jakości dowodów, przydatności dla kupca i kosztu. Do kolejnej próby można wybrać dowolnego wcześniejszego rodzica. Jeśli prawa i aktualność danych na to pozwalają, zachować ten sam snapshot/T0 oraz ograniczyć liczbę zmienianych ustawień. Jeśli zmiana danych lub wielu ustawień była konieczna, odnotować wpływ na porównanie i zakres wniosków.
 
+**X001 · 02.12.2026 · pierwszy wykonany i zamrożony eksperyment Analytical Composer.** Parent Experiment ID `null`. T0 16:01 CET (15:01 UTC), SG2 Development, tryb `INTERNAL EXPERIMENTAL / PARTIAL / NOT FOR CLIENT DISTRIBUTION`.
+
+| TECHNOLOGICAL EXECUTION | EXPERIMENT X001 | BUSINESS ACCEPTANCE | CLIENT SAMPLE READY | SOLUTION FREEZE |
+| --- | --- | --- | --- | --- |
+| `COMPLETED` | `EXECUTED / NEGATIVE BUSINESS EVALUATION` | `NOT ACCEPTED` | `NOT ACHIEVED` | `NOT ACHIEVED` |
+
+Owner nie zaakceptował raportu merytorycznie ze względu na niewystarczającą wartość analityczną i wsparcie decyzji zakupowej. ChatGPT ocenił próbę recenzencko na 2,6/10. Zachowana odrębna samoocena techniczno-redakcyjna Codexa to 3,8/5. X001 jest bazą porównawczą do wspólnej recenzji. Najlepsza potwierdzona konfiguracja analityczna pozostaje nieustalona.
+
+[Pełna treść PDF jako tekst w prywatnym PHR](https://github.com/profitia/project-history-repository/blob/657500465e1434af0c8320878b41fc913dae27e5/reports/2026/12/02/SG2/SG2-BSDC-20261128-PI-ANALYTICAL-C01-E2/X001-evaluation-freeze/X001-report-full-text.txt), SHA-256 `069ecf118aeaccf0b3f251c06b2c9e69842093b695b68072734ab9b8c744e886`. [Oryginalny PDF](https://github.com/profitia/project-history-repository/blob/657500465e1434af0c8320878b41fc913dae27e5/reports/2026/12/02/SG2/SG2-BSDC-20261128-PI-ANALYTICAL-C01-E2/X001-evaluation-freeze/original/X001-Oil-Asphalt-Market-Outlook.pdf), SHA-256 `75538005cf51a47551df1132aace027ba348319ccbf503df5d4fe17cc7f1ea37`. [Audyt procesu, pełne oceny i ślady źródeł](https://github.com/profitia/project-history-repository/blob/657500465e1434af0c8320878b41fc913dae27e5/reports/2026/12/02/SG2/SG2-BSDC-20261128-PI-ANALYTICAL-C01-E2/X001-evaluation-freeze/X001-Analytical-Process-and-Source-Intelligence-Review.md) · [Manifest wykonania](https://github.com/profitia/project-history-repository/blob/657500465e1434af0c8320878b41fc913dae27e5/reports/2026/12/02/SG2/SG2-BSDC-20261128-PI-ANALYTICAL-C01-E2/X001-evaluation-freeze/original/X001-manifest.json) · [Odciski zamrożenia](https://github.com/profitia/project-history-repository/blob/657500465e1434af0c8320878b41fc913dae27e5/reports/2026/12/02/SG2/SG2-BSDC-20261128-PI-ANALYTICAL-C01-E2/X001-evaluation-freeze/SHA256SUMS).
+
 ##### 7.8.1.2. Odbiór próbki i Final Solution Freeze
 
 - **CLIENT SAMPLE READY · E2-T04.** Cel do końca dnia 03.12.2026. `SAMPLE_ACCEPTED` wymaga recenzji rzeczywistego PDF przez uprawnionego recenzenta z udziałem Ownera i ChatGPT. Obowiązuje minimum 4/5 w każdym z pięciu wymiarów i zero błędów krytycznych, rzeczywisty kwalifikowany spread, datowane 12M, istotne i legalne dowody M/P oraz dziewięć rozdziałów z czytelnymi aneksami. `SHARE_READY` wymaga potwierdzenia przez Ownera wersji i hasha PDF, praw do treści, odbiorcy, kanału i uprawnionego operatora. Po spełnieniu obu warunków próbka może trafić do PORR w celu walidacji. Jeżeli brakuje obowiązkowego kryterium, wykazać `CZĘŚCIOWY / ZABLOKOWANY` odpowiednio do faktów. Każda próba odbiorowa przechodzi kwalifikację §3.7 przed licznikiem tokenów i generacją.
@@ -754,6 +764,10 @@ Punkty 1–5 i §§10.1–10.2 zachowują historię uzgodnień i publikacji. Pun
 - **Architecture Platform.** Koordynacja wspólnej zasady przez istniejący [kontrakt Source Hub](../../../v1.1-platform-source-hub-universal-first-party-consumer-access.md), [Parallel Development i D-22](../../../runbooks/parallel-development-workspaces-v1.md) oraz istniejącą ścieżkę OpenAI Source Admission. Zapisać decyzję i punkt wznowienia w PMOS/PHR. Produktowe i międzyprojektowe przyjęcie normatywne pozostaje w obowiązującym routingu Architecture.
 - **Granice.** DEC-08 umożliwia standardowe operacje. Prawo użycia treści, danych i pochodnych w konkretnym transferze oraz klientowskim wydaniu nadal wynika z odpowiedniej licencji. W przypadku X001 sprawdzić tylko konkretne rozbieżności, szczególnie prawa do materiału ICE poza zwykłym wewnętrznym użyciem, efektywną retencję projektu oraz dokładny zakres PDF-u. C01/E3 pozostaje `NOT_STARTED / NOT_AUTHORIZED`.
 
+### 10.5. Punkt wznowienia C01/E2 · ocena X001 · 02.12.2026
+
+C01/E2 pozostaje `IN_PROGRESS` w PMOS `SG2-BSDC-20261128-PI-ANALYTICAL-C01-E2`. Pierwszy eksperyment i negatywny odbiór biznesowy są zamrożone w §7.8.1.1. Kolejny krok to wspólna recenzja Ownera i ChatGPT na podstawie zachowanego procesu, wejść, wyników i macierzy źródeł. X002 i zmiany konfiguracji pozostają poza zakresem tej dyspozycji. Bazowe E1 i C01/E3 pozostają `NOT_STARTED / NOT_AUTHORIZED`.
+
 ## 11. Rejestr konsolidacji i uzgodnień v0.2 → v0.4 (bez dodatkowego dokumentu)
 
 | Uwaga recenzentów | Decyzja redakcyjno-projektowa | Lokalizacja w Karcie |
@@ -772,4 +786,4 @@ Punkty 1–5 i §§10.1–10.2 zachowują historię uzgodnień i publikacji. Pun
 
 ---
 
-**STATUS KARTY** `v0.6 / OWNER_APPROVED` · 02.12.2026, z odrębnymi zapisami operacyjnymi DEC-07 i DEC-08. **C01/E2 `IN_PROGRESS`.** Bazowe E1 i C01/E3 `NOT_STARTED / NOT_AUTHORIZED`. Limit DEC-04 zatwierdzony, płatne działania po kwalifikacji. Aktualny punkt wznowienia w §§10.3–10.4.
+**STATUS KARTY** `v0.6 / OWNER_APPROVED` · 02.12.2026, z odrębnymi zapisami operacyjnymi DEC-07 i DEC-08. **C01/E2 `IN_PROGRESS`.** Bazowe E1 i C01/E3 `NOT_STARTED / NOT_AUTHORIZED`. Limit DEC-04 zatwierdzony, płatne działania po kwalifikacji. Aktualny punkt wznowienia w §10.5. Trwałe decyzje operacyjne w §§10.3–10.4.
