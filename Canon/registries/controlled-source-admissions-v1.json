@@ -15909,6 +15909,58 @@
           "surfaceId": "ARCH-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCHITECTURE-SOURCE-X016-ASTRA-20261203",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCHITECTURE-SOURCE-X016-ASTRA-20261203",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:decision:20261203:X016-LIMITED-INTEGRATION-FREEZE-EXCEPTION:d040147393821ecce1bb4a3d9ecf037ab3537aa05cb2eb87b042a7b73eeefeca",
+      "sourceSha": "07c71e1199417d04307e6b50d8c85c9dda0594e9",
+      "baseSha": "3977fd48f46777b91984b712999611d962704e4e",
+      "validFrom": "2026-12-03T18:12:38Z",
+      "validUntil": "2026-12-04T18:12:38Z",
+      "files": [
+        {
+          "path": "packages/platform-contracts/migrations/access/036-x016-astra-model-admission.sql",
+          "blob": "992258ddf99c0504e02d7f186f7a02b2bfc3f17a",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/src/assemble-x016-model-source.mjs",
+          "blob": "38972b09193a10bf0a20ea9697c6df51bf9a2bac",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/src/model-execution-x016.mjs",
+          "blob": "d476120a735c00057dff0fe8a343bcf482d79b19",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/test/model-execution-x016.test.mjs",
+          "blob": "9fd598fc1b3166b3e1ac9d23d674376b151768e9",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
