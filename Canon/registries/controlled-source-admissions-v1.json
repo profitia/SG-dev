@@ -15961,6 +15961,40 @@
           "surfaceId": "ARCH-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-SDK-SOURCE-20261202:E1-PROOF-WINDOW-20261203",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-SDK-SOURCE-20261202",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a232f4-9190-7f12-bd2e-277b0798f0e1:20261203:C01-E1-PROOF-WINDOW-527040e31aa067206c4595523b8ebda51e027124",
+      "sourceSha": "d752401d292e2295055711753f8c633186f4e62a",
+      "baseSha": "31c58e1d95c6dbba29dd1d02b4f992e4031128aa",
+      "validFrom": "2026-12-03T19:02:05Z",
+      "validUntil": "2026-12-09T17:00:00Z",
+      "files": [
+        {
+          "path": "packages/platform-contracts/src/identity-profile-sql.mjs",
+          "blob": "5512fb782821f5a52ceb5a3977eec65a61363d7d",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/test/identity-renewal.test.mjs",
+          "blob": "d1996544d0f7529f0220c042fed54e6f2a356a3e",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
