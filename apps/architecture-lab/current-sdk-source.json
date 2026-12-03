@@ -2236,8 +2236,10 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "fdb295df1ef03ecd9f6e27a4ab1f15cb44db2db7",
+    "sourceSnapshotSha": "194cf2be2abd63a375664bfbc86f64985516da14",
     "inputs": {
+      "apps/identity-runtime/src/organisation-invitation-delivery.ts": "5ed427eb974c328dd1e59410cae0206588b6174c125372995ba795663d1b6d4d",
+      "apps/identity-runtime/test/organisation-store.test.mjs": "fc04ad10ea32f79bcd7e3e3c30fb2477c9094245ef35a35d176ef37b47fa0a89",
       "apps/dashboard-preview/components/raw-data-view/index.tsx": "d634e5916670ac9ed177df7b06400b60802f10b7f2db88897192213b007b5e12",
       "apps/sg-runtime/lib/forecast/stored-current-read.ts": "8fefbdb18f6943bf64316b003c3451abdfcef1660b13d1a7690a0ac156fd8fc8",
       "apps/sg-runtime/lib/platform/native-dashboard-command.ts": "403d6d73dac47971666c3c8971addd499d82df63e4d1a86d5068703b58e33496",
