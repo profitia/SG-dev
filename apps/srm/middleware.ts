@@ -19,6 +19,14 @@ export async function middleware(request: NextRequest) {
     Object.values(PRESENTATION_ROUTES).some(route => route.path === path && route.method === request.method)) {
     return NextResponse.next({ headers: { "Cache-Control": "private, no-store", "Vary": "Cookie, Authorization" } });
   }
+  // These two Development routes own their existing readiness and signed HUMAN checks.
+  if (process.env.TARGET_ENVIRONMENT === "development"
+    && process.env.PROFITIA_AUTH_PROVIDER === "clerk"
+    && process.env.PROFITIA_ORGANISATION_BOOTSTRAP_ENABLED === "true"
+    && ((path === "/api/organisation-onboarding/ready" && request.method === "GET")
+      || (path === "/api/organisation-onboarding/company" && request.method === "POST"))) {
+    return NextResponse.next({ headers: { "Cache-Control": "private, no-store", "Vary": "Cookie, Authorization" } });
+  }
   // The opted-in assistant reader owns bearer verification and current E1.
   // Delegate this exact stored GET only; no demo cookie or adjacent API is admitted.
   if (path === "/api/xray/assistant-context" && request.method === "GET"
