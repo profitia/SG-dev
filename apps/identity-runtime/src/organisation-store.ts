@@ -26,6 +26,7 @@ export interface OrganisationCompanySource{
 export type OrganisationPackageEntitlements=Readonly<{status:'ACTIVE'|'INACTIVE';userId:string;organisationId:string;applicationId:'spendguru';assignmentRef:string|null;capabilities:readonly string[];expiresAt:string;assignmentUntil:string|null}>
 export interface OrganisationWorkspaceAccess{
  entitlements?(request:Request,input:Readonly<{userId:string;organisationId:string;applicationId:string}>):Promise<OrganisationPackageEntitlements>
+ ensureDevelopmentPackage?(request:Request,input:Readonly<{userId:string;organisationId:string;applicationId:string}>):Promise<void>
  ready():Promise<void>
  resolve(request:Request,input:Readonly<{userId:string;organisationId:string;applicationId:string}>):Promise<Readonly<{status:'READY'|'PENDING_PACKAGE'|'UNAVAILABLE'}>>
 }
@@ -79,6 +80,9 @@ export function readOrganisationAcceptanceCohort(raw:string|undefined,now=Date.n
    const entry=typeof nip==='string'?organisations.get(nip):undefined
    if(now()>=expiresAt||!entry||!clerkSubject||![...entry.members.values()].includes(clerkSubject))throw denied()
   },
+  requireEnrolledCompany(nip:unknown){
+   if(now()>=expiresAt||typeof nip!=='string'||!organisations.has(nip))throw denied()
+  },
  })
 }
 
@@ -110,7 +114,7 @@ export function createOrganisationStore(options:{
  encryptionKey:Uint8Array;keyId:string;transact:ReturnType<typeof accountTransactions>;independentQuery:AccessQuery
  accessProjectionSchemaDigest?:string;invitationManagementSchemaDigest?:string;deploymentId:string;configurationVersion:string;companySource:OrganisationCompanySource;workspaceAccess:OrganisationWorkspaceAccess
  workspaceTargetId:string;workspaceRouteKey:string;findRecipients:(emails:readonly string[])=>Promise<ReadonlyMap<string,string|null>>;now?:()=>number
- acceptanceCohort?:ReturnType<typeof readOrganisationAcceptanceCohort>
+ acceptanceCohort?:ReturnType<typeof readOrganisationAcceptanceCohort>;verifiedCohortInvitations?:boolean
 }):OrganisationStore{
  const configuration=readConfiguration(options.configuration),now=options.now??Date.now,target=configuration.targets[options.workspaceTargetId]
  const workspacePath=target?.routes[options.workspaceRouteKey],proofKey=Buffer.from(options.proofKey),key=Buffer.from(options.encryptionKey)
@@ -118,6 +122,7 @@ export function createOrganisationStore(options:{
   ||!/^[-A-Za-z0-9._:]{1,100}$/.test(options.keyId)||!target||!workspacePath||!target.origin.startsWith('https:')
   ||typeof options.findRecipients!=='function'||!options.companySource||!options.workspaceAccess)throw Error('ORGANISATION_STORE_CONFIGURATION_REQUIRED')
  const readEntitlements=options.workspaceAccess.entitlements?.bind(options.workspaceAccess)
+ const ensureDevelopmentPackage=options.workspaceAccess.ensureDevelopmentPackage?.bind(options.workspaceAccess)
  if(readEntitlements ? options.accessProjectionSchemaDigest!==organisationAccessProjectionSchemaDigest() : options.accessProjectionSchemaDigest!==undefined)throw Error('ACCESS_PROJECTION_CONFIGURATION_REQUIRED')
  if(options.invitationManagementSchemaDigest!==undefined&&options.invitationManagementSchemaDigest!==organisationInvitationManagementSchemaDigest())throw Error('INVITATION_MANAGEMENT_CONFIGURATION_REQUIRED')
  const sql=createOrganisationLifecycleSql({binding:options.binding,issuer:configuration.issuer,schemaDigest:options.schemaDigest,proofKey,now})
@@ -127,12 +132,22 @@ export function createOrganisationStore(options:{
   application:{appId:configuration.applicationId,profileId:'SPENDGURU_SAAS',environment:configuration.environment,deploymentId:options.deploymentId,
    configurationVersion:options.configurationVersion,identityIssuer:configuration.issuer,organisationId:null,features:['organisation_admin'],operations:ORGANISATION_LIFECYCLE_OPERATIONS.filter(op=>op!=='organisation.access.synchronise'||readEntitlements!==undefined)}})
  const cohort=options.acceptanceCohort
+ const inviteAdmission=options.verifiedCohortInvitations===true
+ if(inviteAdmission&&(!cohort||configuration.environment!=='development'))throw Error('COHORT_INVITATION_CONFIGURATION_REQUIRED')
  function execute<T>(request:Request,operation:OrganisationLifecycleOperation,input:unknown,effect:(unit:OrganisationLifecycleUnit)=>Promise<T>){
   return backend(request).execute(request,operation,input,async unit=>{
    const {context,identityKey,profile}=unit
-   cohort?.requireActor(context.actorId,identityKey.subject)
-   if(operation!=='organisation.invitation.accept'&&profile.organisationId!==null)
-    cohort?.requireOrganisation(context.actorId,identityKey.subject,profile.organisation?.company?.nip)
+   if(inviteAdmission&&operation==='organisation.invitation.accept')return effect(unit)
+   if(inviteAdmission&&profile.organisationId!==null){
+    // The E1 lifecycle transaction resolved an active membership for this actor.
+    // This path extends admission only within an explicitly enrolled company.
+    cohort!.requireEnrolledCompany(profile.organisation?.company?.nip)
+    if(operation==='organisation.invitation.create')cohort!.requireOwner(context.actorId,profile.organisation?.company?.nip)
+   }else{
+    cohort?.requireActor(context.actorId,identityKey.subject)
+    if(operation!=='organisation.invitation.accept'&&profile.organisationId!==null)
+     cohort?.requireOrganisation(context.actorId,identityKey.subject,profile.organisation?.company?.nip)
+   }
    return effect(unit)
   })
  }
@@ -178,6 +193,8 @@ export function createOrganisationStore(options:{
   return {primary:normalizeInvitationEmail(primary.emailAddress),verified:[...new Set(user.emailAddresses.filter(e=>e.verification?.status==='verified').map(e=>normalizeInvitationEmail(e.emailAddress)))]}
  }
  backend()
+ const readAccessScope=(request:Request,input:unknown)=>execute(request,'organisation.access.synchronise',input,async unit=>({
+  userId:unit.context.actorId,organisationId:unit.context.organisationId!,applicationId:target.applicationId}))
  async function prepareInvitations(unit:OrganisationLifecycleUnit,emails:readonly (string|null)[]){
    const user=await ownUser(unit),subjects=await options.findRecipients(emails.filter((e):e is string=>e!==null))
    const profile=unit.profile.profile??{},org=unit.profile.organisation
@@ -190,7 +207,7 @@ export function createOrganisationStore(options:{
     if(email===null){items.push({index,recipientKey:null,subject:null,delivery:null});continue}
     if(!subjects.has(email))throw Error('RECIPIENT_LOOKUP_INCOMPLETE')
     const subject=user.verified.includes(email)?unit.identityKey.subject:subjects.get(email)??null
-    if(cohort&&!user.verified.includes(email))cohort.requireRecipient(org.company.nip,subject)
+    if(cohort&&!inviteAdmission&&!user.verified.includes(email))cohort.requireRecipient(org.company.nip,subject)
     const invitationId=randomUUID(),proof=createOrganisationInvitationProof({now}),createdAt=new Date(Date.parse(proof.expiresAt)-7*24*60*60*1000).toISOString()
     const recipientProfile=subject?salutations[subject]??null:null
     const message:OrganisationInvitationEmail={token:proof.token,createdAt,expiresAt:proof.expiresAt,inviterName:profile.first_name??null,inviterEmail:user.primary,
@@ -204,6 +221,11 @@ export function createOrganisationStore(options:{
  }
  const surface:OrganisationStore={
   workspaceBaseUrl:target.origin+workspacePath,
+  ...(ensureDevelopmentPackage?{provisionNewOrganisation:(request:Request,organisationId:string)=>checked(request,true,async()=>{
+   const scope=await readAccessScope(request,{})
+   if(scope.organisationId!==organisationId)throw new BoundaryError(403,'ONBOARDING_ACCESS_DENIED')
+   await ensureDevelopmentPackage(request,scope)
+  })}:{}),
   async ready(){
    if(options.invitationManagementSchemaDigest){
     const row=await one(options.independentQuery,'SELECT profitia_profile.organisation_invitation_management_descriptor() AS digest')
@@ -218,9 +240,12 @@ export function createOrganisationStore(options:{
   ...(readEntitlements?{synchroniseAccess:(request:Request,input:unknown)=>checked(request,true,async()=>{
    // Finish the own-context Root transaction BEFORE the cross-service read.
    // Never hold the global authority write fence across a remote service call.
-   const scope=await execute(request,'organisation.access.synchronise',input,async unit=>({
-    userId:unit.context.actorId,organisationId:unit.context.organisationId!,applicationId:target.applicationId}))
-   const snapshot=await readEntitlements(request,scope)
+   const scope=await readAccessScope(request,input)
+   let snapshot=await readEntitlements(request,scope)
+   if(snapshot.status==='INACTIVE'&&ensureDevelopmentPackage&&!peerOperationIdentityRequest(request)){
+    await ensureDevelopmentPackage(request,scope)
+    snapshot=await readEntitlements(request,scope)
+   }
    return execute(request,'organisation.access.synchronise',input,async unit=>{
    if(unit.context.actorId!==scope.userId||unit.context.organisationId!==scope.organisationId)throw Error('ACCESS_PROJECTION_SCOPE_CHANGED')
    await renew(unit)
@@ -307,7 +332,8 @@ export function createOrganisationStore(options:{
      expiresAt:Math.min(Date.parse(unit.expiresAt),Date.parse(actor.expiresAt))})
     const {context}=await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_context($1::bigint,$2) AS context',[proof.until,proof.signature])
     if(context?.userId!==actorId||!context.organisationId)throw new OperationDenied('PERMISSION_DENIED')
-    cohort.requireOrganisation(actorId,unit.identityKey.subject,context.organisation?.company?.nip)
+    if(inviteAdmission)cohort.requireEnrolledCompany(context.organisation?.company?.nip)
+    else cohort.requireOrganisation(actorId,unit.identityKey.subject,context.organisation?.company?.nip)
    }
    return result
   })),
@@ -321,19 +347,22 @@ export function createOrganisationStore(options:{
  * Source/Package authority. No URL, identity or entitlement comes from a form. */
 export function createOrganisationServiceConnections(options:{
  registryPeer:PeerOperationConfiguration;workspacePeer:PeerOperationConfiguration
- accessProjectionSchemaDigest?:string;sourcePolicyRef:string;intentKey:Uint8Array;transport?:typeof fetch;now?:()=>number
+ accessProjectionSchemaDigest?:string;developmentPackage?:boolean;sourcePolicyRef:string;intentKey:Uint8Array;transport?:typeof fetch;now?:()=>number
 }):Readonly<{companySource:OrganisationCompanySource;workspaceAccess:OrganisationWorkspaceAccess}>{
  const registry=structuredClone(options.registryPeer),workspace=structuredClone(options.workspacePeer)
  const sourcePath='/api/organisation-onboarding/company',accessPath='/v1/organisation-access'
  const signRegistry=createPeerOperationSigner(registry),signWorkspace=createPeerOperationSigner(workspace),transport=options.transport??fetch,now=options.now??Date.now
  if(registry.sourceOrigin!==workspace.sourceOrigin||registry.callerApplicationId!==workspace.callerApplicationId
   ||registry.routes.length!==1||registry.routes[0]?.method!=='POST'||registry.routes[0]?.path!==sourcePath||registry.routes[0]?.requireIdempotencyKey!==true
-  ||registry.routes[0]?.maximumRequestBytes!==1024||workspace.routes.length!==(options.accessProjectionSchemaDigest?2:1)||workspace.routes[0]?.method!=='GET'||workspace.routes[0]?.path!==accessPath
+  ||registry.routes[0]?.maximumRequestBytes!==1024||workspace.routes.length!==(options.developmentPackage?3:options.accessProjectionSchemaDigest?2:1)||workspace.routes[0]?.method!=='GET'||workspace.routes[0]?.path!==accessPath
   ||workspace.routes[0]?.maximumRequestBytes!==0||workspace.routes[0]?.requireIdempotencyKey!==false
   ||typeof options.sourcePolicyRef!=='string'||!/^[-A-Za-z0-9._:]{1,256}$/.test(options.sourcePolicyRef)
   ||!(options.intentKey instanceof Uint8Array)||options.intentKey.byteLength!==32)throw Error('ORGANISATION_CONNECTIONS_CONFIGURATION_REQUIRED')
  if(options.accessProjectionSchemaDigest!==undefined&&(options.accessProjectionSchemaDigest!==organisationAccessProjectionSchemaDigest()
   ||workspace.routes[1]?.method!=='GET'||workspace.routes[1]?.path!=='/v1/organisation-entitlements'||workspace.routes[1]?.maximumRequestBytes!==0||workspace.routes[1]?.requireIdempotencyKey!==false))throw Error('ACCESS_PROJECTION_CONFIGURATION_REQUIRED')
+ if(options.developmentPackage&&(!options.accessProjectionSchemaDigest||workspace.routes[2]?.method!=='POST'
+  ||workspace.routes[2]?.path!=='/v1/organisation-development-package'||workspace.routes[2]?.maximumRequestBytes!==256
+  ||workspace.routes[2]?.requireIdempotencyKey!==true))throw Error('DEVELOPMENT_PACKAGE_CONFIGURATION_REQUIRED')
  const intentKey=Buffer.from(options.intentKey)
  async function bounded(response:Response):Promise<any>{
   if(!response.ok){await response.body?.cancel();throw Error('ORGANISATION_PEER_UNAVAILABLE')}
@@ -368,6 +397,11 @@ export function createOrganisationServiceConnections(options:{
    return {...value,company:normalizeCompanyRecord(value.company,nip)} as RegistrySnapshot
   }}),
   workspaceAccess:Object.freeze({
+   ...(options.developmentPackage?{async ensureDevelopmentPackage(request:Request,input:Parameters<OrganisationWorkspaceAccess['resolve']>[1]){
+    const intent=createHmac('sha256',intentKey).update(JSON.stringify(['organisation-development-package-v1',input.userId,input.organisationId])).digest('hex')
+    const value=await send(request,workspace,signWorkspace,'/v1/organisation-development-package',{organisationId:input.organisationId},intent)
+    if(value?.organisationId!==input.organisationId||!['ENSURED','EXISTING','NOT_ELIGIBLE'].includes(value.status))throw Error('DEVELOPMENT_PACKAGE_UNAVAILABLE')
+   }}:{}),
    ...(options.accessProjectionSchemaDigest?{entitlements:async(request:Request,input:Parameters<OrganisationWorkspaceAccess['resolve']>[1]):Promise<OrganisationPackageEntitlements>=>{
     const value=await send(request,workspace,signWorkspace,'/v1/organisation-entitlements')
     if(!value||Object.keys(value).sort().join(',')!=='applicationId,assignmentRef,assignmentUntil,capabilities,expiresAt,organisationId,status,userId'
@@ -376,7 +410,8 @@ export function createOrganisationServiceConnections(options:{
      ||value.capabilities.some((v:unknown)=>typeof v!=='string'||!['SEATS','BENCHMARK','FORECAST','REPORTS','OPENAI_ASSISTANCE','SUPPLIER_INTELLIGENCE','EXPORTS'].includes(v))
      ||!Number.isFinite(Date.parse(value.expiresAt))||Date.parse(value.expiresAt)<=now()||Date.parse(value.expiresAt)>now()+6000
      ||(value.status==='INACTIVE'?(value.assignmentRef!==null||value.assignmentUntil!==null||value.capabilities.length!==0)
-      :(!/^package-assignment:[a-f0-9-]{36}:[1-9][0-9]*$/.test(value.assignmentRef??'')||!value.capabilities.length||!Number.isFinite(Date.parse(value.assignmentUntil))||Date.parse(value.assignmentUntil)<=now())))
+      :(!/^package-assignment:[a-f0-9-]{36}:[1-9][0-9]*$/.test(value.assignmentRef??'')||!value.capabilities.length
+       ||(value.assignmentUntil!=='infinity'||!options.developmentPackage)&&(!Number.isFinite(Date.parse(value.assignmentUntil))||Date.parse(value.assignmentUntil)<=now()))))
       throw Error('CURRENT_ENTITLEMENT_SCOPE_REQUIRED')
     return value as OrganisationPackageEntitlements
    }}:{}),
@@ -401,6 +436,9 @@ export function readOrganisationConnectionsConfiguration(env:Readonly<Record<str
   throw Error('INVITATION_MANAGEMENT_CONFIGURATION_REQUIRED')
  const projection=env.IDENTITY_ORGANISATION_ACCESS_PROJECTION_ENABLED
  if(projection!==undefined&&!['true','false'].includes(projection)||projection==='true'&&env.IDENTITY_ORGANISATION_ACCESS_PROJECTION_SCHEMA_DIGEST!==organisationAccessProjectionSchemaDigest())throw Error('ACCESS_PROJECTION_CONFIGURATION_REQUIRED')
+ const developmentPackage=env.IDENTITY_ORGANISATION_DEVELOPMENT_PACKAGE_ENABLED
+ if(developmentPackage!==undefined&&!['true','false'].includes(developmentPackage)
+  ||developmentPackage==='true'&&(projection!=='true'||configuration.environment!=='development'))throw Error('DEVELOPMENT_PACKAGE_CONFIGURATION_REQUIRED')
  const raw=JSON.parse(env.IDENTITY_ORGANISATION_CONNECTIONS??'null')
  const keys=['schemaVersion','lifecycleSchemaDigest','workspaceTargetId','workspaceRouteKey','registryOrigin','registryApplicationId','registryKeyId','registryPolicyRef','limitsOrigin','limitsKeyId']
  if(!raw||Object.getPrototypeOf(raw)!==Object.prototype||Object.keys(raw).sort().join(',')!==keys.sort().join(',')
@@ -416,9 +454,9 @@ export function readOrganisationConnectionsConfiguration(env:Readonly<Record<str
  const peer=(receiverApplicationId:string,targetOrigin:string,keyId:string,key:string,method:'GET'|'POST',path:string,maximumRequestBytes:number,requireIdempotencyKey:boolean):PeerOperationConfiguration=>({
   environment:'development',callerApplicationId:configuration.applicationId,receiverApplicationId,sourceOrigin:configuration.origin,targetOrigin,keyId,key:Buffer.from(key,'hex'),
   routes:[{method,path,maximumRequestBytes,requireIdempotencyKey}],internalOrigins:[]})
- return Object.freeze({...(management==='true'?{invitationManagementSchemaDigest:organisationInvitationManagementSchemaDigest()}:{}),...(projection==='true'?{accessProjectionSchemaDigest:organisationAccessProjectionSchemaDigest()}:{}),lifecycleSchemaDigest:raw.lifecycleSchemaDigest as string,workspaceTargetId:raw.workspaceTargetId as string,workspaceRouteKey:raw.workspaceRouteKey as string,
+ return Object.freeze({...(management==='true'?{invitationManagementSchemaDigest:organisationInvitationManagementSchemaDigest()}:{}),...(projection==='true'?{accessProjectionSchemaDigest:organisationAccessProjectionSchemaDigest()}:{}),developmentPackage:developmentPackage==='true',lifecycleSchemaDigest:raw.lifecycleSchemaDigest as string,workspaceTargetId:raw.workspaceTargetId as string,workspaceRouteKey:raw.workspaceRouteKey as string,
   sourcePolicyRef:raw.registryPolicyRef as string,
   registryPeer:peer(raw.registryApplicationId,raw.registryOrigin,raw.registryKeyId,env.IDENTITY_ORGANISATION_REGISTRY_PEER_KEY!,'POST','/api/organisation-onboarding/company',1024,true),
   workspacePeer:{...peer('package-limits-development',raw.limitsOrigin,raw.limitsKeyId,env.IDENTITY_ORGANISATION_LIMITS_PEER_KEY!,'GET','/v1/organisation-access',0,false),
-   routes:[{method:'GET' as const,path:'/v1/organisation-access',maximumRequestBytes:0,requireIdempotencyKey:false},...(projection==='true'?[{method:'GET' as const,path:'/v1/organisation-entitlements',maximumRequestBytes:0,requireIdempotencyKey:false}]:[])]}})
+   routes:[{method:'GET' as const,path:'/v1/organisation-access',maximumRequestBytes:0,requireIdempotencyKey:false},...(projection==='true'?[{method:'GET' as const,path:'/v1/organisation-entitlements',maximumRequestBytes:0,requireIdempotencyKey:false}]:[]),...(developmentPackage==='true'?[{method:'POST' as const,path:'/v1/organisation-development-package',maximumRequestBytes:256,requireIdempotencyKey:true}]:[])]}})
 }

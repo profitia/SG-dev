@@ -11,6 +11,7 @@ import { Fault } from "./domain.js";
 export interface IdentityScope {
   actor: Actor;
   workspaceContext?():Promise<{userId:string;organisationId:string;applicationId:string;projectionRef:string}|null>;
+  onboardingCreation?(organisationId:string):Promise<{commandId:string;createdAt:string;organisationVersion:string}|null>;
   organisations(
     search: string,
     ids: string[] | null,
@@ -91,6 +92,9 @@ export function identityBoundary(
       const connection = sql;
       const scope: IdentityScope = {
         actor: boundedActor,
+        ...(config.workspace?.developmentPackages?{onboardingCreation:async(organisationId:string)=>(await connection.query(
+          "SELECT profitia_limits_identity_read.onboarding_creation($1::uuid,$2::uuid) AS data",[boundedActor.userId,organisationId]
+        )).rows[0]?.data??null}:{}),
         ...(config.workspace ? {workspaceContext:async()=> (await connection.query("SELECT profitia_limits_identity_read.workspace_context($1::uuid) AS data",[boundedActor.userId])).rows[0]?.data??null} : {}),
         organisations: async (search, ids) =>
           (

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createOrganisationOnboardingConversation,organisationOnboardingClientScript} from '../src/organisation-onboarding.ts'
+import {createOrganisationOnboardingConversation,organisationOnboardingClientScript,organisationOnboardingStyles} from '../src/organisation-onboarding.ts'
 const company={entityType:'COMPANY',country:'PL',nip:'1234563218',krs:'0000123456',regon:'123456789',legalName:'Fixture S.A.',address:'ul. Testowa 1',postalCode:'00-001'}
 const found={company,selection:{sourceRef:'fixture-registry',version:'v1'},suggestedSlug:'fixture'}
 function fixture(answers={}){
@@ -112,7 +112,25 @@ test('current package synchronisation precedes handoff only when the server requ
  f.api.synchroniseAccess=async()=>{f.calls.push(['synchronise']);return {status}}
  f.api.activation=async()=>{f.calls.push(['activation']);return {status:'READY',workspaceUrl:'https://workspace.example/dashboard'}}
  const flow=f.flow();await flow.load();assert.equal(flow.state.step,'activation');assert.equal(flow.state.workspaceUrl,null)
+ assert.equal(flow.state.waitingForPackage,true)
  assert.deepEqual(f.calls.map(c=>c[0]),['synchronise'])
  status='SYNCHRONISED';await flow.checkActivation();assert.equal(flow.state.step,'ready')
+ assert.equal(flow.state.waitingForPackage,false)
  assert.deepEqual(f.calls.map(c=>c[0]),['synchronise','synchronise','activation'])
+})
+
+test('categories expose a high-contrast pressed state and update the focused button',()=>{
+ assert.match(organisationOnboardingStyles,/\.onb-root \.onb-chip\[aria-pressed=true\][^}]+background:var\(--brand\);color:#fff/)
+ assert.match(organisationOnboardingStyles,/aria-pressed=true\]::before\{content:'✓'/)
+ assert.match(organisationOnboardingClientScript,/b\.setAttribute\('aria-pressed',String\(pressed\)\)/)
+})
+
+test('an invitation denial keeps the form and explains the Development admission requirement',async()=>{
+ const f=fixture(complete),flow=f.flow()
+ f.api.sendInvitations=async()=>{throw Object.assign(Error('forbidden'),{code:'ONBOARDING_ACCESS_DENIED'})}
+ await flow.load();await flow.createOrganisation();await flow.chooseInvitations(true)
+ await flow.sendInvitations(['verified@example.test'])
+ assert.equal(flow.state.step,'invite-emails')
+ assert.equal(flow.state.issue,'INVITATION_NOT_ALLOWED')
+ assert.deepEqual(flow.state.invitationItems,[])
 })
