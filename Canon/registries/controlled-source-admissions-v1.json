@@ -15638,6 +15638,40 @@
           "surfaceId": "IDENTITY-BASE-001"
         }
       ]
+    },
+    {
+      "id": "SRM:SRM-REGISTRATION-ONBOARDING-C01-E1-T02-INGRESS-20261203",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "SRM-REGISTRATION-ONBOARDING-C01-E1-T02-INGRESS-20261203",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a232f4-9190-7f12-bd2e-277b0798f0e1:20261203:SRM-ONBOARDING-INGRESS-80aa99f488e7631c66716d24c19e01b6ec670174c6955a0f7031c63ff1a08fc9",
+      "sourceSha": "fdb295df1ef03ecd9f6e27a4ab1f15cb44db2db7",
+      "baseSha": "fc1b20a69bf8f059de28883c634b86b790af3a55",
+      "validFrom": "2026-12-03T05:00:00Z",
+      "validUntil": "2026-12-09T17:00:00Z",
+      "files": [
+        {
+          "path": "apps/srm/middleware.test.ts",
+          "blob": "fed0e19da3d7e3ba25a33eb5ae5e510b0e41ddaa",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SRM",
+          "owner": "SRM Runtime",
+          "surfaceId": "SG2-BASE-016"
+        },
+        {
+          "path": "apps/srm/middleware.ts",
+          "blob": "8e66344f5c8416b84c9407907e39a64968db4037",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SRM",
+          "owner": "SRM Runtime",
+          "surfaceId": "SG2-BASE-016"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
