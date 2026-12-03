@@ -80,3 +80,34 @@ test('report preparation reaches its own current HUMAN boundary only at the exac
   delete process.env.PROFITIA_AUTH_PROVIDER;assert.equal((await middleware(new NextRequest('https://srm.fixture.test/api/xray/admission',{method:'POST'}))).status,401);
  }finally{if(before===undefined)delete process.env.PROFITIA_AUTH_PROVIDER;else process.env.PROFITIA_AUTH_PROVIDER=before}
 });
+
+test('organisation bootstrap admits only exact opted-in Development entries to their native handlers', async () => {
+ const flags={TARGET_ENVIRONMENT:'development',PROFITIA_AUTH_PROVIDER:'clerk',PROFITIA_ORGANISATION_BOOTSTRAP_ENABLED:'true'}
+ const before=Object.fromEntries(Object.keys(flags).map(name=>[name,process.env[name]]))
+ const origin='https://srm.fixture.test'
+ const ready='/api/organisation-onboarding/ready', company='/api/organisation-onboarding/company'
+ try {
+  Object.assign(process.env,flags)
+  for(const [path,method] of [[ready,'GET'],[company,'POST']]) {
+   const admitted=await middleware(new NextRequest(origin+path,{method}))
+   assert.equal(admitted.headers.get('x-middleware-next'),'1',path)
+   assert.equal(admitted.headers.get('cache-control'),'private, no-store')
+  }
+  for(const [path,method] of [[ready,'POST'],[company,'GET'],[ready+'/extra','GET'],[company+'-extra','POST']]) {
+   const denied=await middleware(new NextRequest(origin+path,{method}))
+   assert.equal(denied.status,401,path+' '+method)
+   assert.equal(denied.headers.get('x-middleware-next'),null)
+  }
+  for(const [name,value] of [['TARGET_ENVIRONMENT','staging'],['PROFITIA_AUTH_PROVIDER','demo'],['PROFITIA_ORGANISATION_BOOTSTRAP_ENABLED','false']]) {
+   process.env[name]=value
+   assert.equal((await middleware(new NextRequest(origin+ready))).status,401,name)
+   assert.equal((await middleware(new NextRequest(origin+company,{method:'POST'}))).status,401,name)
+   Object.assign(process.env,flags)
+  }
+ } finally {
+  for(const [name,value] of Object.entries(before)) {
+   if(value===undefined)delete process.env[name]
+   else process.env[name]=value
+  }
+ }
+})
