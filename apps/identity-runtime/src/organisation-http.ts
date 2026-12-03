@@ -24,6 +24,7 @@ export function checkOrganisationConversationRequest(request:Request,configurati
 export interface OrganisationConversationSurface {
   readonly workspaceBaseUrl?:string
   ready(): Promise<void>
+  provisionNewOrganisation?(request:Request,organisationId:string):Promise<void>
   synchroniseAccess?(request:Request,input:unknown):Promise<Readonly<{status:'SYNCHRONISED'|'PENDING_PACKAGE'|'RECONCILIATION_REQUIRED';expiresAt?:string;organisationId?:string}>>
   snapshot(request: Request): Promise<OnboardingSnapshot>
   lookupCompany(request: Request, input: unknown): ReturnType<OrganisationOnboardingApi['lookupCompany']>
@@ -100,7 +101,12 @@ export function createOrganisationHttpSurface(options: {
         || typeof value.draftVersion !== 'string' || !/^(0|[1-9][0-9]{0,18})$/.test(value.draftVersion)
         || BigInt(value.draftVersion) > 9223372036854775806n) throw new BoundaryError(400, 'INVALID_ORGANISATION_COMMAND')
       try {
-        return await backend(request).completeCurrentOrganisation(request, { commandId: value.commandId, draftVersion: value.draftVersion })
+        const receipt=await backend(request).completeCurrentOrganisation(request, { commandId: value.commandId, draftVersion: value.draftVersion })
+        if(receipt.status==='CREATED'&&options.conversation?.provisionNewOrganisation){
+          // Creation is already committed. The access step can retry provisioning from that same receipt.
+          await options.conversation.provisionNewOrganisation(request,receipt.organisationId).catch(()=>console.warn('identity-onboarding: development package pending'))
+        }
+        return receipt
       } catch (error) {
         if (error instanceof ProfileConflict) throw new BoundaryError(409, 'PROFILE_VERSION_CONFLICT')
         if (error instanceof OrganisationProfileError) throw new BoundaryError(400, error.code)

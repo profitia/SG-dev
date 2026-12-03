@@ -70,7 +70,7 @@ test('native organisation store commits real scoped categories and idempotent in
  const expiry=Date.now()+60000
  const settings={expiresAt:new Date(expiry).toISOString(),organisations:[{nip:company.nip,ownerId:userIds.owner,
   members:[{userId:userIds.new,clerkSubject:actors.new.subject}]}]}
- const scoped=(id,now=Date.now)=>createOrganisationStore({...common,client:actors[id].client,
+ const scoped=(id,now=Date.now,verifiedCohortInvitations=false)=>createOrganisationStore({...common,client:actors[id].client,verifiedCohortInvitations,
   acceptanceCohort:readOrganisationAcceptanceCohort(JSON.stringify(settings),now)})
  const cohortOwner=scoped('owner')
  const denied=error=>error.status===403&&error.code==='ONBOARDING_ACCESS_DENIED'
@@ -119,9 +119,11 @@ test('native organisation store commits real scoped categories and idempotent in
   packageReady=true;assert.deepEqual(await owner.activation(get()),{status:'READY',workspaceUrl:'https://sg2.example.test/pl/dashboard?organisation=test-store-company'});packageReady=false
  })
  await t.test('explicit enabled native projection binds the real Root, tenant and package snapshot before activation',async()=>{
-  const ref='package-assignment:'+randomUUID()+':1';let active=true,reads=0
+  const ref='package-assignment:'+randomUUID()+':1';let active=true,reads=0,provisions=0
   const extendedOptions={...common,client:actors.owner.client,accessProjectionSchemaDigest:organisationAccessProjectionSchemaDigest(),
-   workspaceAccess:{...common.workspaceAccess,entitlements:async(_request,input)=>{
+   workspaceAccess:{...common.workspaceAccess,ensureDevelopmentPackage:async(_request,input)=>{
+    provisions++;assert.equal(input.userId,userIds.owner);assert.equal(input.organisationId,oid)
+   },entitlements:async(_request,input)=>{
     await db.admin.query("BEGIN;SET LOCAL lock_timeout='200ms'");try{await db.admin.query('SELECT revision FROM profitia_access.installation WHERE singleton FOR UPDATE')}finally{await db.admin.query('ROLLBACK')}
     reads++;assert.equal(input.userId,userIds.owner);assert.equal(input.organisationId,oid);assert.equal(input.applicationId,'spendguru')
     return {userId:userIds.owner,organisationId:oid,applicationId:'spendguru',status:active?'ACTIVE':'INACTIVE',assignmentRef:active?ref:null,
@@ -129,6 +131,8 @@ test('native organisation store commits real scoped categories and idempotent in
    }}}
   const extended=createOrganisationStore(extendedOptions)
   await extended.ready();assert.equal((await extended.snapshot(get())).accessProjectionRequired,true)
+  await extended.provisionNewOrganisation(post(),oid);assert.equal(provisions,1)
+  await assert.rejects(extended.provisionNewOrganisation(post(),randomUUID()),denied);assert.equal(provisions,1)
   assert.equal((await extended.synchroniseAccess(post(),{})).status,'SYNCHRONISED');assert.equal(reads,1)
   const grant=(await db.admin.query("SELECT source_ref,expires_at FROM profitia_access.product_grants WHERE application_id='spendguru' AND organisation_id=$1",[oid])).rows[0]
   assert.equal(grant.source_ref,ref);assert(grant.expires_at.getTime()<=Date.now()+30000)
@@ -217,7 +221,7 @@ test('native organisation store commits real scoped categories and idempotent in
   const invitation=(await db.admin.query('SELECT invitation_id FROM profitia_profile.organisation_invitations WHERE token_hash=$1',[organisationInvitationTokenHash(proofs['new@example.test'])])).rows[0].invitation_id
   await db.admin.query('UPDATE profitia_profile.organisation_invitations SET organisation_id=$1,inviter_user_id=$3 WHERE invitation_id=$2',[foreign,invitation,userIds.suspended])
   try{
-   await assert.rejects(scoped('new').acceptInvitation(actors.new.request('POST'),{commandId:randomUUID(),proof:proofs['new@example.test']}),denied)
+   await assert.rejects(scoped('new',Date.now,true).acceptInvitation(actors.new.request('POST'),{commandId:randomUUID(),proof:proofs['new@example.test']}),denied)
    assert.equal((await db.admin.query('SELECT count(*) FROM profitia_access.memberships WHERE organisation_id=$1 AND user_id=$2',[foreign,userIds.new])).rows[0].count,'0')
    assert.equal((await db.admin.query('SELECT count(*) FROM profitia_profile.organisation_user_context WHERE user_id=$1',[userIds.new])).rows[0].count,'0')
    assert.equal((await db.admin.query('SELECT status FROM profitia_profile.organisation_invitations WHERE invitation_id=$1',[invitation])).rows[0].status,'PENDING')
@@ -244,6 +248,31 @@ test('native organisation store commits real scoped categories and idempotent in
   const memberships=(await db.admin.query('SELECT organisation_id,status FROM profitia_access.memberships WHERE user_id=$1 ORDER BY organisation_id',[userIds.other])).rows
   assert.equal(memberships.length,2);assert(memberships.every(m=>m.status==='ACTIVE'));assert(memberships.some(m=>m.organisation_id===elsewhere))
   assert.equal((await stores.other.snapshot(actors.other.request('GET'))).organisation.organisationId,oid)
+ })
+ await t.test('the enrolled founder can invite an unregistered address and only its subsequently verified account can join',async()=>{
+  const email='join-after-otp@example.test'
+  assert.equal(subjects.has(email),false)
+  const activeCohort=()=>Date.now()
+  const founder=scoped('owner',activeCohort,true),command={commandId:randomUUID(),emails:[email]}
+  assert.equal((await founder.sendInvitations(post(),command)).items[0].status,'ENQUEUED')
+  assert.deepEqual(await founder.sendInvitations(post(),command),{items:[{index:0,status:'ENQUEUED'}]})
+  const pending=(await db.admin.query("SELECT o.* FROM profitia_profile.organisation_invitation_outbox o JOIN profitia_profile.organisation_invitations i USING(invitation_id) WHERE o.status='PENDING' ORDER BY i.created_at DESC LIMIT 1")).rows[0]
+  const delivery=openOrganisationInvitation(pending.encrypted_payload,{key,keyId:'test-key-1',invitationId:pending.invitation_id})
+  assert.equal(delivery.recipient,email)
+  const proof=delivery.email.token
+  assert.deepEqual(await scoped('suspended',activeCohort,true).acceptInvitation(actors.suspended.request('POST'),{commandId:randomUUID(),proof}),{status:'INVITATION_UNAVAILABLE'})
+  const account=clerkFixture('user_store_late_invitation'),getUser=account.client.users.getUser
+  account.client.users.getUser=async subject=>({...await getUser(subject),primaryEmailAddressId:'primary',emailAddresses:[{id:'primary',emailAddress:email,verification:{status:'verified'}}]})
+  const request=method=>{const r=account.request(method);if(method==='POST')r.headers.set('content-type','application/json');return r}
+  const registered=await createIdentityProvisioner(db.options(account)).ensureAccount(request('POST'))
+  const attendee=createOrganisationStore({...common,client:account.client,verifiedCohortInvitations:true,acceptanceCohort:readOrganisationAcceptanceCohort(JSON.stringify(settings))})
+  await assert.rejects(attendee.snapshot(request('GET')),denied)
+  const accept={commandId:randomUUID(),proof}
+  assert.deepEqual(await attendee.acceptInvitation(request('POST'),accept),{status:'ACCEPTED'})
+  assert.deepEqual(await attendee.acceptInvitation(request('POST'),accept),{status:'ACCEPTED'})
+  assert.equal((await attendee.snapshot(request('GET'))).organisation.organisationId,oid)
+  assert.equal((await db.admin.query('SELECT count(*) FROM profitia_access.memberships WHERE user_id=$1',[registered.userId])).rows[0].count,'1')
+  await assert.rejects(attendee.sendInvitations(request('POST'),{commandId:randomUUID(),emails:['new-peer@example.test']}),denied)
  })
  await t.test('explicit management rotates only the original inviter’s current token and refuses an uncertain delivery',async()=>{
   await db.admin.query(organisationInstallationSources['014-organisation-invitation-management.sql'].sql)

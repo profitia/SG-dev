@@ -9,7 +9,7 @@ import pg from 'pg'
 import {createPeerOperationSigner} from '../../../packages/platform-contracts/src/peer-operation.mjs'
 import {profileSchemaDigest} from '../../../packages/platform-contracts/src/user-profile.mjs'
 import {limitsSql,seedSql,identitySql} from '../scripts/install.mjs'
-import {workspaceAccessSql,workspaceIdentitySql,workspaceAccessDigest,workspaceEntitlementsSql,workspaceEntitlementsDigest} from '../scripts/install-workspace-access.mjs'
+import {workspaceAccessSql,workspaceIdentitySql,workspaceAccessDigest,workspaceEntitlementsSql,workspaceEntitlementsDigest,developmentPackageSql,onboardingCreationSql,developmentPackageDigest} from '../scripts/install-workspace-access.mjs'
 import {identityBoundary} from '../dist/auth.js'
 import {Store} from '../dist/store.js'
 import {createWorkspaceAccess} from '../dist/workspace-access.js'
@@ -132,4 +132,41 @@ test('genuine two-database commercial activation keeps operator assignments and 
  await assert.rejects(limits.query('SELECT * FROM profitia_limits.assignments'));await assert.rejects(identity.query('SELECT * FROM profitia_access.memberships'))
  await assert.rejects(limits.query("SELECT profitia_limits.workspace_access($1,$2,'spendguru',1,'forged','','forged')",[uid,elsewhere]))
  assert.equal((await privateAdmin.query("SELECT count(*) FROM profitia_access.product_grants WHERE organisation_id=$1",[elsewhere])).rows[0].count,'0')
+
+ await t.test('signed onboarding gives an eligible founder one unmetered and revocable assignment with no end date',async()=>{
+  await privateAdmin.query(onboardingCreationSql)
+  await limitsAdmin.query('BEGIN; SET LOCAL ROLE profitia_limits_owner');await limitsAdmin.query(developmentPackageSql);await limitsAdmin.query('COMMIT')
+  await write('version.create',{packageId:pkg.package_id,fromVersionId:initial.id})
+  const versions=async()=>(await store.transact(who(),s=>s.call('list',{}))).packages.find(p=>p.id===pkg.package_id).versions
+  const unlimited=(await versions()).find(v=>v.state==='DRAFT')
+  await write('draft.save',{versionId:unlimited.id,revision:unlimited.revision,snapshot:{name:'Synthetic full package',capabilities:['SEATS'],
+   limits:[{metricId:'USER_SEATS',mode:'UNMETERED',period:'MONTH',anchor:'CALENDAR',timezone:'Europe/Warsaw',value:null}],price:null,currency:null}})
+  await write('version.publish',{versionId:unlimited.id,revision:(await versions()).find(v=>v.id===unlimited.id).revision})
+  await limitsAdmin.query("INSERT INTO profitia_limits.development_onboarding_package_installation VALUES(true,$1,$2,clock_timestamp(),$3,'synthetic-owner-policy',true)",[developmentPackageDigest,unlimited.id,elsewhere])
+  await privateAdmin.query("INSERT INTO profitia_access.memberships(organisation_id,user_id,status,source_ref,expires_at)VALUES($1,$2,'ACTIVE','synthetic-founder',clock_timestamp()+interval '1 day')",[elsewhere,uid])
+  await privateAdmin.query("INSERT INTO profitia_profile.organisation_profiles(organisation_id,country,nip,slug,company,registry_ref,registry_version,industry,team_range,created_by)VALUES($1,'PL','5260250274','synthetic-unlimited','{}','synthetic-basic','1','{}','{}',$2)",[elsewhere,uid])
+  await privateAdmin.query('UPDATE profitia_profile.organisation_user_context SET organisation_id=$1 WHERE user_id=$2',[elsewhere,uid])
+  const path='/v1/organisation-development-package',packagePeer={...peer,routes:[...peer.routes,{method:'POST',path,maximumRequestBytes:256,requireIdempotencyKey:true}]}
+  const enabled={...config,workspace:{...config.workspace,peer:packagePeer,entitlements:true,developmentPackages:true}}
+  const automatic=createWorkspaceAccess({configuration:enabled.workspace,limits,identity,withIdentity:identityBoundary(enabled,identity,client)})
+  const unsigned=org=>new Request(peer.targetOrigin+path,{method:'POST',headers:{authorization:'Bearer synthetic-official-sdk-fixture','content-type':'application/json','idempotency-key':'synthetic-onboarding-command'},body:JSON.stringify({organisationId:org})})
+  const sign=createPeerOperationSigner(packagePeer),provision=async org=>automatic.provision(await sign(unsigned(org)))
+  await automatic.ready();await assert.rejects(automatic.provision(unsigned(elsewhere)),e=>e.status===401)
+  await assert.rejects(provision(oid),e=>e.status===403)
+  assert.equal((await provision(elsewhere)).status,'NOT_ELIGIBLE')
+  const commandId=randomUUID()
+  await privateAdmin.query("INSERT INTO profitia_profile.organisation_bootstrap_commands(user_id,command_id,draft_version,payload_digest,receipt)VALUES($1,$2,1,repeat('a',64),$3::jsonb)",[uid,commandId,JSON.stringify({status:'CREATED',organisationId:elsewhere,commandId})])
+  const calls=await Promise.all([provision(elsewhere),provision(elsewhere)])
+  assert.deepEqual(calls.map(x=>x.status).sort(),['ENSURED','EXISTING'])
+  const assignment=(await limitsAdmin.query('SELECT id,revision,active_until::text,payload FROM profitia_limits.assignments WHERE organisation_id=$1',[elsewhere])).rows[0]
+  assert.equal(assignment.active_until,'infinity');assert.equal(assignment.payload.terms.basis,'DEVELOPMENT_ONBOARDING')
+  assert.equal(assignment.payload.packageVersionId,unlimited.id);assert.equal(assignment.payload.packageSnapshot.limits[0].mode,'UNMETERED')
+  assert.equal((await versions()).find(v=>v.id===initial.id).snapshot.limits.length,0)
+  const current=await automatic.entitlements(await entitlementsRequest())
+  assert.equal(current.assignmentUntil,'infinity');assert(Date.parse(current.expiresAt)<=Date.now()+5000)
+  await write('assignment.status',{assignmentId:assignment.id,revision:assignment.revision,status:'CANCELLED',effectiveFrom:today,reason:'Synthetic revocation'})
+  assert.equal((await provision(elsewhere)).status,'EXISTING')
+  assert.equal((await automatic.entitlements(await entitlementsRequest())).status,'INACTIVE')
+  assert.equal((await limitsAdmin.query("SELECT count(*) FROM profitia_limits.audit WHERE operation='assignment.provision-development'")).rows[0].count,'1')
+ })
 })

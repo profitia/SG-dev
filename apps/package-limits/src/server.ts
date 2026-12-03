@@ -20,7 +20,7 @@ function json(res: ServerResponse, status: number, data: unknown) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(data));
 }
-async function body(req: IncomingMessage): Promise<unknown> {
+async function readBody(req: IncomingMessage, maximumBytes: number): Promise<string> {
   if (
     !String(req.headers["content-type"] ?? "")
       .toLowerCase()
@@ -32,11 +32,15 @@ async function body(req: IncomingMessage): Promise<unknown> {
   for await (const x of req) {
     const b = Buffer.from(x);
     n += b.length;
-    if (n > 65536) throw new Fault(413, "INPUT_TOO_LARGE");
+    if (n > maximumBytes) throw new Fault(413, "INPUT_TOO_LARGE");
     chunks.push(b);
   }
+  return Buffer.concat(chunks).toString("utf8");
+}
+async function body(req: IncomingMessage): Promise<unknown> {
+  const raw = await readBody(req, 65536);
   try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    return JSON.parse(raw);
   } catch {
     throw new Fault(400, "INVALID_JSON");
   }
@@ -70,6 +74,14 @@ export function createHandler(deps: Dependencies) {
       const url = new URL(req.url ?? "/", deps.config.origin);
       if (url.origin !== deps.config.origin)
         throw new Fault(400, "INVALID_URL");
+      if(url.pathname==="/v1/organisation-development-package"){
+        if(url.search||url.hash)throw new Fault(404,"NOT_FOUND");
+        if(req.method!=="POST")throw new Fault(405,"METHOD_NOT_ALLOWED");
+        if(!deps.workspace?.provision)throw new Fault(503,"DEVELOPMENT_PACKAGE_UNAVAILABLE");
+        const headers=new Headers();for(const [key,value]of Object.entries(req.headers))if(value!==undefined)headers.set(key,Array.isArray(value)?value.join(","):value);
+        const payload=await readBody(req,256);
+        return json(res,200,await deps.workspace.provision(new Request(url,{method:"POST",headers,body:payload})));
+      }
       if(["/v1/organisation-access","/v1/organisation-access/ready","/v1/organisation-entitlements"].includes(url.pathname)){
         if(url.search||url.hash)throw new Fault(404,"NOT_FOUND");
         if(req.method!=="GET")throw new Fault(405,"METHOD_NOT_ALLOWED");
