@@ -65,7 +65,7 @@ export function createOrganisationHttpSurface(options: {
   binding: IdentityProvisioningOptions<pg.PoolClient>['binding']; schemaDigest: string; proofKey: Uint8Array
   bootstrapSchemaDigest: string; transact: ReturnType<typeof accountTransactions>; independentQuery: AccessQuery
   deploymentId: string; configurationVersion: string; now?: () => number
-  readVerifiedCompany(input: Readonly<{ nip: string; context: Readonly<OperationContext> }>): Promise<StoredCompanyRecord | null>
+  readVerifiedCompany(input: Readonly<{ nip: string; context: Readonly<OperationContext> }>, query: AccessQuery): Promise<StoredCompanyRecord | null>
 }): OrganisationHttpSurface {
   if (options.bootstrapSchemaDigest !== organisationBootstrapSchemaDigest()) throw Error('ORGANISATION_BOOTSTRAP_SCHEMA_REQUIRED')
   if (options.conversation && !['ready','snapshot','lookupCompany','checkSlug','savePersonalCategories','sendInvitations','activation'].every(key => typeof (options.conversation as unknown as Record<string, unknown>)[key] === 'function')) throw Error('ORGANISATION_CONVERSATION_PORTS_REQUIRED')
@@ -75,15 +75,28 @@ export function createOrganisationHttpSurface(options: {
    ||workspacePeer.routes.length!==2||workspacePeer.routes.some(r=>!((r.method==='GET'&&r.path==='/v1/account/organisation-onboarding/snapshot'&&r.maximumRequestBytes===0)||(r.method==='POST'&&r.path==='/v1/account/organisation-onboarding/access'&&r.maximumRequestBytes===2))||r.requireIdempotencyKey)))throw Error('EXACT_WORKSPACE_PEER_REQUIRED')
   const verifyWorkspacePeer=workspacePeer?createPeerOperationVerifier(workspacePeer):undefined
   if (configuration.environment !== 'development') throw Error('ORGANISATION_BOOTSTRAP_DEVELOPMENT_ONLY')
-  const backend = (request?: Request) => createOrganisationBootstrapBackend({
-    client: verifiedEmailClient(options.client), binding: options.binding, schemaDigest: options.schemaDigest, proofKey: options.proofKey,
-    independentQuery: options.independentQuery, readVerifiedCompany: options.readVerifiedCompany, ...(options.now ? { now: options.now } : {}),
-    transact: (run, limits) => options.transact(run, limits, request?.signal),
-    identityApplication: { appId: configuration.applicationId, environment: configuration.environment, issuer: configuration.issuer, authorizedParties: [configuration.origin] },
-    application: { appId: configuration.applicationId, profileId: 'SPENDGURU_SAAS', environment: configuration.environment,
-      deploymentId: options.deploymentId, configurationVersion: options.configurationVersion, identityIssuer: configuration.issuer,
-      organisationId: null, features: ['organisation_admin'], operations: ['organisation.create'] },
-  })
+  const backend = (request?: Request) => {
+    // Each request owns its own backend. The registry check needs its
+    // authenticated bootstrap scope and cannot start another transaction.
+    let activeQuery: AccessQuery | undefined
+    return createOrganisationBootstrapBackend({
+      client: verifiedEmailClient(options.client), binding: options.binding, schemaDigest: options.schemaDigest, proofKey: options.proofKey,
+      independentQuery: options.independentQuery, ...(options.now ? { now: options.now } : {}),
+      readVerifiedCompany(input) {
+        if (!activeQuery) throw Error('ORGANISATION_BOOTSTRAP_TRANSACTION_REQUIRED')
+        return options.readVerifiedCompany(input, activeQuery)
+      },
+      transact: (run, limits) => options.transact(async session => {
+        activeQuery = session.query
+        try { return await run(session) }
+        finally { activeQuery = undefined }
+      }, limits, request?.signal),
+      identityApplication: { appId: configuration.applicationId, environment: configuration.environment, issuer: configuration.issuer, authorizedParties: [configuration.origin] },
+      application: { appId: configuration.applicationId, profileId: 'SPENDGURU_SAAS', environment: configuration.environment,
+        deploymentId: options.deploymentId, configurationVersion: options.configurationVersion, identityIssuer: configuration.issuer,
+        organisationId: null, features: ['organisation_admin'], operations: ['organisation.create'] },
+    })
+  }
   backend()
   return Object.freeze({
     ...(verifyWorkspacePeer?{verifyWorkspacePeer}:{}),

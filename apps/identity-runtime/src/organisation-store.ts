@@ -31,7 +31,7 @@ export interface OrganisationWorkspaceAccess{
  resolve(request:Request,input:Readonly<{userId:string;organisationId:string;applicationId:string}>):Promise<Readonly<{status:'READY'|'PENDING_PACKAGE'|'UNAVAILABLE'}>>
 }
 export type OrganisationStore=OrganisationConversationSurface&{
- readStoredCompany(input:Readonly<{nip:string;context:Readonly<OperationContext>}>):Promise<StoredCompanyRecord|null>
+ readStoredCompany(input:Readonly<{nip:string;context:Readonly<OperationContext>}>,query?:AccessQuery):Promise<StoredCompanyRecord|null>
  acceptInvitation(request:Request,input:unknown):Promise<Readonly<{status:string}>>
 }
 /**
@@ -114,7 +114,7 @@ export function createOrganisationStore(options:{
  encryptionKey:Uint8Array;keyId:string;transact:ReturnType<typeof accountTransactions>;independentQuery:AccessQuery
  accessProjectionSchemaDigest?:string;invitationManagementSchemaDigest?:string;deploymentId:string;configurationVersion:string;companySource:OrganisationCompanySource;workspaceAccess:OrganisationWorkspaceAccess
  workspaceTargetId:string;workspaceRouteKey:string;findRecipients:(emails:readonly string[])=>Promise<ReadonlyMap<string,string|null>>;now?:()=>number
- acceptanceCohort?:ReturnType<typeof readOrganisationAcceptanceCohort>;verifiedCohortInvitations?:boolean
+ acceptanceCohort?:ReturnType<typeof readOrganisationAcceptanceCohort>;verifiedCohortInvitations?:boolean;selfServiceFrom?:string
 }):OrganisationStore{
  const configuration=readConfiguration(options.configuration),now=options.now??Date.now,target=configuration.targets[options.workspaceTargetId]
  const workspacePath=target?.routes[options.workspaceRouteKey],proofKey=Buffer.from(options.proofKey),key=Buffer.from(options.encryptionKey)
@@ -134,10 +134,27 @@ export function createOrganisationStore(options:{
  const cohort=options.acceptanceCohort
  const inviteAdmission=options.verifiedCohortInvitations===true
  if(inviteAdmission&&(!cohort||configuration.environment!=='development'))throw Error('COHORT_INVITATION_CONFIGURATION_REQUIRED')
- function execute<T>(request:Request,operation:OrganisationLifecycleOperation,input:unknown,effect:(unit:OrganisationLifecycleUnit)=>Promise<T>){
+ const selfServiceFrom=options.selfServiceFrom
+ if(selfServiceFrom!==undefined&&(!inviteAdmission||!ensureDevelopmentPackage
+  ||!Number.isFinite(Date.parse(selfServiceFrom))||new Date(selfServiceFrom).toISOString()!==selfServiceFrom))
+  throw Error('DEVELOPMENT_ORGANISATION_SELF_SERVICE_CONFIGURATION_REQUIRED')
+ async function selfServiceAllowed(query:AccessQuery,organisationId:string|null){
+  if(selfServiceFrom===undefined)return false
+  const {rows}=await query('SELECT profitia_profile.organisation_self_service_allowed($1::uuid,$2::timestamptz) AS allowed',
+   [organisationId,selfServiceFrom])
+  if(rows.length!==1||typeof rows[0]?.allowed!=='boolean')throw Error('DEVELOPMENT_ORGANISATION_SELF_SERVICE_UNAVAILABLE')
+  return rows[0].allowed
+ }
+ function execute<T>(request:Request,operation:OrganisationLifecycleOperation,input:unknown,effect:(unit:OrganisationLifecycleUnit,selfService:boolean)=>Promise<T>){
   return backend(request).execute(request,operation,input,async unit=>{
    const {context,identityKey,profile}=unit
-   if(inviteAdmission&&operation==='organisation.invitation.accept')return effect(unit)
+   // A registered unassigned account can enter only the BOOTSTRAP path.
+   // Organisation actions still bind the active E1 membership of that actor.
+   if(inviteAdmission&&operation==='organisation.invitation.accept')return effect(unit,false)
+   const founding=profile.organisationId===null
+   const sameScope=!founding&&operation!=='organisation.company.lookup'&&operation!=='organisation.slug.check'
+   if((sameScope||founding&&['organisation.onboarding.read','organisation.company.lookup','organisation.slug.check'].includes(operation))
+    &&await selfServiceAllowed(unit.query,profile.organisationId))return effect(unit,true)
    if(inviteAdmission&&profile.organisationId!==null){
     // The E1 lifecycle transaction resolved an active membership for this actor.
     // This path extends admission only within an explicitly enrolled company.
@@ -148,7 +165,7 @@ export function createOrganisationStore(options:{
     if(operation!=='organisation.invitation.accept'&&profile.organisationId!==null)
      cohort?.requireOrganisation(context.actorId,identityKey.subject,profile.organisation?.company?.nip)
    }
-   return effect(unit)
+   return effect(unit,false)
   })
  }
  const one=async(query:AccessQuery,text:string,args:unknown[]=[]):Promise<Record<string,any>>=>{const rows=(await query(text,args)).rows;if(rows.length!==1)throw Error('ORGANISATION_STORE_UNAVAILABLE');return rows[0]! as Record<string,any>}
@@ -227,6 +244,10 @@ export function createOrganisationStore(options:{
    await ensureDevelopmentPackage(request,scope)
   })}:{}),
   async ready(){
+   if(selfServiceFrom!==undefined){
+    // Outside an authenticated transaction this must always deny.
+    if(await selfServiceAllowed(options.independentQuery,null))throw Error('DEVELOPMENT_ORGANISATION_SELF_SERVICE_SCOPE_REQUIRED')
+   }
    if(options.invitationManagementSchemaDigest){
     const row=await one(options.independentQuery,'SELECT profitia_profile.organisation_invitation_management_descriptor() AS digest')
     if(row.digest!==options.invitationManagementSchemaDigest)throw Error('INVITATION_MANAGEMENT_INSTALLATION_REQUIRED')
@@ -270,9 +291,9 @@ export function createOrganisationStore(options:{
     ...(readEntitlements?{accessProjectionRequired:true}:{}),
     ...(organisation?{categoriesRequired:categories.length===0,procurementVersion:unit.profile.procurementVersion}:{})} as OnboardingSnapshot
   })),
-  lookupCompany:(request,input)=>checked(request,true,()=>execute(request,'organisation.company.lookup',input,async unit=>{
+  lookupCompany:(request,input)=>checked(request,true,()=>execute(request,'organisation.company.lookup',input,async (unit,selfService)=>{
    const {nip,draftVersion}=unit.input
-   cohort?.requireOwner(unit.context.actorId,nip)
+   if(!selfService)cohort?.requireOwner(unit.context.actorId,nip)
    const draft=(await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_lookup_draft($1::uuid) AS draft',[unit.context.decisionId])).draft
    if(draft?.version!==draftVersion||draft.answers?.nip!==nip)throw new ProfileConflict()
    if(draft.organisationExists===true)return {status:'ORGANISATION_ALREADY_EXISTS' as const}
@@ -315,9 +336,11 @@ export function createOrganisationStore(options:{
    workspace.searchParams.set('organisation',normalizeOrganisationSlug(unit.profile.organisation.slug))
    return {status:'READY' as const,workspaceUrl:workspace.href}
   })),
-  async readStoredCompany({nip,context}){
+  async readStoredCompany({nip,context},query){
    if(context.operation!=='organisation.create'||context.mode!=='BOOTSTRAP'||context.organisationId!==null||context.actorKind!=='HUMAN')throw Error('GOVERNED_STORED_COMPANY_READ_REQUIRED')
-   cohort?.requireOwner(context.actorId,nip)
+   // The existing bootstrap transaction holds the exclusive authority fence.
+   if(selfServiceFrom!==undefined&&!query)throw Error('DEVELOPMENT_ORGANISATION_SELF_SERVICE_SCOPE_REQUIRED')
+   if(!query||!await selfServiceAllowed(query,null))cohort?.requireOwner(context.actorId,nip)
    return stored((await one(options.independentQuery,'SELECT profitia_profile.organisation_lifecycle_stored_company($1) AS company',[nip])).company,nip)
   },
   acceptInvitation:(request,input)=>checked(request,true,()=>execute(request,'organisation.invitation.accept',input,async unit=>{
@@ -332,7 +355,10 @@ export function createOrganisationStore(options:{
      expiresAt:Math.min(Date.parse(unit.expiresAt),Date.parse(actor.expiresAt))})
     const {context}=await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_context($1::bigint,$2) AS context',[proof.until,proof.signature])
     if(context?.userId!==actorId||!context.organisationId)throw new OperationDenied('PERMISSION_DENIED')
-    if(inviteAdmission)cohort.requireEnrolledCompany(context.organisation?.company?.nip)
+    if(inviteAdmission){
+     if(!await selfServiceAllowed(unit.query,context.organisationId))
+      cohort.requireEnrolledCompany(context.organisation?.company?.nip)
+    }
     else cohort.requireOrganisation(actorId,unit.identityKey.subject,context.organisation?.company?.nip)
    }
    return result

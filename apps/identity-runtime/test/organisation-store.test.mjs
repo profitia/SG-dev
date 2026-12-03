@@ -17,6 +17,8 @@ import {organisationBootstrapSchemaDigest} from '../../../packages/platform-cont
 import {organisationLifecycleSchemaDigest,organisationAccessProjectionSchemaDigest,organisationInvitationManagementSchemaDigest,openOrganisationInvitation,createOrganisationLifecycleBackend} from '../../../packages/platform-contracts/src/organisation-lifecycle.mjs'
 import {organisationInstallationSources,organisationRuntimeFunctionGrants} from '../scripts/install-organisation-lifecycle.mjs'
 import {ORGANISATION_LIFECYCLE_OPERATIONS} from '../../../packages/platform-contracts/src/operation-context.mjs'
+import {emailSchemaDigest} from '../dist/src/email-store.js'
+import {languageSchemaDigest} from '../dist/src/communication-language.js'
 
 test('recipient lookup refuses partial/unverified hits, ambiguity and truncated provider responses',async()=>{
  const user=(id,email,status='verified')=>({id,primaryEmailAddressId:'primary',emailAddresses:[{id:'primary',emailAddress:email,verification:{status}}]})
@@ -332,6 +334,90 @@ test('native organisation store commits real scoped categories and idempotent in
   const result=await stores.member.acceptInvitation(actors.member.request('POST'),{commandId:randomUUID(),proof:revoked.email.token});assert.equal(result.status,'INVITATION_UNAVAILABLE')
   assert.equal((await db.admin.query('SELECT count(*) FROM profitia_access.memberships WHERE organisation_id=$1 AND user_id=$2',[oid,userIds.member])).rows[0].count,'1')
   assert.equal((await db.admin.query('SELECT status FROM profitia_profile.organisation_invitations WHERE invitation_id=$1',[r.invitation_id])).rows[0].status,'PENDING')
+ })
+ await t.test('a finished unassigned registration can found one company without a cohort entry',async()=>{
+  const migration=name=>fs.readFileSync(new URL('../../../packages/platform-contracts/migrations/profile/'+name+'.sql',import.meta.url),'utf8')
+  await db.admin.query('BEGIN')
+  await db.admin.query(migration('003-email-delivery'))
+  await db.admin.query('INSERT INTO profitia_profile.email_installation VALUES(true,$1)',[emailSchemaDigest()])
+  await db.admin.query(migration('004-communication-language'))
+  await db.admin.query('INSERT INTO profitia_profile.language_installation VALUES(true,$1)',[languageSchemaDigest()])
+  await db.admin.query(migration('005-registration'))
+  await db.admin.query(migration('016-development-organisation-self-service'))
+  const applicant=clerkFixture('user_selfservice123'),lookupUser=applicant.client.users.getUser
+  await db.admin.query(`INSERT INTO profitia_profile.email_policies(login_role,issuer,instance_id,service_id,enabled,proof_key)
+    VALUES('identity_b1_runtime',$1,'ins_selfservice123','identity-email-self-service',true,$2)`,[applicant.issuer,randomBytes(32)])
+  await db.admin.query('COMMIT')
+  applicant.client.users.getUser=async subject=>({...await lookupUser(subject),primaryEmailAddressId:'primary',
+   emailAddresses:[{id:'primary',emailAddress:'founder@example.test',verification:{status:'verified'}}]})
+  const request=method=>{
+   const r=applicant.request(method)
+   if(method==='POST')r.headers.set('content-type','application/json')
+   return r
+  }
+  const {userId}=await createIdentityProvisioner(db.options(applicant)).ensureAccount(request('POST'))
+  const ownCompany={...company,nip:'1234563224',krs:'0000123457',legalName:'Synthetic self-service company S.A.'}
+  const now=new Date().toISOString()
+  let lookups=0
+  const selfServiceOptions={...common,verifiedCohortInvitations:true,
+   acceptanceCohort:readOrganisationAcceptanceCohort(JSON.stringify({...settings,expiresAt:new Date(Date.now()+60000).toISOString()})),
+   selfServiceFrom:now,accessProjectionSchemaDigest:organisationAccessProjectionSchemaDigest(),
+   workspaceAccess:{...common.workspaceAccess,ensureDevelopmentPackage:async()=>{},entitlements:async()=>{throw Error('not called')}},
+   companySource:{...companySource,acquire:async(_req,{nip})=>{
+    lookups++;assert.equal(nip,ownCompany.nip)
+    return {company:ownCompany,sourceRef:'fixture-native-source',version:'self-service-snapshot',sourcePolicyRef:'test-source-policy',
+     retrievedAt:now,validUntil:new Date(Date.now()+60000).toISOString()}
+   }}}
+  const store=createOrganisationStore({...selfServiceOptions,client:applicant.client})
+  await store.ready()
+  assert.equal((await db.pool.query("SELECT profitia_profile.organisation_self_service_allowed($1::uuid,$2) AS allowed",[oid,now])).rows[0].allowed,false)
+  await assert.rejects(store.snapshot(request('GET')),denied)
+  assert.equal(lookups,0)
+  await db.admin.query(`INSERT INTO profitia_profile.registrations(id,instance_id,email_key,provider_subject,registration_status,user_id)
+    VALUES(gen_random_uuid(),'ins_selfservice123',$1,$2,'Finished',$3)`,[randomBytes(32).toString('hex'),applicant.subject,userId])
+  const first=await store.snapshot(request('GET'))
+  assert.equal(first.organisation,null)
+  assert.equal(first.company,null)
+  const draft=createOrganisationOnboardingDraftBackend(db.options(applicant))
+  const withNip=await draft.saveCurrentDraft(request('POST'),{expectedVersion:first.draft.version,patch:{nip:ownCompany.nip}})
+  const lookup=await store.lookupCompany(request('POST'),{nip:ownCompany.nip,draftVersion:withNip.version})
+  assert.equal(lookup.company.nip,ownCompany.nip)
+  assert.equal(lookups,1)
+  const complete=await draft.saveCurrentDraft(request('POST'),{expectedVersion:withNip.version,patch:{
+   companySelection:lookup.selection,slug:'self-service-company',industry:{id:'construction'},
+   categories:[{catalogueId:'construction.asphalt'}],teamRange:'1-5'}})
+  const surface=createOrganisationHttpSurface({...db.options(applicant),client:applicant.client,configuration:cfg,
+   bootstrapSchemaDigest:organisationBootstrapSchemaDigest(),transact:accountTransactions(db.pool),deploymentId:'test-store',
+   configurationVersion:'test-store-1',readVerifiedCompany:store.readStoredCompany,conversation:store})
+  const command={commandId:randomUUID(),draftVersion:complete.version}
+  const outcome=await surface.complete(request('POST'),command)
+  assert.equal(outcome.status,'CREATED')
+  assert.deepEqual(await surface.complete(request('POST'),command),outcome)
+  assert.equal((await store.snapshot(request('GET'))).organisation.organisationId,outcome.organisationId)
+  await assert.rejects(surface.complete(request('POST'),{...command,commandId:randomUUID()}),denied)
+  const invitation=await store.sendInvitations(request('POST'),{commandId:randomUUID(),emails:['new-self-service@example.test']})
+  assert.equal(invitation.items[0].status,'ENQUEUED')
+  const delivery=(await db.admin.query(
+   'SELECT invitation_id,encrypted_payload FROM profitia_profile.organisation_invitation_outbox JOIN profitia_profile.organisation_invitations USING(invitation_id) WHERE organisation_id=$1',
+   [outcome.organisationId])).rows[0]
+  const proof=openOrganisationInvitation(delivery.encrypted_payload,{key,keyId:'test-key-1',invitationId:delivery.invitation_id}).email.token
+  const recipient=clerkFixture('user_selfserviceRecipient'),getRecipient=recipient.client.users.getUser
+  let recipientAddress='different@example.test'
+  recipient.client.users.getUser=async subject=>({...await getRecipient(subject),primaryEmailAddressId:'primary',
+   emailAddresses:[{id:'primary',emailAddress:recipientAddress,verification:{status:'verified'}}]})
+  const recipientRequest=method=>{
+   const r=recipient.request(method)
+   if(method==='POST')r.headers.set('content-type','application/json')
+   return r
+  }
+  await createIdentityProvisioner(db.options(recipient)).ensureAccount(recipientRequest('POST'))
+  const recipientStore=createOrganisationStore({...selfServiceOptions,client:recipient.client})
+  const join=()=>recipientStore.acceptInvitation(recipientRequest('POST'),{commandId:randomUUID(),proof})
+  assert.deepEqual(await join(),{status:'INVITATION_UNAVAILABLE'})
+  recipientAddress='new-self-service@example.test'
+  assert.equal((await join()).status,'ACCEPTED')
+  assert.equal((await recipientStore.snapshot(recipientRequest('GET'))).organisation.organisationId,outcome.organisationId)
+  assert.equal(lookups,1)
  })
 })
 
