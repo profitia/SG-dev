@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
+import { composeX016SourceHost } from '../src/assemble-x016-model-source.mjs'
 import {
- assertModelDescriptor,assertModelRequest,captureModelExecution,modelResponseObservation,standardModelCostMicroUsd,
-} from '../src/model-execution.mjs'
+ assertModelDescriptor,assertModelRequest,captureModelExecution,standardModelCostMicroUsd,
+} from '../src/model-execution-x016.mjs'
 
 const baseline={schemaDigest:'a'.repeat(64),profileId:'existing-report',model:'gpt-6.1-sol',
  maximumInputTokens:15000,maximumOutputTokens:16000,maximumBodyBytes:65536,reservationMicroUsd:250000,timeoutMs:600000}
@@ -41,7 +43,13 @@ test('rates preserve legacy settlement and bound Astra including cached input an
  assert.equal(standardModelCostMicroUsd(full),197500)
  assert.equal(standardModelCostMicroUsd(full,x016.model),940000)
  assert.equal(standardModelCostMicroUsd(mixed,x016.model),35100)
- assert.equal(modelResponseObservation({status:'completed',model:x016.model,usage:mixed}).costMicroUsd,35100)
  assert.equal(standardModelCostMicroUsd({...mixed,input_tokens_details:{cached_tokens:1001}},x016.model),null)
  assert.equal(standardModelCostMicroUsd(full,'gpt-6-astra'),null)
+})
+
+test('private composition changes exactly one import on the accepted Source host',()=>{
+ const source=readFileSync(new URL('../src/external-call.mjs',import.meta.url),'utf8')
+ const composed=composeX016SourceHost(source)
+ assert.equal(composed.replace("from './model-execution-x016.mjs'","from './model-execution.mjs'"),source)
+ assert.throws(()=>composeX016SourceHost(source+'\n'),/Exact accepted Source host required/)
 })

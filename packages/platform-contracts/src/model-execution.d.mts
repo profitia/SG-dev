@@ -10,5 +10,5 @@ export declare function modelExecutionSchemaDigest():string
 export declare function captureModelExecution(value:unknown):Readonly<ModelExecutionPolicy>
 export declare function assertModelDescriptor(policy:ModelExecutionPolicy,descriptor:unknown):void
 export declare function assertModelRequest(policy:ModelExecutionPolicy,body:unknown):unknown
-export declare function standardModelCostMicroUsd(usage:unknown,model?:string):number|null
+export declare function standardModelCostMicroUsd(usage:unknown):number|null
 export declare function modelResponseObservation(response:unknown):Readonly<{status:'COMPLETED'|'INCOMPLETE'|'REFUSED'|'FAILED'|'UNVERIFIED';responseId?:string|null;model?:string|null;usage:ModelUsage|null;costMicroUsd:number|null}>
