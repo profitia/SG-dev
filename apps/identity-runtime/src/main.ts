@@ -157,7 +157,9 @@ if (process.env.IDENTITY_RUNTIME_ENABLED === 'true') {
       const acceptanceCohort=readOrganisationAcceptanceCohort(process.env.IDENTITY_ORGANISATION_ACCEPTANCE_COHORT)
       const cohortInvitations=process.env.IDENTITY_ORGANISATION_COHORT_INVITATIONS_ENABLED
       if(cohortInvitations!==undefined&&!['true','false'].includes(cohortInvitations))throw Error('COHORT_INVITATION_CONFIGURATION_REQUIRED')
+      const selfServiceFrom=process.env.IDENTITY_ORGANISATION_SELF_SERVICE_FROM
       const store=createOrganisationStore({...common,...ports,acceptanceCohort,verifiedCohortInvitations:cohortInvitations==='true',...(connections.accessProjectionSchemaDigest?{accessProjectionSchemaDigest:connections.accessProjectionSchemaDigest}:{}),lifecycleSchemaDigest:connections.lifecycleSchemaDigest,
+        ...(selfServiceFrom===undefined?{}:{selfServiceFrom}),
         ...(connections.invitationManagementSchemaDigest?{invitationManagementSchemaDigest:connections.invitationManagementSchemaDigest}:{}),
         encryptionKey:Buffer.from(process.env.IDENTITY_EMAIL_ENCRYPTION_KEY,'hex'),keyId:e.keyId,
         workspaceTargetId:connections.workspaceTargetId,workspaceRouteKey:connections.workspaceRouteKey,findRecipients:createOrganisationRecipientLookup(client)})
