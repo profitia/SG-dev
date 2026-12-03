@@ -177,9 +177,10 @@ test('native organisation store commits real scoped categories and idempotent in
  await t.test('real durable queue makes one provider attempt per invitation and never retries UNKNOWN',async()=>{
   let calls=0
   const worker=createOrganisationInvitationDelivery({...common,query:common.independentQuery,issuer:cfg.issuer,client:actors.owner.client,identityOrigin:cfg.origin,allowedIdentityOrigins:[cfg.origin],autoStart:false,
-   prepare:async email=>{assert.equal(email.organisationName,company.legalName);assert.equal(email.inviterEmail,actors.owner.email);return {subject:'Synthetic invitation',html:'<p>Synthetic invitation</p>',text:'Synthetic invitation'}},
+   prepare:async email=>{assert.equal(email.organisationName,company.legalName);assert.equal(email.inviterEmail,actors.owner.email);return {subject:'Synthetic invitation',html:'<p>Synthetic invitation</p>',text:'Synthetic invitation',
+    template:{name:'identity-organisation-invitation-pl-neutral',version:'v-'+'a'.repeat(24),variables:{}}}},
    mailgun:{environment:'development',region:'eu',domain:'notify.example.test',apiKey:'synthetic_private_mailgun_key_12345',authorizedRecipients:[],from:'account@notify.example.test',senderName:'SpendGuru'},
-   fetch:async(url,request)=>{calls++;assert.equal(url,'https://api.eu.mailgun.net/v3/notify.example.test/messages');assert.equal(request.body.get('o:tag'),'organisation-invitation-development');assert.equal(request.body.get('o:tracking'),'no');if(calls===1)throw Error('synthetic ambiguous provider response');return Response.json({id:'<synthetic-success@notify.example.test>'})}})
+   fetch:async(url,request)=>{calls++;assert.equal(url,'https://api.eu.mailgun.net/v3/notify.example.test/messages');assert.equal(request.body.get('o:tag'),'organisation-invitation-development');assert.equal(request.body.get('o:tracking'),'no');assert.equal(request.body.get('template'),null);assert.equal(request.body.get('html'),'<p>Synthetic invitation</p>');if(calls===1)throw Error('synthetic ambiguous provider response');return Response.json({id:'<synthetic-success@notify.example.test>'})}})
   try{
    await worker.ready();await Promise.all([worker.tick(),worker.tick()]);assert.equal(calls,1)
    await worker.tick();assert.equal(calls,2);await worker.tick();assert.equal(calls,2)
