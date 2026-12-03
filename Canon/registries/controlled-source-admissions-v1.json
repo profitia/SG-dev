@@ -15706,6 +15706,148 @@
           "surfaceId": "IDENTITY-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-INVITATION-LIFECYCLE-20261201:DEVELOPMENT-COMPLETION-20261203",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-INVITATION-LIFECYCLE-20261201",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a232f4-9190-7f12-bd2e-277b0798f0e1:20261203:C01-E1-P0-DEVELOPMENT-RELEASE-89172facb324a2bcb207cad6aac9b3900a7b958b",
+      "sourceSha": "89172facb324a2bcb207cad6aac9b3900a7b958b",
+      "baseSha": "c8361de7dc9a87409f68584f30e2f3845f5b106f",
+      "validFrom": "2026-12-03T13:32:26Z",
+      "validUntil": "2026-12-09T17:00:00Z",
+      "files": [
+        {
+          "path": "apps/identity-runtime/src/main.ts",
+          "blob": "ba700c93d04eb96d53b043163832936c35c3236d",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/organisation-http.ts",
+          "blob": "d2609c2bf9c7242d5b3eb10d5ef5f6fadf132217",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/organisation-onboarding.ts",
+          "blob": "05055e0aedb432f7d9a3fb9ff0fed7287d2d2dd1",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/organisation-store.ts",
+          "blob": "38ae1ddec486027388c95743fc1b75f08fd5426e",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/organisation-onboarding.test.mjs",
+          "blob": "5ec0a55f5e91ed7b2483cb5c546aa7bef113d23e",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/organisation-store.test.mjs",
+          "blob": "10b4dae8e2a77b8e177ab5183d885a0d55cfdcb2",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/package-limits/migrations/008-onboarding-identity-read.sql",
+          "blob": "e39a6c59f325fa8633a5ea23fcd08d49c0a064c2",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "LIMITS-BASE-001"
+        },
+        {
+          "path": "apps/package-limits/migrations/009-development-onboarding-package.sql",
+          "blob": "26bc9368148610938214f4094abe45cedda7f6b8",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "LIMITS-BASE-001"
+        },
+        {
+          "path": "apps/package-limits/scripts/install-workspace-access.mjs",
+          "blob": "5617af0391f66c135a43dab30f9948a793f265bc",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "LIMITS-BASE-001"
+        },
+        {
+          "path": "apps/package-limits/src/auth.ts",
+          "blob": "72e5cfb395c20425b75bf0dc9dfd715b1cc103b4",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "LIMITS-BASE-001"
+        },
+        {
+          "path": "apps/package-limits/src/server.ts",
+          "blob": "c8d59794df54d1c708c6281440f396df003b048c",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "LIMITS-BASE-001"
+        },
+        {
+          "path": "apps/package-limits/src/workspace-access.ts",
+          "blob": "54904ce32cfdbb00fcc67b419b353584c37800ee",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "LIMITS-BASE-001"
+        },
+        {
+          "path": "apps/package-limits/test/workspace-access-postgres.test.mjs",
+          "blob": "4ceaf89eda00d1bb879a730d95112cefd7a7b50b",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "LIMITS-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/migrations/profile/015-development-onboarding-package-projection.sql",
+          "blob": "7693bc19c1a13374a1e2cb93290aee406cb12cf6",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
