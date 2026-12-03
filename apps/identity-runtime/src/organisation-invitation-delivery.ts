@@ -65,7 +65,9 @@ export function createOrganisationInvitationDelivery(options:{
    const primary=current.emailAddresses?.find(e=>e.id===current.primaryEmailAddressId&&e.verification?.status==='verified')
    if(!observation||!primary||mailbox(primary.emailAddress).toLowerCase()!==mailbox(payload.email.inviterEmail).toLowerCase()){await settle(c,'CANCELLED');return}
    const content=options.prepare?await options.prepare(payload.email):await attachOrganisationInvitationAssets(await prepareOrganisationInvitationEmail(payload.email,{identityOrigin:options.identityOrigin,allowedIdentityOrigins:options.allowedIdentityOrigins,now}),options.fetch??fetch)
-   const message={...content,recipient:mailbox(payload.recipient)}
+   // The purpose-specific sender authorizes resolved inline content, not provider template IDs.
+   const {subject,html,text,inline}=content
+   const message={subject,html,text,...(inline?{inline}:{}),recipient:mailbox(payload.recipient)}
    const messageDigest=organisationInvitationMessageDigest(message)
    const sender=createMailgunOrganisationInvitationSender(options.mailgun,async value=>{
     if(stopped||organisationInvitationMessageDigest(value)!==messageDigest)return false
