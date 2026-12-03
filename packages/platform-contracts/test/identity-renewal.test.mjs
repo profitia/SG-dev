@@ -59,6 +59,17 @@ test('real isolated ordinary-role B1 renewal and returning-user acceptance',asyn
       (SELECT count(*)::int FROM profitia_access.memberships) memberships,(SELECT count(*)::int FROM profitia_access.product_grants) grants`)).rows[0]
     assert.deepEqual(counts,{organisations:0,memberships:0,grants:0})
   })
+  await t.test('a slightly faster runtime clock can recover an expired active binding',async()=>{
+    await policy()
+    const f=await seed('runtime_clock_ahead')
+    await setExpiry(f,-60)
+    const before=await snapshot(f)
+    const account=await provision(f,{now:()=>Date.now()+250})
+    const after=await snapshot(f)
+    assert.equal(account.userId,f.userId)
+    assert(after.expires_at.getTime()>Date.now())
+    assert.equal(after.audit_count,before.audit_count+1)
+  })
   await t.test('disabled renewal, disabled recovery and old expired mappings deny without repair',async()=>{
     const f=await seed('policy');await setExpiry(f,-1)
     for(const settings of [[false,false,0],[true,false,0],[true,true,1000]]){
