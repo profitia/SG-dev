@@ -42,7 +42,8 @@ export function createProfileSql({ binding, issuer, schemaDigest, proofKey, now 
     async attest(query, { operation, principal, issuer = '', identityUntil = 0, expiresAt }) {
       await descriptor(query)
       const { transaction_id: tx } = await queryOne(query, 'SELECT txid_current()::text AS transaction_id')
-      const until = Math.min(now() + 5000, expiresAt)
+      // Leave headroom for clock skew before PostgreSQL checks its five-second ceiling.
+      const until = Math.min(now() + 4500, expiresAt)
       const parts = [config.environment, config.applicationId, config.role, operation, tx, principal, issuer, String(until), String(identityUntil)]
       if (!/^[1-9][0-9]*$/.test(tx ?? '') || !Number.isSafeInteger(until) || until <= now()
         || parts.some(v => typeof v !== 'string' || /[\u0000-\u001f\u007f]/u.test(v))) deny()
