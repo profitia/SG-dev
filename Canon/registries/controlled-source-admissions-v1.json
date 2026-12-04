@@ -15995,6 +15995,40 @@
           "surfaceId": "ARCH-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-FINDER-ENTITLEMENT-DELEGATION-20261204",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-FINDER-ENTITLEMENT-DELEGATION-20261204",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a1e92f-cd84-7a92-97d7-36d3fbc49ef0:20261204:FINDER-UNIVERSAL-EXECUTION-20261204-V1",
+      "sourceSha": "9d88e07e8fcbc194b5237d9385a6e94881049d50",
+      "baseSha": "df970c784660eaeb48cbd6387a64b94182f58fc1",
+      "validFrom": "2026-12-04T05:14:03.761127+00:00",
+      "validUntil": "2026-12-05T22:59:00Z",
+      "files": [
+        {
+          "path": "packages/platform-contracts/migrations/access/037-benchmark-execution-projection.sql",
+          "blob": "5de704c69ab8af3ee1b86a97403bd599fa8a8e59",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/test/benchmark-execution-projection.test.mjs",
+          "blob": "ba7a64003559976d9d4a542cf1785eadb028fcc0",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
