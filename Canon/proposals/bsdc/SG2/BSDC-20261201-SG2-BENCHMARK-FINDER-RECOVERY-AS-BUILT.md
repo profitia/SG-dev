@@ -118,3 +118,38 @@ Pełny funkcjonalny zakres naprawy został potwierdzony. Dokument v1.0 opisuje f
 Nie ma otwartej naprawy funkcjonalnej w tym zakresie. Pełne prywatne Preview (POST-E2-REVIEW-01) pozostaje niezależnym projektem i nie jest zadłużeniem wymuszonym przezFinder. Przyszły rozwój zachowuje tę inicjatywę i freeze, rozpoznaje realną deltę, nowe prawa i odpowiedni mandat. Odwołanie uprawnień/koniec licencji pozostają obowiązującymi granicami, a nie awarią ilościowej puli.
 
 Historia ewolucji:18–20.11prace wstrzymane, bez ukończonego odbioru;01.12RecoveryQualification i GOE2;01.12SourceV1→V2, kwalifikacja, aktywacja i rzeczywisty odbiór. To pierwsza odebrana kumulatywna wersjaAS-BUILT, więc wcześniejszy freezeAS-BUILT jestNOT_APPLICABLE. OryginalnySource274 i workingCard zachowano; nie przedstawiamy ich jako ukończonego staregoAS-BUILT.
+
+
+## Addendum C02 — AS-BUILT v1.1 / 04.12.2026
+
+Ta część rozszerza kumulatywny zapis; poprzednia część pozostaje historycznym stanem C01. Obecny produktowy runtime nadal ma SHA `c51a89d8619a9d61105c9d1aa8b54644fe390d0a`, live deployment `dep-dc88umh5efls73diovhg`. Addytywny producent SQL037 znajduje się na zakwalifikowanym main `d6eb2c699c8b56de065001e05d4b29b6e97aad9a` ([#1483](https://github.com/profitia/SG-dev/pull/1483)). Nie wykonano nowego deploy aplikacji ani zmiany istniejących trzech bindingów.
+
+C02 zamyka potwierdzoną lukę między produktem/HUMAN permissions ze standardowej SQL010 a organizacyjnym execution grant z SQL017. Nowa prywatna domena `profitia_benchmark_execution` zawiera immutable installation1.0.0, policyv1, managed_grants i append-only events. Polityka wskazuje istniejący SaaS binding `efa4cb52-6352-4cc8-b4fb-571e76184cc2` i wyłącznie `sg2_benchmark_dispatch_development_runtime`. Trigger product_grants obejmuje insert/update/delete i istniejące uprawnione organizacje; standardowe odnawianie produktu odnawia wykonanie. Nie istnieje aplikacyjna pula wykonania ani nowy harmonogram. Termin grantu jest minimum prawa produktu, operation binding, usługi i modułu; utrata prawa/odwołanie nadal blokuje zwykły E1. DENY ma pierwszeństwo, niezależnych grantów nie nadpisujemy, drift/niezależne odwołanie zarządzanego grantu blokuje automatyczne odtworzenie.
+
+Ograniczona instalacja użyła dokładnej zgody z Karty. Wyłącznie DB owner utworzył pusty namespace; kontrolowany Root owner wykonał migrację bez otrzymania DB CREATE. Transakcja zachowała identyczne ACL i oryginalne delegacje operatora; readback potwierdził SET=false i owner CREATE=false. Istniejący grant Profitia `51a23e4e-b859-4cd6-9784-7ee0dbd6570d` został zapisany jako ENROL, bez zmiany jego wersji/terminu. Grant dla wykrytej nowej org `83c8ac93-48de-43b3-9264-a185880e7608` powstał automatycznie. Kolejna zwykła projekcja org `3cb30e19-a007-4349-97b7-80b9ff0cdfb8` utworzyła i odnawiała jej grant bez ręcznej instalacji — to rzeczywisty dowód standardowej ścieżki po aktywacji.
+
+| Odbiór rzeczywisty / Chrome Guest, nowa organizacja | Wynik / identyfikator żądania |
+|---|---|
+| copper proste, LME Official Prices | 11; `ab2144f8-79c0-41a1-b52c-17fcf04a4aea` |
+| oil, Brent / ICE / EIA | 25; `b4c079ec-f60a-42dd-93d5-8c4381d7bde3` |
+| WTI, CME / EIA | 25; `f9652d22-e408-4aa1-8a6a-83799b50c3f0` |
+| copper, Frequency=daily, Currency=usd, Source=src_lme | 25; `e237961d-33a0-4b08-8d9b-562605e93f1f`; wszystkie sześć pól widoczne |
+| Kontekst i wybór LME copper | `045d1306-16ef-44c1-83df-28b15d668731`; lmeofcucashask, 14400.5USD/MetricTon; rzeczywisty wykres historii również zaobserwowany |
+
+Finalne okno audytu 07:16–07:20Z: 12 przyjętych operacji, 20/20 dokładnych deterministycznych powiązań HMAC z rzeczywistymi call_id Source, wszystkie HTTP200. Nie jest to korelacja wyłącznie czasowa. Surowe sekrety i tokeny nie były eksportowane. Dowody lokalne `artifacts/finder-universal-delegation-20261204/evidence/final-exact-source-correlation.json`, `final-root-audit.json`, `final-search-results.json` oraz BUSINESS-ACCEPTANCE-RESULTS.json. Obserwacja UI jest odrębna od testów z kontrolowanym providerem.
+
+| Zachowane aktywne UNMETERED / snapshoty tego cyklu | Przed → po |
+|---|---:|
+| Root request, Profitia /v3 | 1308→1340 |
+| Root request, zgłoszona nowa org83… /v1 | 4→4 |
+| Root request, org UI3cb… /v1, fizyczne capacity1 ignorowane | brak w pierwszym snapshocie→62 |
+| Admission token /v2 | 119→139 |
+| Admission API /v2 | 716→760 |
+| Source transaction token /v2 | 957→1017 |
+| Source transaction API /v2 | 2059→2191 |
+
+Są to współdzielone liczniki, obejmujące także równoległą pracę. Nie resetowano żadnego licznika. Cztery aktywne polityki Source nadal mają UNMETERED; SQL035 sam odnowił dwa sources, dwa grants i dwa native transports do02.01.2027 20:37:16.788329Z /v4, przy base_policy_version2 zgodnym z polityką bazową. C02 niczego tam nie zmienił. Redeployment nie usuwa triggera SQL037 i nie przywraca skończonych pul; nie zastępuje jednak kwalifikacji exact-SHA trzech istniejących bindingów wymaganej przy przyszłym wydaniu.
+
+Kwalifikacja: 11/11 nowych testów rzeczywistej podpisanej SQL010 i zwykłej SQL017 (2users/2orgs, odmowa, prywatność, expiry/renew, DENY, drift, revoke), reuse10/10 istniejących testów projekcji, 4/4 dokładnych prób instalacji/rollbacku. [Native Source CI](https://github.com/profitia/SG-dev/actions/runs/47273573362) i [resulting-main CI](https://github.com/profitia/SG-dev/actions/runs/47279865339) SUCCESS. Obecne testy kontraktów/typecheck/build przeszły; zgodność429/OAuth/bounds nie zmieniała wejść, więc wykorzystano ważne wcześniejsze dowody bez masowego ruchu.
+
+Granice odbioru i obserwowane ryzyko odnowienia sesji wskazano w Karcie C02; nie należy interpretować sukcesu SQL037 jako naprawy wszystkich problemów Identity ani nowych uprawnień/licencji. Odbiór nie użył wskazanego e-maila jako obejścia izolacji. Końcowe potwierdzenia PMOS/PHR/MEMOROS są w kanonicznym handoffie zadania SG2-FINDER-UNIVERSAL-EXECUTION-20261204, publikowanym po rzeczywistym odbiorze Development; nie otwierano ponownie zakończonego zadania C01.
