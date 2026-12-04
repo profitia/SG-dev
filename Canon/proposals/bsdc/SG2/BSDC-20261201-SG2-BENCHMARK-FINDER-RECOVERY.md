@@ -175,3 +175,227 @@ Rejestracje C02 (bez ponownego otwierania zamkniętego C01): ARCH-FINDER-ENTITLE
 **Granice i ryzyka:** UI nie potwierdza bezpośrednio mapowania wskazanego e-maila na UUID; odbiór wykonano inną istniejącą, niedawno onboardowaną organizacją, a uniwersalność sprawdzono prawdziwą podpisaną SQL010 dla dwóch użytkowników/dwóch organizacji. W początkowych próbach istniejąca sesja c51 przejściowo żądała ponownego potwierdzenia i zmieniała wersję identity w trakcie pracy. Po standardowym potwierdzeniu konta komplet odbioru się powiódł. SQL037 nie naprawia ani nie zastępuje mechanizmu odnawiania sesji; nie deklarujemy pełnej stabilności logowania na podstawie tych prób. Samodzielnego signup, nowych kalkulacji Forecast i rzeczywistego429 nie generowano. Ograniczenia/licencja dostawcy oraz niezależne uprawnienia rodziców do15.01.2027 pozostają wiążące. Osobisty odbiór Ownera nie jest deklarowany.
 
 Nie powtarzano kontrolowanego Source/main CI po dodatniej kwalifikacji. Ponowiono tylko zależny verifier po pojawieniu się natywnego dowodu. Jedna produktowa poprawka, jeden rekord dopuszczenia, jedno factual closeout; brak nowego deploymentu runtime, Codespace lub usługi. Koszt nowych zasobów infrastruktury: 0 USD; nie jest to odczyt rozliczenia CI. Niezależne prace i poprawki onboardingu zachowane.
+
+## C03 — trwały kontrakt produktowy Benchmark Findera
+
+| Pole | Stan projektu z 04.12.2026 |
+|---|---|
+| Karta / rewizja DESIGN | v1.2-draft.1 · WORKING / NOT_ACCEPTED · BSDC v1.3, obszary A–F |
+| initiativeId / profil / Owner | `BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY` / SG2 / Owner produktu SpendGuru |
+| Authority / ścieżka | `profitia/SG-dev/main` / `Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY.md` |
+| Poprzednia zweryfikowana rewizja | `55857724efc737690925deaffab1724565013540` · [PR #1485](https://github.com/profitia/SG-dev/pull/1485) |
+| Środowisko i mandat | Development · wyłącznie DESIGN i zapis Karty · `SG2-FINDER-PRODUCT-CONTRACT-DESIGN-20261204` |
+| Akceptacja projektu i roadmapy | OCZEKUJE · decyzje biznesowe DEC-01/02 zapisane poniżej · rewizja akceptacji C03 jeszcze nie istnieje |
+| BUSINESS_OUTCOME / formalny closeout / AS_BUILT_STATUS | C03 DO_POTWIERDZENIA / NIE_ROZPOCZĘTY / PLANNED · w tej samej [ścieżce AS-BUILT](BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md) |
+| Ostatni AS-BUILT | [v1.1, C02, 04.12, dokładna rewizja 62a86d21](https://github.com/profitia/SG-dev/blob/62a86d21dc3f28a7aae9d696983495484a7f051b/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md) · [v1.0, freeze C01](https://github.com/profitia/SG-dev/blob/fc197937693ba0caccb06f626a875bd9c823c9ac/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md) |
+| Workspace / odtworzenie | Projektowanie w izolowanym checkoucie authority. Historyczny dedykowany Codespace C01 był zatrzymany. Przy właściwym mandacie sprawdzić jego dostępność, wznowić z czystego checkoutu i istniejącej konfiguracji według [runbooka](../../../runbooks/parallel-development-workspaces-v1.md). Rzeczywista ścieżka devcontainer, płatnik i gotowość połączeń do potwierdzenia przed użyciem. |
+| Prywatne Preview | DO_USTALENIA w C03/E2 · odnotować dokładny SHA, prywatną widoczność, host/port, bindingi oraz próbę uprawnionego i izolację; dostęp kontrolowany |
+| Ciągłość | §6.6 · proponowane `BSDC-20261204-SG2-BENCHMARK-FINDER` stanowi referencję dyspozycji Ownera. C01 i C02 zajęte. Trzy żądane etapy E1–E3 otrzymują identyfikatory C03/E1–E3. |
+
+### C03.1 Potrzeba, zakres i stan rzeczywisty
+
+Osoba uprawniona do Findera ma móc znaleźć dopuszczony benchmark, wybrać kandydata i użyć aktualnych, rzeczywistych danych liczbowych do oceny rynku. Wyszukiwanie, tryb podstawowy i zaawansowany, kryteria, kandydaci, metadane, kontekst, wybór, zakresy, wykres, liczby i kwalifikacja pozostają powierzchnią produktową. Celem delty jest domknięcie ścieżki liczb od pierwszego otwarcia aż po trwałe aktualizacje. Zakres nowych zmian obejmuje brakujące zachowania, komunikaty o historii i testy kontraktu. UI pozostaje związane z [istniejącym kanonem MagicPath](https://www.magicpath.ai/files/460628300646219776); kwalifikacja dotkniętych stanów w E2. C03 obejmuje Development. Odrębne decyzje i ownership Forecasts, PCI, ZSRIR, innych konsumentów, Staging i Production pozostają we właściwych kartach.
+
+Powiązane kontrakty:
+
+- [ZSRIR](BSDC-20261122-ZSRIR-BENCHMARK-FINDER.md) zachowuje własną tożsamość wielodostawczą, rolę Market Data, pochodzenie, częstotliwość i zasady oficjalnych danych. Integracja wybiera istniejący adapter po tożsamości dostawcy. Polityka Macrobond ma zakres Macrobond.
+- [PCI](BSDC-20261201-SG2-PRICE-CHANGE-INDEX.md), [BQL](../../../v1.0-benchmark-qualification-layer-business-and-architecture-canon.md) i [PCI Methodology](../../../v1.0-pci-smart-preparation-and-reference-methodology-business-and-architecture-canon.md) pozostają źródłami kwalifikacji znaczenia ekonomicznego i gotowości właściwej dla modelu. Metadane, dostęp do liczb i gotowość modelu są niezależnymi stanami. Odczyt historii pozostaje dostępny uprawnionemu użytkownikowi niezależnie od przydatności do PCI.
+- [Precomputed Forecasts](BSDC-20261123-SG2-PRECOMPUTED-FORECASTS.md) zachowuje własne przygotowane odczyty i tożsamości portfela. Wybór serii aktualizuje tylko historię rynku właściwej tożsamości. Forecasts sam zarządza aktualnością przygotowanych prognoz, harmonogramem i dowodami. [PR #1442](https://github.com/profitia/SG-dev/pull/1442) pozostaje pracą Forecasts.
+- [Market History Ingestion](../../../../apps/sg-runtime/docs/market-history-ingestion.md) opisuje mechanizm i jego pierwotny stan kandydata. [Odebrana instalacja i realne readbacki WTI/Brent z 02.11](https://github.com/profitia/project-history-repository/blob/36aee8dd5406d5df73b08fb727437fc91583078b/history/2026/11/02/2026-11-02-11-47-14Z__sg2-sg2-market-history-controlled-release-20261102/handoff.md) potwierdzają historyczną gotowość. Aktualna gotowość zwykłej roli, bindingów i uprawnienie nowego konsumenta wymagają odrębnej kwalifikacji.
+
+#### Dowód FAIL i chronologia
+
+| Dowód | Ustalenie i granica |
+|---|---|
+| Mechanizm sprzed native | [Resolver sprzed PR #455](https://github.com/profitia/SG-dev/blob/97b746804558b314b945d2fbc31898b2f1e75626/apps/sg-runtime/lib/benchmark/service.ts#L71-L72) uruchamiał read-through. Pakiet z 13.08 wskazuje rzeczywisty zimny przypadek `uscaes0301`, 10 576 zapisanych obserwacji. [Historyczny cache](https://github.com/profitia/SG-dev/blob/c51a89d8619a9d61105c9d1aa8b54644fe390d0a/apps/sg-runtime/lib/market-data/service.ts#L517-L540) pozwalał pominąć dostawcę przy świeżym pełnym pokryciu. BF-06 jest wymaganiem docelowym, odrębnym od dawnych gwarancji. |
+| Zmiana źródła | [PR #455](https://github.com/profitia/SG-dev/pull/455) scalony 17.10 o 21:38:44 UTC. Preview `f9daf7d2c51a70352b2c5054c4717bfb832521d6`, analytics `8eeccfcd32ed7b3c9b7b53429a7deee512d4e810`. [Oryginalny zapis](../../../evidence/2026-10-17-sg2-stored-market-preview.md) opisuje native opt-in z domyślną flagą OFF i istniejący tryb legacy. [Odczyt 20.10](../../../evidence/2026-10-20-e1-development-release-readiness.md) potwierdził obecność roli i schematu Market Read, co dowodzi przygotowania źródła. |
+| Aktywacja na Development | **Pierwsza aktywacja NOT_ESTABLISHED.** Najwcześniejszy zweryfikowany dowód działania analytics stored-only to chroniony odczyt HTTP 200 na Development 03.11 o 04:38:39 UTC, 260 zapisanych punktów, bez akwizycji, na artefakcie `b4023cb02e10fc7045f8b2bc173224ae3da3cb5a` / `dep-dbkftnfb9u1s73bvjrj0`. [Dowód PHR i konfiguracja](https://github.com/profitia/project-history-repository/blob/36aee8dd5406d5df73b08fb727437fc91583078b/history/2026/11/03/2026-11-03-04-50-33Z__sg2-sg2-finder-forecast-live-verification/handoff.md). Kod tego artefaktu wiąże oba endpointy z tym samym readerem. Pozytywny odczyt runtime potwierdzono wówczas dla analytics. Przejrzana historia usługi Render wskazuje ostatni wcześniejszy artefakt z trasą legacy: [deploy 19.10, `c55c5510`](https://dashboard.render.com/web/srv-dapa3tid0e5s73f8bc5g/deploys/dep-dbaqkap42hec73cbocig), zakończony o 05:27:56.351 UTC, oraz pierwszy deploy obejmujący oba warianty stored-only: [20.10, `05a7d705`](https://dashboard.render.com/web/srv-dapa3tid0e5s73f8bc5g/deploys/dep-dbbkajrrjlhs73ei6q0g), zakończony o 10:43:29.794 UTC. Ten kod wymaga aktywnej flagi. Dla analytics przedział pierwszej możliwej aktywacji na tej usłudze to 20.10 10:43:29.794 – 03.11 04:38:39 UTC. Render potwierdza zakończony rollout `dep-dc7ipntg1s2s73e3vsg0` z SHA `c51a89d8` 01.12 o 20:27:05.469 UTC oraz odbiór UI tego samego wieczoru. Kolejny deploy tego samego SHA `dep-dc88umh5efls73diovhg` wszedł live 02.12 o 21:37:18.313 UTC. Są to dowody wdrożeń wersji z kodem stored-only. Do ustalenia pierwszego przełączenia potrzebny jest wspólny dowód właściwego artefaktu, aktywnych flag/bindingów oraz chronionej trasy na historycznym deployu. Próbę uzupełnienia zaplanowano w C03/E1-T01. |
+| Obecny przepływ | [Kompozycja c51](https://github.com/profitia/SG-dev/blob/c51a89d8619a9d61105c9d1aa8b54644fe390d0a/apps/sg-runtime/lib/platform/private-runtime.ts#L236-L249) wstrzykuje do preview i analytics `createStoredMarketHistoryReader`; właściwy kod odpowiada odczytanemu main. [Stored Reader](https://github.com/profitia/SG-dev/blob/c51a89d8619a9d61105c9d1aa8b54644fe390d0a/apps/sg-runtime/lib/market-data/stored-read.ts) realizuje READ ONLY oraz `STORED_HISTORY_NOT_AVAILABLE` przy braku obserwacji. [Frontend](https://github.com/profitia/SG-dev/blob/c51a89d8619a9d61105c9d1aa8b54644fe390d0a/apps/sg-runtime/components/benchmark-finder/benchmark-finder-client.tsx#L1815-L1824) może pominąć ponowne preview dla stanu ready; pamięta także negatywną eligibility. Wyboru kandydata z Writerem nic dziś nie łączy. |
+| Reprodukcja 04.12 | Wyszukiwanie `Gray and Ductile Iron Castings` zwróciło cztery rzeczywiste pozycje, w tym `bls_wpu101504`. O 14:52:21 UTC zwykła rola odczytu stwierdziła 0 serii i 0 obserwacji dla czterech kandydatów przy aktualnej instalacji. Kontrolna copper miała 10 130 obserwacji. Audyt zawiera dopuszczoną intencję i niepowodzenie odczytu. Brak danych liczbowych wykluczył wykres tej serii, choć metadane pozwalały ją zakwalifikować w PCI. Licencjonowana dostępność wartości BLS u dostawcy pozostaje do sprawdzenia. SQL037 dotyczy delegacji Discovery i nie zmienia tego toru historii. |
+| Materiał do reuse | Istniejący pakiet `finder-missing-history-diagnosis-20261204`, PMOS `SG2-FINDER-MISSING-ANALYTICS-DIAGNOSIS-20261204` / `cmx93dxwj0000qlkr9oy3jaxn`. `diagnosis.json` SHA-256 `a7dbb1342869509578ace74f1cafea8e13ea1fde4129d10766b344e124865b29`. `historical-recovery/reconstruction.json` SHA-256 `f80b59667b45ff8e5ac1bff7590f9c2008c9d80deb34905823d8c02febdd682c` oraz 20 odzyskanych plików: sierpniowe źródło, SG2 sprzed native, bieżące native i istniejący Writer. Reuse manifestów i korelacji podczas kwalifikacji. Źródłowy audyt ma odrębny status PMOS REGISTERED, finalny closeout nie został wykonany. |
+
+### C03.2 Decyzje Ownera i kontrakt biznesowy
+
+**DEC-01 — Access by Presence.** Autoryzowany dostęp do modułu i bieżący kontekst organizacji uprawniają do całej standardowej pracy w Finderze. Dotyczy wyszukiwania, kandydatów, metadanych i kontekstu, wyboru, pełnej historii, zapisu, ponownego otwarcia, odświeżenia, wykresu i liczb. W tych operacjach użytkownik nie ma dodatkowej weryfikacji tożsamości E1, ponownego potwierdzenia ani niezależnego wygasającego uprawnienia operacyjnego. Logowanie, aktualna autoryzacja modułu, odwołanie, izolacja użytkownik–organizacja i audyt zachowują moc. Serwer wiąże każdą operację z autoryzowaną sesją i zakresem. Bieżące kontrakty E1 stosują odrębne dopuszczenia operacji i czasy ważności. C02 automatyzuje jeden grant delegacji, a zadanie C03/E1-T03 ma uzgodnić systemowe rozwiązanie z ARCHITECTURE/GSL. Wymaga ono przyjęcia przez właściwych ownerów przed adopcją w E2. Obecne zabezpieczenia stosować do czasu przyjęcia i zakwalifikowania następcy.
+
+**DEC-02 — Permanent UNMETERED Macrobond Access.** Każdy uprawniony obecny i przyszły użytkownik oraz każda uprawniona organizacja korzysta z całej ścieżki Macrobond w Finderze permanentnie UNMETERED. Polityka obejmuje Discovery, metadane, pełną akwizycję, zapis, ponowne otwarcie i odświeżenie. Liczniki służą wyłącznie audytowi, analityce i telemetrii. Brak budżetów na użytkownika/organizację/operację, historycznych progów i pul dobowych, tygodniowych, miesięcznych i rocznych, biznesowego expiry, ręcznych odnowień przez Ownera i dodatkowych zgód Ownera na standardowe wykonanie. Dopuszczone poświadczenia, bindingi, lease serwisowe i licencja zachowują cykl techniczny, odwołanie i audyt. Odnowienie i rotacja mają się odbywać automatycznie w granicach dopuszczonego kontraktu. Ograniczenia i licencja dostawcy, obsługa 429/Retry-After i kontrola współbieżności stanowią techniczne warunki pracy, bez przeliczania ich na pule biznesowe. Wygaśnięcie niezależnych historycznych praw odnotowanych w C02 wymaga kwalifikacji trwałego modelu, nawet gdy istniejące liczniki nadal wykazują tryb UNMETERED.
+
+Kontrakt C03 podlega akceptacji całej rewizji projektu. BF-11/BF-12 i szczegóły fallbacku są rekomendacją projektową. BF-16–BF-23 i aktualizacja BF-13 wynikają z decyzji Ownera.
+
+| ID | Zachowanie biznesowe |
+|---|---|
+| BF-01 | Wyszukiwanie wszystkich dopuszczonych benchmarków z zachowaniem istniejących trybów i kryteriów. |
+| BF-02 | Rzeczywiści kandydaci, metadane i kontekst z poprawną tożsamością serii, jednostką i częstotliwością. |
+| BF-03 | Każde otwarcie kandydata Macrobond automatycznie uruchamia autoryzowany cykl historii. |
+| BF-04 | Pierwsze otwarcie pobiera pełną dopuszczoną historię dostępną u dostawcy. Zakres wykresu wpływa na projekcję. |
+| BF-05 | Historia, tożsamość, stan świeżości, provenance i rewizje utrwalane przez Canonical History Writer. Odczyt po zapisie potwierdza trwały wynik. |
+| BF-06 | Każde nowe logiczne otwarcie sprawdza aktualny stan u dostawcy, także w tej samej sesji i przy identycznym zakresie. |
+| BF-07 | Nowe obserwacje dopisują się, korekty stosują reguły kanonicznej rewizji. Oryginalne daty nie znikają wskutek niepełnego wyniku dostawcy. |
+| BF-08 | Wykres i liczby używają tej samej tożsamości, jednostki, zakresu i wersji potwierdzonych danych. Metryki zachowują istniejącą definicję. |
+| BF-09 | Cache przyspiesza projekcję i odczyt. Wyłącznie aktualny cykl realizuje wymóg BF-06. |
+| BF-10 | BQL i PCI rozpoznają znaczenie i przydatność oddzielnie od pokrycia historii oraz gotowości do obliczeń. |
+| BF-11 | Rekomendacja: awaria odbioru, zapisu lub dostawcy zachowuje ostatnią potwierdzoną historię i provenance. |
+| BF-12 | Rekomendacja: jawne pobieranie, nieudane odświeżenie, ostatnie potwierdzenie i brak historii. Ochrona dostępu ma pierwszeństwo przed fallbackiem. |
+| BF-13 | Zachować gwarancje E1, Identity, Source, UNMETERED, delegacji, izolacji, odwołania i audytu. Docelowa adopcja E1 realizuje BF-16–BF-23 przez wspólny kontrakt autoryzacji modułu. |
+| BF-14 | Operacja generyczna dla dopuszczonych tożsamości serii. BLS, oil, copper i WTI są przykładami kwalifikacyjnymi. |
+| BF-15 | Materialne zmiany Findera i jego zależności kwalifikują dotknięte zachowania BF zgodnie z mapą regresji. |
+| BF-16 | Dostęp do całej standardowej funkcjonalności wynika z autoryzowanego dostępu do modułu. |
+| BF-17 | Nowy użytkownik i nowa uprawniona organizacja uzyskują dostęp przez zwykły onboarding produktu, bez konfiguracji Findera i indywidualnego przydzielania limitów. |
+| BF-18 | Standardowe działania nie uruchamiają dodatkowej weryfikacji tożsamości użytkownika ani niezależnych wygasających dopuszczeń operacyjnych E1 użytkownika. |
+| BF-19 | Discovery, metadata i context, History Ingestion oraz History Refresh działają jawnie i permanentnie w trybie UNMETERED dla wszystkich uprawnionych. |
+| BF-20 | Wolumen i upływ wcześniejszych okien biznesowych nie odmawiają dostępu. Liczniki wyłącznie obserwacyjne, bez nowych limitów aplikacyjnych. |
+| BF-21 | Automatyczna ciągłość poświadczeń i uprawnionych bindingów serwisowych bez interwencji Ownera dla zwykłej pracy. 429, backoff, licencja i kontrola techniczna zachowane. |
+| BF-22 | Dostęp prywatny, aktualna sesja i domena organizacji, skuteczne odwołanie, sprawdzalna tożsamość serwisu i audyt. Licencjonowana historia współdzielona wyłącznie zgodnie z Source; dane prywatne pozostają w tenant. |
+| BF-23 | Cały kontrakt utrzymuje się po restarcie i redeployu. Kolejne wydania chronią go przez stosowalne dowody regresyjne. |
+
+### C03.3 Architektura rekomendowana — REUSE + INTEGRATION
+
+1. **Otwarcie.** Zdarzenie wyboru/ponownego rozwinięcia karty po zamknięciu tworzy logiczny cykl dla dopuszczonej serii i zakresu uprawnionego aktora. Rerender, zmiana zakresu, podwójne żądanie, nakładające się odczyty i retry tego samego cyklu korzystają z jego wyniku. Spóźniona odpowiedź poprzedniego wyboru nie zastępuje nowej karty. Wywołanie realizuje autoryzowana orkiestracja serwerowa z wiązaniem do bieżącej sesji i organizacji. Browser dostarcza intencję, a serwer ustala canonical ID, Source i tożsamość techniczną.
+2. **Producent i konsument.** Finder pozostaje konsumentem. Istniejący History Writer prowadzi licencjonowaną akwizycję przez swój zamknięty Source i klienta Macrobond. Wywołanie zapisuje pełne dane, weryfikuje je odrębną zwykłą rolą czytającą, zwraca potwierdzoną wersję/receipt. Stored Market Reader pozostaje READ ONLY na odrębnej roli i bindingu. Preview, eligibility i analytics współdzielą jeden uzgodniony wynik kanoniczny, z kontrolą wersji/digestu przy rozdzielonych odczytach. Zmiana zakresu prezentacji może ponownie czytać tę wersję bez nowej akwizycji. Odczyt świeżych danych następuje po potwierdzonym zapisie. Własność globalnej licencjonowanej historii i prywatnego kontekstu są rozdzielone.
+3. **Trwałość.** Wykorzystać `refresh(seriesId, runId)`, atomowy `apply_history`, istniejące obserwacje, provenance i rewizje. Trwały klucz cyklu i potwierdzony receipt zapewniają bezpieczny replay dla identycznego wejścia. Rozdzielić cykle użytkowników oraz koordynować zapis po kanonicznym ID między instancjami, tak by starsza odpowiedź nie nadpisała nowszego obrazu. Kolejne świadome otwarcie wykonuje samodzielny check. Deduplikacja wewnątrz cyklu jest dopuszczona, a jednoczesne niezależne otwarcia zachowują własny audyt i potwierdzają świeżość zgodnie z BF-06. Zweryfikować existing registry/locking, atomowość, zamknięcie audytu i obsługę wyniku niejednoznacznego przed retry. Ponowienie po niepewnym wykonaniu zaczyna się od readbacku statusu, a nie od ponownego zapisu.
+4. **Fallback do akceptacji.** Po potwierdzonym błędzie/429 wyświetlić ostatni prawidłowy zestaw z tym samym statusem dla wykresu i metryk. Rozróżnić czas ostatniego udanego sprawdzenia od daty ostatniej obserwacji. Jeżeli historia nigdy skutecznie się nie zapisała i brak poprzedniej wersji, komunikat wskazuje brak liczb i możliwość ponowienia. Prawdziwe zero pozostaje zerem, null pozostaje brakiem obserwacji, a publikacja nowszych danych pojawia się po ich readbacku. Fail-closed przy utracie uprawnienia. 429 stosuje uzgodniony backoff, błędna odpowiedź nie zmienia historii, utrata sesji nie udostępnia danych z pamięci. Osobno uzgodnić oczekiwanie UI, maksymalny czas odpowiedzi wynikający z istniejącego transportu i dozwolony fallback licencyjny. W okresie odświeżania UI może pokazać potwierdzoną poprzednią wersję z jawnym statusem trwającej aktualizacji.
+5. **Kwalifikacja techniczna.** Sprawdzić usługę i rzeczywisty SHA, konfigurację i flagi, Branch/DB i oddzielne ograniczone role, digest instalacji i ACL, Source/provider/lease per Discovery i History, decyzje/obsługę żądań w Root, trwały stan cyklu, limity transportu i zakres licencji. Znane ograniczenia kandydata Writera obejmują 8 MiB i 100 000 obserwacji. Potwierdzić bieżącą stosowalność. Dla historii przekraczającej techniczną granicę zakwalifikować dopuszczone stronicowanie/transport lub wykazać jawny brak spełnienia BF-04. Truncation jako PASS jest wykluczone. Odbiór licencji, dojście do pełnego wyniku i uprawnienia operatora pozostają warunkami etapów.
+6. **Koszt i odzyskanie.** Reuse istniejących usług, DB, ról, klienta, readbacku, Sentry/Source telemetry i prywatnego workspace. Brak planowanego zakupu lub nowej infrastruktury. Sprawdzić pojemność i koszt rzeczywistych źródeł przed obciążeniem. Planowanie orientacyjne po dostępności dowodów i współpracy ownerów: E1 pół–jeden dzień pracy, E2 2–4 dni, E3 jeden–dwa dni przy gotowej ścieżce wydania. Osobno odnotować oczekiwanie na kwalifikację architektoniczną, licencję i rzeczywistą publikację/korektę dla testu. Odzyskanie używa LKG i wyłączenia nowego związania orkiestracji we właściwej procedurze, z zachowaniem historii, rewizji i audytu, z readbackiem. Historyczny read-through z bezpośrednim klientem i uprzywilejowany zapis są poza rozwiązaniem.
+
+```text
+Canon/proposals/bsdc/SG2/
+  BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY.md       SG2, routing GSL
+  BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md  przyszły freeze, SG2/GSL
+apps/sg-runtime/                                    SG2, istniejące ścieżki konsumenta
+  components/benchmark-finder/benchmark-finder-client.tsx  zdarzenie otwarcia i stan
+  lib/benchmark/{service,preview-handlers,analytics-eligibility-handlers}.ts
+  lib/platform/private-runtime.ts                  kompozycja E1 i Source
+  lib/market-data/{stored-read,history-runtime,history-ingestion,history-source}.ts
+  scripts/run-market-data-hydration.ts              istniejący klient Writer
+  prisma-market-data/private-read/                 istniejące granice SQL
+  tests/                                           celowana kwalifikacja w istniejącym CI
+packages/platform-contracts/                        ARCHITECTURE, producent E1/Source
+  migrations/access/                               aktualne polityki i delegacje
+Canon/registries/                                  GSL, kontrakty/routing
+```
+
+Publikacja DESIGN obejmuje jedną Kartę na `SG2-BASE-019`, owner ścieżki Governance Source Layer, profil SG2, ALIGNED. Pozostałe pozycje to mapa zależności i możliwych zmian. Gdy E1 ustali konkretne zmieniane pliki i skutki, dopuszczenia Source, Code Routing, GSL i ewentualny G1 mają wynikać z aktualnego ownership. Wstępny wpływ implementacji R3/R4 ze względu na dostęp, Source i trwałe dane. Publikacja chronionego dokumentu podlega zwykłym kontrolom governance. Wąski tryb R1 i automatyczny merge nie są założeniem. Oddzielnie kwalifikować pełną deltę wydania od LKG.
+
+### C03.4 Checklista BSDC v1.3 — 29 kryteriów
+
+Historyczne statusy A–F C01 pozostają zapisane powyżej. Tabela pokazuje stosowalność do delty C03 i dokumentuje ponowną ocenę miejsc, w których zmieniły się wejścia.
+
+| ID | Status DESIGN | Podstawa i pozostałe ustalenie |
+|---|---|---|
+| A1 | USTALONE | Rzeczywisty użytkownik znajduje BLS, ale nie otrzymuje historii, wykresu ani metryk. |
+| A2 | USTALONE | Owner SG2, wszyscy obecni i przyszli użytkownicy i organizacje uprawnione do Findera. |
+| A3 | USTALONE | BF-01–23 i C03-FINAL-01–12 określają konkretny rezultat. |
+| A4 | USTALONE | Domknięcie istniejącego procesu, bez rozbudowy zakresu biznesowego. |
+| B1 | USTALONE | C01/C02, sąsiednie karty, BQL, kontrolowany Writer i odzyskany materiał. |
+| B2 | CZĘŚCIOWE | FAIL dla BLS i luka po wyborze potwierdzone. Pierwsza aktywacja i aktualne bindingi kwalifikowane w E1. |
+| B3 | USTALONE | Reuse/extension istniejącej orkiestracji i integracja Writera. Nowy klient, infrastruktura i rollback native zwiększałyby powierzchnię, koszty i ryzyko. |
+| B4 | REKOMENDACJA | Minimalna adopcja Writera i wspólnej granicy autoryzacji modułu. |
+| C1 | USTALONE | Search → kandydat → cykl → Source/Writer → readback → wykres/metryki. |
+| C2 | REKOMENDACJA | Pełna historia, korekty, retry, concurrency, 429, brak historii, odwołanie i fallback BF-11/12. |
+| C3 | USTALONE | Istniejący Finder; dalsze cykle w PDR. Odrębne ownership i roadmapy konsumentów. |
+| C4 | CZĘŚCIOWE | Zachowanie istniejącego UX i wzorca MagicPath. Dotknięte stany loading/stale/empty, klawiatura i responsywność w E2. |
+| C5 | USTALONE | Systemowy odbiór BLS plus oil/copper/WTI i nowy onboarding. |
+| D1 | USTALONE | SG2 Finder/Market Data, ARCHITECTURE E1/Source, GSL routing, Identity/Platform właściciele obowiązujących kontraktów. |
+| D2 | CZĘŚCIOWE | PDR ALIGNED SG2-BASE-019; zakres źródła i ścieżki producenta doprecyzuje E1. |
+| D3 | USTALONE | Drzewo istniejących ścieżek i warunek dokładnego routingu przy zmianie. |
+| D4 | CZĘŚCIOWE | Granice konsumenta/Writera/Readera ustalone; format, synchronizacja, świeżość i replay receipt do kwalifikacji. |
+| D5 | CZĘŚCIOWE | Polityka docelowa DEC-01/02 zatwierdzona jako wymaganie, konflikt E1 i adopcja otwarte. |
+| D6 | CZĘŚCIOWE | Development, istniejące zasoby, monitoring/LKG; czas, licencja, bindingi i prywatne Preview do kwalifikacji. |
+| E1 | USTALONE | Trzy etapy z kompletnymi rezultatami. |
+| E2 | USTALONE | Każdy etap ma cel, komponenty, scenariusze i dowody. |
+| E3 | USTALONE | Ownerzy i wymagane zależności/mandaty w roadmapie. |
+| E4 | USTALONE | Business DoD, kontrolowane próby, realny BLS i selektywne CI. |
+| E5 | USTALONE | Estymaty po gotowości, warunki kosztowe, krytyczne zależności. |
+| E6 | USTALONE | Roadmapa, taski, dowody, rejestr, STOP, przyszły FINAL-AS-BUILT i handoff w tej Karcie. |
+| F1 | USTALONE | DEC-01/02, historia, otwarte wybory i granice dowodów w C03. |
+| F2 | CZĘŚCIOWE | Routing dokumentu zweryfikowany; zgodność docelowego E1 i dotkniętych stanów UX wymaga uzgodnienia/kwalifikacji. |
+| F3 | OCZEKUJE | WORKING / NOT_ACCEPTED. Wymagana akceptacja projektu i roadmapy na dokładnej odczytanej rewizji, odrębna od decyzji biznesowych DEC-01/02. |
+| F4 | USTALONE | Konkretny handoff C03/E1, zadania, rejestr, reguły i braki poniżej. |
+
+### C03.5 Roadmapa, etapy i taski
+
+**C03/E1 — Canonical Baseline & Regression Qualification.** Owner wykonawczy SG2, przy współpracy ARCHITECTURE/GSL, Identity, Source i Market Data. W osobno zleconym E1 użyć całości ważnych dowodów i dołożyć tylko brakujące odczyty/kwalifikację. Wynik etapu obejmuje przypięty baseline live/kodu, reprodukowalne FAIL z korelacją, gotowość trybu Writer, potwierdzony zakres licencyjny do E2, formę systemowej adopcji DEC-01/02 oraz jasno oznaczone pozostałe niewiadome.
+
+| Task | Owner | Zależność | DoD i dowód |
+|---|---|---|---|
+| C03/E1-T01 | SG2 / release operator | mandat E1; istniejący pakiet | Zrekonstruować chronologię preview i analytics z artefaktu, rzeczywistych flag/bindingów i aktywnej trasy. Wskazać pierwsze potwierdzenie lub najwęższy uzasadniony przedział i konkretny brak. Dowody Render/konfiguracji/SHA. Ponownie użyć FAIL BLS, a odtworzyć tylko niepokryte kroki. |
+| C03/E1-T02 | SG2 Market Data / Source | mandat E1, równolegle T01/T03 | Zweryfikować fizyczne bindingi obu ról, ACL, licencję i kompletność BLS, aktualność receipts, UNMETERED Discovery/History od Root do Source, rotację i zależności techniczne. Pokazać read-only lub istniejący dowód zwykłej roli i mapę braków; odrębna zgoda dla chronionego testu live, jeżeli potrzebny. |
+| C03/E1-T03 | ARCHITECTURE, GSL, Identity i SG2 | mandat E1; równolegle z T01/T02 | Zmapować odrębne E1/metadata/read/dispatch, produkt i rodziców SQL037. Uzgodnić systemową projekcję i odwołanie na podstawie dostępu do modułu, ciągłość bez indywidualnych expiries i natywnych ponownych weryfikacji. Zapisać decyzję i dokładną ścieżkę producenta. Jeżeli aktywny standard wymaga zmiany kanonu, poprowadzić osobny zależny routing i konieczną decyzję właściwego ownera. |
+| C03/E1-T04 | SG2 + Market Data | T01–T03; etapowy STOP po rozliczeniu | Zamknąć definicję cyklu, projekcji, błędu i kwalifikacji. Przypiąć reprodukowalne FAIL dla zimnej serii/reopen, zakres dowodów, kontrakt konsumenta, klasę ryzyka, potrzebne dopuszczenia i zależności E2. Rozliczyć bez oznaczania niezweryfikowanej gotowości jako PASS. |
+
+**C03/E2 — End-to-End Functional Recovery.** Owner SG2, wdrożenie producenta przez właściwy profil tylko w osobno dopuszczonym zakresie. Wejście po rozliczeniu E1, własnym mandacie E2 i stosowalnej decyzji ARCH/GSL. Wynik etapu to rzeczywisty prywatny Preview z działającą ścieżką od wyboru po kanoniczny readback, z pozytywnymi i negatywnymi dowodami. Jeżeli brak dopuszczenia blokuje część dostępu, postęp niezależny rozliczyć częściowo i pozostawić odpowiednie kryterium otwarte.
+
+| Task | Owner | Zależność | DoD i dowód |
+|---|---|---|---|
+| C03/E2-T01 | SG2/Market Data, Source | E1-T02/T04, mandat E2 i dokładne Source | Włączyć autoryzowaną orkiestrację przez istniejący Writer. Pełny zakres, trwały cycle ID, atomowa korekta, readback i równoległość w zwykłych rolach; dowody receipts, kontrolowane retry i rzeczywistej historii. |
+| C03/E2-T02 | ARCHITECTURE, GSL/Identity, SG2 konsument | E1-T03, wymagane dopuszczenia; może postępować obok T01 | Adopcja BF-13/16–23 zgodnie z kontraktem producenta. Nowy użytkownik i organizacja, wszystkie operacje objęte jawnym UNMETERED, automatyczna ciągłość, odwołanie i izolacja. Dowody onboarding, kontrolowany zegar i dane audytu. |
+| C03/E2-T03 | SG2 Finder | kontrakt E2-T01, odbiór po T01/T02 | Jeden cykl przy otwarciu, revalidation po reopen, wspólne dane wykresu/liczb, poprawna zmiana zakresu, stany fallbacku zgodne z akceptowanym wzorcem. Dowód komponentowy i działającego prywatnego Preview, z BQL/PCI odrębnie. |
+| C03/E2-T04 | SG2 QA i operator Preview | T01–T03; osobne dopuszczenie rzeczywistego źródła i zdefiniowane dane Preview | Zweryfikować prywatność i autoryzację Preview, pełne BLS cold/warm, aktualizację i korektę lub przyjęte kontrolowane dowody oraz regresję alternatywnych funkcji. Zapisać SHA, receipty, wyniki, koszty i braki przed STOP E2. |
+
+**C03/E3 — Permanent Regression Protection & Release.** Owner SG2 z operatorami Development i właściwymi ownerami GSL/Source. Osobny mandat E3, rozliczone E2, gotowość release i pełna delta względem LKG. Etap kończy się rzeczywistym PASS dla Business DoD, technicznym wydaniem, odbiorem i końcową publikacją. Różne klasy ryzyka zachowują własne kontrole wraz z zasadą reuse ważnych dowodów.
+
+| Task | Owner | Zależność | DoD i dowód |
+|---|---|---|---|
+| C03/E3-T01 | SG2 QA / ARCHITECTURE dla wspólnych kontraktów | mandat E3, wynik E2 | Trwałe testy BF przypięte do istniejących powierzchni. Zimny przypadek łapie odpięcie akwizycji, warm łapie cache, ACL/UNMETERED łapią cofnięcie polityki. Weryfikacja zmian i dowodów na bieżącym kandydacie. |
+| C03/E3-T02 | SG2 release / GSL/Source | T01, kwalifikacja dokładnej delty i release | Najkrótsza aktywna dopuszczona ścieżka. Działający Development, kwalifikacja rzeczywistego artefaktu, zgodność bindingów, LKG i runbook rollback/probe. Dowód PR/SHA/CI/deploy/config z niezależnym odczytem. |
+| C03/E3-T03 | SG2 QA / Owner produktu | T02 i gotowość testów realnego źródła | Pełny Business DoD na faktycznym runtime, z przypiętymi dowodami dla przypadków obserwowanych na żywo i kontrolowanych. Przekazanie do odbioru z dokładnymi wynikami. |
+| C03/E3-T04 | SG2 / GSL | T03, właściwy odbiór | `FINAL-AS-BUILT` w stałej ścieżce, kumulatywne dane biznesowe i technologiczne, konkretne SHA/receipts, frozen commit, readback authority, aktualizacja Karty i LCC. Kanoniczny profilowy closeout PMOS/PHR/MEMOROS i rozliczenie kosztów. |
+
+**Development First i STOP.** Zastosować [Universal v1.3](../../../../docs/agent-instructions/profitia-universal-project-execution-v1.3.md), [Full Autopilot v2](../../../../docs/agent-instructions/full-autopilot-v2.md), [BOE v1.1](../../../../docs/agent-instructions/business-outcome-engineering-v1.1.md) i [AS-BUILT optymalizacji](../ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md) albo aktywnych następców. Po akceptacji rewizji Owner osobno zleca C03/E1, następnie E2 i E3 po rozliczeniu poprzednika. Równoległość i reuse są domyślne tam, gdzie wejścia, kontrole i ownerzy pozwalają. Przed drogimi operacjami jedno zbiorcze sprawdzenie ważności mandatu, uprawnień, Source, bindingów, dostawcy, kosztów i LKG na potrzebny okres. Dłuższy czas oczekiwania na publikację nie rozszerza mandatu. Synchronizować tylko faktyczne współdzielone punkty. Każdy etap dostaje własny taskId, rejestrację, dokładny routing i warunki STOP. Odrębne przyjęcie kodu, zmiana polityk/ACL, licencja, operacje z danymi i wydanie wymagają aktualnych podstaw.
+
+### C03.6 Mandatory Business DoD i ochrona regresji
+
+| ID | Warunek pełnego PASS i oczekiwany dowód | BF |
+|---|---|---|
+| C03-FINAL-01 | Prawdziwy dopuszczony benchmark BLS, preferowany `bls_wpu101504`, obecnie bez danych w DB. Tuż przed testem odczyt zwykłej roli wykazuje 0 serii i 0 obserwacji. Jeżeli seria została w międzyczasie zapisana, wykazać dodatkową nową licencjonowaną BLS cold oraz przejście dla odtworzonego przypadku. Użytkownik wyszukuje, ogląda metadane/kontekst i otwiera. Pierwsze pobranie pełnej historii nawet przy krótkim zakresie, potwierdzenie pierwotnego zakresu i liczby/digestu pełnego provider response oraz kanoniczny readback. Bez kasowania istniejącego zapisu dla testu. | BF-01–05, BF-14 |
+| C03-FINAL-02 | Zamknięcie i ponowne otwarcie w tej samej sesji i przy tym samym zakresie inicjuje dokładnie jeden nowy logiczny check. Retry/rerender/zmiana zakresu/preview+analytics nie namnażają go. Korelacja UI, Source i receipts. | BF-06, BF-08–09 |
+| C03-FINAL-03 | Rzeczywista nowa publikacja po wcześniejszym baseline: ponowne otwarcie potwierdzone przez dostawcę, nowa obserwacja w kanonie i zgodne metryki. Ustalić obserwowane okno publikacji przed wydaniem albo połączyć kwalifikację ze świeżą publikacją. | BF-06–08 |
+| C03-FINAL-04 | Korekta istniejącej daty rzeczywiście przechodzi przez ten sam pipeline i trwałą rewizję before/after. Użyć naturalnej rewizji dostawcy, jeśli dostępna, oraz deterministycznego fixture w tym samym kontrakcie, z dowodem zwykłych ról i realnego readbacku. Zaakceptować dowód kontrolowany dla korekty w projekcie lub odnotować oczekiwanie na zdarzenie realne. | BF-07 |
+| C03-FINAL-05 | Restart i redeploy zakwalifikowanego Development zachowują dane, receipty, poprawne odwołanie i UNMETERED. Ta sama idempotencja na ponowieniu, konkurencyjne sesje/instancje bez podwójnego efektu, starej nadpisującej wersji i przecieku. Dowód digestów, prób współbieżności oraz niezależny readback. | BF-05, BF-07, BF-21–23 |
+| C03-FINAL-06 | Wykres i liczby nad nim zgadzają się co do serii, dat, jednostek, zakresu i wersji. Awaria dostawcy i 429 zachowują ostatnią dobrą historię, pokazują błąd i aktualność. Cold bez danych daje jawny stan. Błąd zapisu lub audytu nie udaje success. | BF-08, BF-11–12 |
+| C03-FINAL-07 | Nowy użytkownik i nowa uprawniona organizacja przechodzą rzeczywisty standardowy onboarding, bez ręcznego seedowania uprawnień Findera, dodatkowego potwierdzenia tożsamości w zwykłych działaniach i indywidualnych limitów. Dowód nowego i starszego konta, a także odmowy dla gościa i odwołanej sesji/organizacji. | BF-13, BF-16–18, BF-22 |
+| C03-FINAL-08 | Jawne UNMETERED dla Discovery, metadanych i kontekstu, History Ingestion oraz History Refresh. Przekroczyć historyczne progi 50/1000 i wszystkie właściwe dawne daty/pule kontrolowanym zegarem i licznikami, bez konieczności masowego ruchu vendor. Pokazać audyt, brak biznesowej odmowy i realne standardowe operacje każdej ścieżki. | BF-19–20 |
+| C03-FINAL-09 | Kwalifikacja automatycznego odnowienia tokenu/lease i ważnego dopuszczenia technicznego bez Ownera; zachowane 429/backoff, ograniczenia provider/licencji, fail-closed i dochodzenie po audycie. Rzeczywisty dowód technicznej ciągłości plus kontrolowane skrajne przypadki. | BF-21–23 |
+| C03-FINAL-10 | Oil/copper/WTI i istniejące funkcje Findera działają. Zakresowo bez regresji E1, Identity, Source, UNMETERED, Forecasts, ZSRIR i PCI/BQL. PCI ocenia znaczenie odrębnie od liczb, a przygotowany Forecast pozostaje zgodny z własną tożsamością. | BF-01–02, BF-10, BF-13–15 |
+| C03-FINAL-11 | Wszystkie istotne scenariusze mają automatyczny lub uzupełniający rzeczywisty dowód według macierzy poniżej, aktywnej na przyszłe materialne zmiany. | BF-15, BF-23 |
+| C03-FINAL-12 | Faktyczny release i odbiór end-to-end na Development oraz dowody w Karcie. Stan funkcjonalny i formalny rozliczane oddzielnie. | BF-01–23 |
+| FINAL-AS-BUILT / C03 | Zaktualizowany istniejący dokument według BSDC §6.5, nowe immutable freeze, historyczne rewizje, PHR/PMOS i odczyt. | §6.5–6.6 |
+
+Status C03-FINAL-01–12 i FINAL-AS-BUILT C03: DO_POTWIERDZENIA. Plan dowodów wykorzystuje kontrolowane dane do przypadków zależnych od czasu, replays i odmów oraz faktyczną ścieżkę licencjonowaną jako osobny niezbędny dowód. Testy oil/copper/WTI wykrywają regresje istniejących danych. Zimny przepływ BLS stanowi obowiązkowy dodatkowy dowód kompletności.
+
+| Materialna zmiana | Minimalna proporcjonalna kwalifikacja |
+|---|---|
+| UI otwarcia, cache, wykres lub metryki | BF-02/03/06/08/09/11/12/14, cykl reopen, oba wyniki, reset stanu, zmiana zakresu, fallback i responsywność właściwych stanów. |
+| History Writer, Source transport, storage lub readback | BF-03–09/11–14/19/21–23, pełna historia, generic cold BLS, korekty, durable receipt, równoległość i zwykłe role. Ocenić wpływ konsumentów. |
+| Identity, E1, produkt, onboarding, polityki, delegacja/lifecycle | BF-13/16–23, aktualny i nowy tenant, odmowa/odwołanie, kontrolowane zegary/progi, osobne Discovery/History i rotacja. |
+| BQL, PCI, ZSRIR, Forecasts lub wspólna tożsamość rynku | BF-01/02/08/10/13–15 i dotknięte istniejące kontrakty odpowiedzialnego konsumenta; smoke i odpowiednie dowody integracyjne. |
+| Niezwiązane zmiany | Obowiązujące dotychczasowe kontrole. Własne scenariusze BF stosować, gdy rzeczywista delta przecina kontrakt. |
+
+Mapowanie należy podłączyć do istniejących testów komponentu, operation-context, testów konsumentów i bieżących kwalifikacji wydania. Bez nowej globalnej bramki wyłącznie dla Findera. W PR materialnej zmiany odnotować dotknięte BF i dowody. Ponownie używać dowodu, gdy wejście, wersja komponentu i kontraktu, konfiguracja, ryzyko i zakres pozostają stosowalne. Testować celowaną deltę, a pełną kwalifikację stosować tylko kiedy wynika z realnego wpływu i obowiązującej ścieżki.
+
+### C03.7 Rejestr realizacji, LCC i dalsze cykle
+
+| Cykl / ID | Owner | Status | Daty, mandat, dowód, następny krok |
+|---|---|---|---|
+| C03 / DESIGN | SG2 | WORKING / NOT_ACCEPTED | 04.12.2026 · mandat Ownera wyłącznie DESIGN · PMOS `cmx9841e90000ibe4nt35y0u8`, SG2/GSL preflight PASS. GitHub przechowuje rewizję i status w PR/odczycie. |
+| C03/E1 | SG2 | NIE_ROZPOCZĘTY | Czeka na akceptację rewizji i osobny mandat E1. |
+| C03/E1-T01 | SG2 / release | NIE_ROZPOCZĘTY | Reuse pakietu diagnozy i odczytów Render, domknięcie chronologii. |
+| C03/E1-T02 | SG2 Market Data / Source | NIE_ROZPOCZĘTY | Aktualne prawa, Writer, licencja i zwykłe role. |
+| C03/E1-T03 | ARCHITECTURE/GSL, Identity, SG2 | NIE_ROZPOCZĘTY | Systemowa ścieżka DEC-01/02. |
+| C03/E1-T04 | SG2 | NIE_ROZPOCZĘTY | Agregacja FAIL, DoD/STOP i pozostałe zależności. |
+| C03/E2 | SG2 | NIE_ROZPOCZĘTY | Osobny mandat po E1 oraz właściwe dopuszczenia zgodnie z roadmapą. |
+| C03/E2-T01 | SG2 Market Data / Source | NIE_ROZPOCZĘTY | Orkiestracja i readback. |
+| C03/E2-T02 | ARCHITECTURE/GSL/SG2 | NIE_ROZPOCZĘTY | Przyjęta adopcja dostępu i UNMETERED. |
+| C03/E2-T03 | SG2 | NIE_ROZPOCZĘTY | Otwarcie, stany, spójność prezentacji. |
+| C03/E2-T04 | SG2 QA | NIE_ROZPOCZĘTY | Prywatne Preview, odbiór etapu. |
+| C03/E3 | SG2 | NIE_ROZPOCZĘTY | Osobny mandat po E2, kwalifikacja i dopuszczenia wydania. |
+| C03/E3-T01 | SG2 QA / ARCHITECTURE | NIE_ROZPOCZĘTY | Selektywne trwałe testy. |
+| C03/E3-T02 | SG2 release / GSL/Source | NIE_ROZPOCZĘTY | Chronione wydanie Development. |
+| C03/E3-T03 | SG2 QA / Owner | NIE_ROZPOCZĘTY | Pełny live Business DoD. |
+| C03/E3-T04 | SG2 / GSL | NIE_ROZPOCZĘTY | Nowe freeze tego samego AS-BUILT i closeout. |
+
+**Live Check & Correction.** Zachować dotychczasowy punkt odniesienia C01/C02 i odebrane wyniki. `LCC-FINDER-20261204-01` to otwarta obserwacja braku wykresu/liczb dla BLS przy znalezionych metadanych i braku historii w bazie. Owner SG2, wpływ na BF-03–09, status potwierdzony w diagnozie, bez zgody na naprawę. Rozliczenie według E1–E3. Przy kolejnych uruchomieniach aktualizować ten rejestr o taskId, mandaty i ich ważność, dowody, daty, decyzje, faktyczne koszty oraz następny krok. Zakres C03 pozostaje poza wcześniejszym freeze. Po przyjętym wydaniu dopisać nowy punkt odniesienia i okres obserwacji w tej sekcji.
+
+**Przyszłe cykle, C04+.** W tej Karcie pozostaje miejsce na zmianę celu/delty przyszłego cyklu, baseline AS-BUILT, dotknięte BF i A–F, nowe taski, mandat, LCC oraz przyjęty freeze. Obecnie brak zgłoszonej delty do wykonania, poza zakresem C03. Odrębne inicjatywy właścicieli zachowują własne źródła i są wiązane referencją.
+
+**Otwarte decyzje i następny krok.** Owner przyjmuje dokładną rewizję projektu i roadmapy, w tym rekomendowany fallback i to, czy deterministyczna korekta w tym samym pipeline wypełnia C03-FINAL-04 do czasu rzeczywistej rewizji. ARCHITECTURE/GSL uzgadnia mechanizm E1 dziedziczący aktualne uprawnienie modułu i żywotność polityk/lease, a SG2/Source kwalifikuje gotowość Writera, licencję BLS, kolejność niezależnych cykli i transport dla pełnej historii. Pierwsza data aktywacji pozostaje luką dowodową, uzupełnianą w E1-T01 z zachowanych śladów. Po akceptacji rewizji wymagane osobne polecenie **URUCHOM C03/E1** dla T01–T04, zgodnie z Universal/Full Autopilot, z rozliczeniem i STOP przed E2.
