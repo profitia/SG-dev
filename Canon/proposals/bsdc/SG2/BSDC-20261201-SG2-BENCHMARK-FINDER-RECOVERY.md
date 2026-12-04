@@ -184,17 +184,21 @@ Nie powtarzano kontrolowanego Source/main CI po dodatniej kwalifikacji. Ponowion
 | initiativeId / profil / Owner | `BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY` / SG2 / Owner produktu SpendGuru |
 | Authority / ścieżka | `profitia/SG-dev/main` / `Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY.md` |
 | Poprzednia zweryfikowana rewizja | v1.2-draft.1 · `1b841352afb61c7429f8de7135bf921b9c65f51a` · [PR #1486](https://github.com/profitia/SG-dev/pull/1486) |
-| Środowisko i mandat | SG2 Development · GO C03/E1 FULL AUTOPILOT · `SG2-FINDER-C03-E1-QUALIFICATION-20261204` · mandat na T01–T04 |
-| Akceptacja projektu i roadmapy | ACCEPTED 04.12.2026 · [v1.2-draft.2 / 055d5fd04d2b908a45651c4a5874603e6b8bbcb2](https://github.com/profitia/SG-dev/blob/055d5fd04d2b908a45651c4a5874603e6b8bbcb2/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY.md#c03--trwały-kontrakt-produktowy-benchmark-findera) · [PR #1487](https://github.com/profitia/SG-dev/pull/1487) · odrębna decyzja GO wyłącznie C03/E1 |
+| Środowisko i mandat | SG2 Development · warunkowe GO C03/E2 FULL AUTOPILOT · `SG2-FINDER-C03-E2-FUNCTIONAL-RECOVERY-20261204` · mandat na T01–T04 w granicach właściwych dopuszczeń |
+| Akceptacja projektu i roadmapy | ACCEPTED 04.12.2026 · [v1.2-draft.2 / 055d5fd04d2b908a45651c4a5874603e6b8bbcb2](https://github.com/profitia/SG-dev/blob/055d5fd04d2b908a45651c4a5874603e6b8bbcb2/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY.md#c03--trwały-kontrakt-produktowy-benchmark-findera) · [PR #1487](https://github.com/profitia/SG-dev/pull/1487) · mandaty wykonawcze zapisano odrębnymi decyzjami |
 | BUSINESS_OUTCOME / formalny closeout / AS_BUILT_STATUS | C03 DO_POTWIERDZENIA / NIE_ROZPOCZĘTY / PLANNED · w tej samej [ścieżce AS-BUILT](BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md) |
 | Ostatni AS-BUILT | [v1.1, C02, 04.12, dokładna rewizja 62a86d21](https://github.com/profitia/SG-dev/blob/62a86d21dc3f28a7aae9d696983495484a7f051b/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md) · [v1.0, freeze C01](https://github.com/profitia/SG-dev/blob/fc197937693ba0caccb06f626a875bd9c823c9ac/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY-AS-BUILT.md) |
-| Workspace / odtworzenie | E1 w izolowanym checkoucie weryfikowanej authority. Historyczny Codespace Findera ma stan Shutdown i etykietę SG2-PROCUREMENT-INSIGHTS. Eksploatacja jako dedykowany Finder wymaga potwierdzenia aktualnego przypisania i prywatności; odtworzenie według [runbooka](../../../runbooks/parallel-development-workspaces-v1.md). |
-| Prywatne Preview | DO_USTALENIA w C03/E2 · odnotować dokładny SHA, prywatną widoczność, host/port, bindingi oraz próbę uprawnionego i izolację; dostęp kontrolowany |
+| Workspace / odtworzenie | Stałe środowisko projektu [SG2-FINDER](https://github.com/codespaces/potential-space-succotash-x5jj67ggxg57fp5x9), profil SG2 Development, checkout `/workspaces/SG-dev`, dowody obok checkoutu. Kwalifikacje E1 i początkowe E2 wykonano lokalnie w izolacji. Odtworzenie według [runbooka](../../../runbooks/parallel-development-workspaces-v1.md). |
+| Prywatne Preview | SG2-FINDER · planowany prywatny port runtime `3001`. Odczyt portów zwrócił pustą listę, brak potwierdzonego URL i sesji użytkownika. Szczegóły wiązań i wznowienia w checkpointcie C03/E2. |
 | Ciągłość | §6.6 · proponowane `BSDC-20261204-SG2-BENCHMARK-FINDER` stanowi referencję dyspozycji Ownera. C01 i C02 zajęte. Trzy żądane etapy E1–E3 otrzymują identyfikatory C03/E1–E3. |
 
 **Decyzja Ownera C03-F3 — 04.12.2026.** Akceptacja projektu i pełnej roadmapy END-TO-END dla SG2 Development na [v1.2-draft.2 / 055d5fd04d2b908a45651c4a5874603e6b8bbcb2](https://github.com/profitia/SG-dev/blob/055d5fd04d2b908a45651c4a5874603e6b8bbcb2/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-BENCHMARK-FINDER-RECOVERY.md#c03--trwały-kontrakt-produktowy-benchmark-findera), blob Karty `9c9d8341c6a3f7e0641541a778fef2b741b88a9c`. Obejmuje BF-01–BF-23, DEC-01/02, katalog C03-FN, Performance by Design, Business DoD, zachowanie podczas awarii dostawcy oraz deterministyczne dowody dopisywania i korekty. Niezmienna rewizja Git stanowi freeze projektu. Publikacja wyników etapu aktualizuje rejestr.
 
 **Decyzja Ownera C03-GO-E1 — 04.12.2026.** Odrębny mandat C03/E1 Canonical Baseline & Regression Qualification w Full Autopilot dla T01–T04. Środowisko SG2 Development. Autoryzowane odczyty, kwalifikacja i kontrolowane próby, zapis decyzji i dowodów. Operacje chronione zachowują własne dopuszczenia. STOP przed C03/E2. Rejestracja PMOS `cmx9bklwe00006tt7fdih7epw`.
+
+**Decyzja Ownera C03-GO-E2 — 04.12.2026.** Warunkowe uruchomienie C03/E2 T01–T04 w Full Autopilot na podstawie §6.3a pkt 5. Owner świadomie kontynuuje po częściowym E1. Historyczny wynik i wszystkie otwarte kryteria zachowuje [checkpoint E1](https://github.com/profitia/SG-dev/pull/1488) na rewizji `fae62abb436a4e016e82c7c28aacb419ed79e775`. Odrębne dopuszczenia Source, danych, tożsamości i infrastruktury pozostają wymagane. STOP przed C03/E3.
+
+**Dyspozycja Ownera C03-WORKSPACE — 04.12.2026.** [SG2-FINDER](https://github.com/codespaces/potential-space-succotash-x5jj67ggxg57fp5x9) jest stałym, wyłącznym środowiskiem developmentu, testowania i odbioru Benchmark Findera w C03/E2 i dalszych cyklach. Uzupełnia bieżący mandat E2. Projekt używa istniejącego profilu SG2 i jego portów.
 
 ### C03.1 Potrzeba, zakres i stan rzeczywisty
 
@@ -418,11 +422,11 @@ Mapowanie należy podłączyć do istniejących testów komponentu, operation-co
 | C03/E1-T02 | SG2 Market Data / Source | CZĘŚCIOWY | Writer, role, bindingi, UNMETERED potwierdzone. Concurrency FAIL, brak potwierdzonej automatycznej ciągłości Writera i wyniku liczbowego BLS. |
 | C03/E1-T03 | ARCHITECTURE/GSL, Identity, SG2 | CZĘŚCIOWY | Zmapowane granice i rekomendowana pochodna autoryzacji modułowej. Uzgodnienie producenta otwarte. |
 | C03/E1-T04 | SG2 | ZAKOŃCZONY | Stosowalny FAIL, częściowy serwerowy baseline P50/P95, luka dla UI, kontrakt i otwarte zależności zebrane w rozliczeniu. |
-| C03/E2 | SG2 | NIE_ROZPOCZĘTY | Osobny mandat po E1 oraz właściwe dopuszczenia zgodnie z roadmapą. |
-| C03/E2-T01 | SG2 Market Data / Source | NIE_ROZPOCZĘTY | Orkiestracja, readback, świeżość i spójność receiptów. |
-| C03/E2-T02 | ARCHITECTURE/GSL/SG2 | NIE_ROZPOCZĘTY | Przyjęta adopcja dostępu i UNMETERED. |
-| C03/E2-T03 | SG2 | NIE_ROZPOCZĘTY | Cold, warm, jawne odświeżanie i automatyczna aktualizacja. |
-| C03/E2-T04 | SG2 QA | NIE_ROZPOCZĘTY | Prywatne Preview, odbiór etapu. |
+| C03/E2 | SG2 | CZĘŚCIOWY | 04.12.2026 · warunkowe GO Ownera · PMOS `cmx9cvvrf0000ymhvsalmnnxr` · SG2-FINDER · wynik techniczny i pakiet dopuszczeń poniżej. |
+| C03/E2-T01 | SG2 Market Data / Source | CZĘŚCIOWY | Kontrolowana kwalifikacja istniejącego Writera i obu warstw odnowienia. Orkiestracja z otwarcia kandydata, rzeczywiste bindingi i kwalifikacja Preview otwarte. |
+| C03/E2-T02 | ARCHITECTURE/GSL/SG2 | ZABLOKOWANY | Propozycja producenta z E1 do uzgodnienia przez ARCHITECTURE/GSL/Identity. Adopcja i dowody nowych użytkowników oraz organizacji otwarte. |
+| C03/E2-T03 | SG2 | CZĘŚCIOWY | Ponowny chroniony odczyt po otwarciu i jawny stan odczytu zapisanej historii w kandydacie. Cold, potwierdzony refresh z dostawcy, wspólna projekcja i P50/P95 otwarte. |
+| C03/E2-T04 | SG2 QA | CZĘŚCIOWY | Dedykowany Codespace i przeniesienie dowodów potwierdzone. Odbiór Preview zależy od rejestracji, wiązań i uruchomienia opisanych poniżej. |
 | C03/E3 | SG2 | NIE_ROZPOCZĘTY | Osobny mandat po E2, kwalifikacja i dopuszczenia wydania. |
 | C03/E3-T01 | SG2 QA / ARCHITECTURE | NIE_ROZPOCZĘTY | Selektywne testy katalogu C03-FN, wydajności i współbieżności. |
 | C03/E3-T02 | SG2 release / GSL/Source | NIE_ROZPOCZĘTY | Chronione wydanie Development. |
@@ -472,3 +476,24 @@ Zależności przed gotowością do E2: uzgodnienie producenta dla DEC-01/02, utr
 **Przyszłe cykle, C04+.** W tej Karcie pozostaje miejsce na zmianę celu/delty przyszłego cyklu, baseline AS-BUILT, dotknięte BF i A–F, nowe taski, mandat, LCC oraz przyjęty freeze. Obecnie brak zgłoszonej delty do wykonania, poza zakresem C03. Odrębne inicjatywy właścicieli zachowują własne źródła i są wiązane referencją.
 
 **Następny punkt decyzyjny.** Uzupełnić rozstrzygnięcie producenta ARCHITECTURE/GSL/Identity oraz potwierdzić właściciela ciągłości technicznej Writera. Jeżeli Owner podejmie decyzję o kontynuacji mimo częściowego E1, konieczny jest odrębny, jawny mandat zgodny z §6.3a, z zapisanymi otwartymi zależnościami. Bieżący etap rozliczono i zatrzymano przed C03/E2.
+
+
+#### C03/E2 — checkpoint wykonawczy z 04.12.2026
+
+**Dowód kandydata.** Robocza gałąź `sg2/finder-c03-e2-20261204` w SG2-FINDER ma HEAD `934d10462dfd18fc4f2d78d0cb30221add8f983e`. Archiwum Git z bazą E1 oraz logi są w `/workspaces/sg2-finder-evidence/c03-e2`. SHA-256 archiwum `4188937549a821218ae0a3ba3893f746bfe7a03176aba2b782359634482ea689`. Dowody E1 odtworzono obok w `/workspaces/sg2-finder-evidence/c03-e1`. Prowadzący task SG2 `SG2-FINDER-C03-E2-FUNCTIONAL-RECOVERY-20261204`, PMOS `cmx9cvvrf0000ymhvsalmnnxr`. Podłączenie pętli odnowienia do istniejącego startu runtime ma routing PMOS `cmx9da9f40000rzezjpfxuah2`.
+
+| Zakres | Wynik i pozostałe kryteria |
+|---|---|
+| T01 · Writer i ciągłość | 31/31 testów w izolowanej bazie na kandydacie Writera `44217b92`, w tym opóźniona starsza odpowiedź, zapis równoległy, receipt po nowszym zapisie, replay, integralność, odwołanie, UNMETERED i przedłużenie obu granic po testowym dopuszczeniu. Dodatkowy hook startowy ma kontrolę składni i nie jest aktywowany w Development. Wieloprocesowy przebieg z rzeczywistymi bindingami i całe wywołanie z Findera pozostają do odbioru. |
+| T02 · Access by Presence | Propozycja E1 pozostaje podstawą uzgodnienia. Aktualna standardowa ścieżka czytania używa `knowledge.read`; bieżące Discovery dopuszcza metadane. Chronione uruchomienie globalnego zapisu wymaga uzgodnionego producenta i osobnego kontekstu SERVICE. Dowody C02 pozostają stosowalne do Discovery w ich zakresie. Trwały kontrakt BF-13/16–23 oraz dowody dla nowej organizacji, użytkownika i odwołania w trakcie refreshu są otwarte. |
+| T03 · Finder | Kandydat ponawia istniejący chroniony odczyt po otwarciu, sygnalizuje sprawdzanie zapisanej historii i odrzuca odpowiedź z anulowanego odczytu. Rzeczywisty refresh, jedna wersja danych dla wykresu i metryk po readback, fallback po awarii dostawcy i P50/P95 UI pozostają otwarte. Baseline adaptera E1 zachowano. |
+| T04 · Preview i Business DoD | SG2-FINDER i identyczność kandydata po przeniesieniu potwierdzone. Status Preview, cold BLS, live refresh, odczyt po restarcie i rzeczywista izolacja pozostają otwarte. Licencyjna podstawa D-22 jest stosowalna w swoim zakresie. |
+| E1 · stosowalność nowych dowodów | Testy lokalne dają dowód regresyjny dla konkretnych przeplotów T02 i obu granic technicznego odnowienia. Dowody z Development i uzgodnienie producenta T03 pozostają otwarte. Pierwszy przebieg E1 zachowuje status CZĘŚCIOWY. |
+
+**Wznowienie workspace.** Otworzyć SG2-FINDER i checkout na powyższej gałęzi. GitHub potwierdził właściciela i płatnika `profitia`, bezczynność 30 min, retencję 30 dni, pustą listę przekierowań. Obowiązujące porty SG2 to runtime `3001`, dashboard `3002`, PMOS `3201`. Po udostępnieniu autoryzacji PHR wykonać `node scripts/governance/development-workspace.mjs bind --project SG2 --parent /workspaces/history` z checkoutu i potwierdzić `check --require-config`. Node 24 i npm 11 są dostępne. Dostęp do prywatnego pakietu i PHR, konfiguracja PMOS, rejestracja sesji oraz port Preview oczekują. Udostępnić wyłącznie potrzebny port z widocznością Private, po kwalifikacji rzeczywistego originu i sesji. Aktywny rejestr przestrzeni wskazuje trzy profile i ich porty. Przydział konkretnego Codespace w ramach SG2 zapisuje ta Karta zgodnie z runbookiem.
+
+**Skonsolidowany pakiet potrzebnych dopuszczeń E2.**
+
+1. Ownerzy workspace i pakietów Profitia udostępniają tylko SG2-FINDER prawo odczytu prywatnej zależności `@profitia/cic-procurement@1.1.1` i właściwe uprawnienie do PHR. PMOS otrzymuje własne wiązanie Development. Sekrety pozostają w przeznaczonym dla nich chronionym magazynie.
+2. ARCHITECTURE/GSL i Identity uzgadniają zakres z istniejącej propozycji E1. Autoryzowany moduł ma uprawniać do standardowego otwarcia. Producent utrzymuje odwoływalną delegację techniczną, właściwy audyt i izolację, a dopuszczony komponent ustala sesję HUMAN dla rzeczywistego prywatnego originu. Zweryfikować odczyt kanoniczny zwykłą rolą przez istniejący transport. Zgłoszenie otwarcia kierować do odrębnego dopuszczonego SERVICE.
+3. Ownerzy Source i Market Data kwalifikują i dopuszczają dokładną zmianę 004 istniejącego Writera, techniczne dopuszczenie SQL035 dla API i Token oraz jawne dopięcie Persist i instalacji. Wymagane są hash kandydata, uprawnione role, ścisły ACL, powiązanie właściwej rewizji i dane testowe w SG2 Development. Po spełnieniu zależności pozyskać pełną rzeczywistą historię cold BLS i wykonać live refresh w ramach D-22, a na prywatnym Preview zweryfikować użytkownika, izolację i P50/P95. Zakres E3 wymaga odrębnego mandatu.
