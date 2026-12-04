@@ -1,5 +1,6 @@
 import {PrismaClient} from '@prisma/client'
 import type {Application} from '@profitia/platform-contracts/operation-context'
+import type {BenchmarkRangePreset} from '@/lib/benchmark/contracts'
 import {createStoredMarketHistoryReader} from './stored-read'
 import {createMarketHistoryIngestion} from './history-ingestion'
 import {MARKET_HISTORY_APPLICATION,MarketHistoryUnavailable} from './history-contract'
@@ -81,5 +82,15 @@ export function createMarketHistoryRuntime(config:NonNullable<ReturnType<typeof 
  const binding={applicationId:application.appId,environment:'development' as const,projectId:targets.projectId,branchId:targets.branchId,databaseName:targets.databaseName,role:targets.runtimeRole,deploymentId:application.deploymentId,configurationVersion:application.configurationVersion,schemaDigest:targets.sourceSchemaDigest,unmeteredSchemaDigest:targets.unmeteredSchemaDigest}
  const readHistory=createStoredMarketHistoryReader(readPrisma,{projectId:targets.projectId,branchId:targets.branchId,databaseName:targets.databaseName,role:targets.read.runtimeRole,schemaDigest:targets.read.schemaDigest})
  const operation=createMarketHistoryIngestion({prisma,auditPrisma,application,binding,boundaryDigest:targets.boundaryDigest,coordinationDigest:targets.coordinationDigest,external:{configurationVersion:targets.externalConfigurationVersion,schemaDigest:targets.externalSchemaDigest,nativeSchemaDigest:targets.nativeSchemaDigest},credentials:config.credentials,readHistory})
- return Object.freeze({...operation,async close(){await Promise.allSettled([prisma.$disconnect(),auditPrisma.$disconnect(),readPrisma.$disconnect()])}})
+ return Object.freeze({
+  ...operation,
+  async refreshSnapshot(seriesId: string, runId: string, range: BenchmarkRangePreset) {
+   const { projectBenchmarkHistorySnapshot } = await import('@/lib/benchmark/service')
+   const { history, verifiedVersion } = await operation.refresh(seriesId, runId)
+   return { verifiedVersion, ...projectBenchmarkHistorySnapshot(history, range) }
+  },
+  async close() {
+   await Promise.allSettled([prisma.$disconnect(),auditPrisma.$disconnect(),readPrisma.$disconnect()])
+  },
+ })
 }

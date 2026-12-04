@@ -2,6 +2,7 @@ import type {
   BenchmarkAnalyticsSeriesResult,
   BenchmarkHistoricalSeriesResult,
   BenchmarkCandidate,
+  BenchmarkPreviewResult,
   BenchmarkPreviewPoint,
   BenchmarkMetadataDefinition,
   BenchmarkMetadataValue,
@@ -73,20 +74,7 @@ export async function getBenchmarkPreview(seriesName: string, range: BenchmarkRa
   resolveHistory: (seriesName: string, range: BenchmarkRangePreset) => Promise<{history: BenchmarkHistoricalSeriesResult}> = resolveBenchmarkHistoricalSeries,
 ) {
   const { history } = await resolveHistory(seriesName, range)
-  const sliced = sliceHistoricalPoints(history.historical, range)
-
-  return {
-    providerSeries: history.providerSeries,
-    displayName: history.displayName,
-    latestValue: lastNonNullHistoricalValue(sliced),
-    frequency: history.frequency,
-    currency: history.currency,
-    unit: history.unit,
-    source: history.source,
-    range,
-    changeMetrics: computeChangeMetrics(history.historical),
-    historical: sliced,
-  }
+  return projectBenchmarkHistorySnapshot(history, range).preview
 }
 
 export async function getBenchmarkHistory(seriesName: string) {
@@ -159,6 +147,15 @@ function computeChangeMetrics(points: BenchmarkPreviewPoint[]) {
 
 export { sliceHistoricalPoints }
 
+export function projectBenchmarkHistorySnapshot(history: BenchmarkHistoricalSeriesResult, range: BenchmarkRangePreset) {
+  const analytics = projectBenchmarkAnalyticsSeries(history, range)
+  const preview: BenchmarkPreviewResult = {
+    ...analytics,
+    changeMetrics: computeChangeMetrics(history.historical),
+  }
+  return { preview, analytics }
+}
+
 export async function getBenchmarkAnalyticsSeries(
   seriesName: string,
   range: BenchmarkRangePreset,
@@ -166,6 +163,10 @@ export async function getBenchmarkAnalyticsSeries(
     async name => ({ history: await getBenchmarkHistory(name) }),
 ): Promise<BenchmarkAnalyticsSeriesResult> {
   const { history } = await resolveHistory(seriesName)
+  return projectBenchmarkAnalyticsSeries(history, range)
+}
+
+function projectBenchmarkAnalyticsSeries(history: BenchmarkHistoricalSeriesResult, range: BenchmarkRangePreset): BenchmarkAnalyticsSeriesResult {
   const historical = sliceHistoricalPoints(history.historical, range)
 
   return {
