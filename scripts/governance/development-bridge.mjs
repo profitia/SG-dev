@@ -38,6 +38,7 @@ export function buildBridgePreflight(plan, options, root) {
     host_conversation_id: options.hostConversationId,
     hostConversationUnavailable: Boolean(options.hostConversationUnavailable),
     targets: options.targets, legacyExceptions: [], repository_root: root,
+    includeSdkRegistration: Boolean(options.sdkCandidate),
     ci: false, offline: false, allowDirty: false, requireBegin: Boolean(options.requireBegin), skipRuntime: false, checkEstate: false,
   }
 }
@@ -79,7 +80,8 @@ export function planSdkProvisioning(plan, options, root) {
 function argumentsFrom(argv) {
   const options = { command: argv[0], targets: [] }
   const names = { '--project': 'project', '--root': 'root', '--task-id': 'taskId', '--title': 'title', '--scope': 'scope',
-    '--host-conversation-id': 'hostConversationId', '--initiative-id': 'initiativeId', '--sdk-card': 'sdkCardPath' }
+    '--host-conversation-id': 'hostConversationId', '--initiative-id': 'initiativeId', '--sdk-card': 'sdkCardPath',
+    '--sdk-candidate': 'sdkCandidate', '--sdk-admission-id': 'sdkAdmissionId' }
   for (let index = 1; index < argv.length; index++) {
     const flag = argv[index]
     if (flag === '--target') options.targets.push(argv[++index])
@@ -89,6 +91,10 @@ function argumentsFrom(argv) {
     else throw new Error('Unknown bridge option; bypass flags are not supported')
   }
   if (!options.project || !['select', 'preflight'].includes(options.command)) throw new Error('Use select or preflight with an explicit project')
+  if ((options.sdkCandidate || options.sdkAdmissionId) && (options.command !== 'preflight' || !options.requireBegin
+    || !/^[a-f0-9]{40}$/.test(options.sdkCandidate ?? '') || !options.sdkAdmissionId)) {
+    throw new Error('SDK materialization requires an exact candidate, Source Admission and --require-begin')
+  }
   return options
 }
 
@@ -103,6 +109,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const preflight = runGovernancePreflight(buildBridgePreflight(plan, options, root))
       const output = { bridge: plan, preflight }
       if (preflight.verdict === 'PASS') output.sdkProvisioning = planSdkProvisioning(plan, options, root)
+      if (preflight.verdict === 'PASS' && options.sdkCandidate) {
+        const {materializeProvisionedTaskSdk} = await import('./task-sdk-provisioning.mjs')
+        output.sdkProvisioning.materialized = materializeProvisionedTaskSdk({authority: root,
+          candidate: options.sdkCandidate, admissionId: options.sdkAdmissionId,
+          reservation: output.sdkProvisioning.task, registration: preflight.sdkRegistration})
+      }
       if (preflight.verdict === 'PASS' && !options.requireBegin) output.beginInput = {
         schemaVersion: '2.0', taskId: options.taskId, title: options.title,
         hostConversationId: options.hostConversationId ?? null,
