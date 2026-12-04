@@ -241,10 +241,11 @@ export function runGovernancePreflight(args) {
     gates.PMOS_RUNTIME_GATE = runtime.ok ? gate('PASS', 'Current PMOS runtime verification passed.') : gate('BLOCKED', runtime.stderr || runtime.stdout)
   }
 
+  let sdkRegistration
   if (!pmosLifecycleApplicable) {
     gates.PMOS_BEGIN_GATE = gate('NOT_APPLICABLE', `PMOS registration is forbidden for target environment ${args.target_environment}.`)
   } else if (args.requireBegin) {
-    const checkArgs = ['run', 'pmos:begin', '--', '--check-task-id', args.task_id]
+    const checkArgs = ['run', ...(args.includeSdkRegistration ? ['--silent'] : []), 'pmos:begin', '--', '--check-task-id', args.task_id]
     if (requiredInput(args, 'host_conversation_id')) checkArgs.push('--check-host-conversation-id', args.host_conversation_id)
     else if (args.hostConversationUnavailable === true) checkArgs.push('--check-host-conversation-unavailable')
     else if (requiredInput(args, 'conversation_id')) checkArgs.push('--check-conversation-id', args.conversation_id)
@@ -252,6 +253,16 @@ export function runGovernancePreflight(args) {
     if (args.target_environment) checkArgs.push('--check-target-environment', args.target_environment)
     const begin = run('npm', checkArgs, path.join(governanceRoot, 'apps', 'pmos'))
     gates.PMOS_BEGIN_GATE = begin.ok ? gate('PASS', `Registered task ${args.task_id}.`) : gate('BLOCKED', begin.stderr || begin.stdout)
+    if (args.includeSdkRegistration && begin.ok) {
+      try {
+        const {status, taskId, executionStatus, sdkReservation} = JSON.parse(begin.stdout)
+        if (status === 'PASS' && taskId === args.task_id && sdkReservation) {
+          sdkRegistration = {taskId, executionStatus, reservation: sdkReservation}
+        }
+      } catch {
+        // The ordinary preflight remains unchanged. Materialization requires this readback.
+      }
+    }
   } else {
     gates.PMOS_BEGIN_GATE = gate('PASS', 'READY_TO_REGISTER — run pmos:begin before implementation, then rerun with --require-begin.')
   }
@@ -271,6 +282,7 @@ export function runGovernancePreflight(args) {
     targetEnvironment: environmentProfile?.targetEnvironment ?? null,
     governanceRoot,
     repositoryRoot,
+    ...(sdkRegistration ? {sdkRegistration} : {}),
     gates,
     verdict: blockingGates.length === 0 ? 'PASS' : 'BLOCKED',
     blockingGates,
