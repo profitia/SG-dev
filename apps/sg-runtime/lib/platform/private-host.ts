@@ -55,6 +55,7 @@ type Sg2PrivateHostOptions = {
   identity: IdentityApplication
   previewReadPeers?: readonly PreviewReadPeer[]
   resolveRegisteredPeer?: PreviewReadPeerResolver
+  allowForecastFinderPreview?: true
   binding: AccessStoreBinding
   /** Required accepted module boundary; no base-only path to this private store. */
   module: { id: 'benchmark' | 'supplier_report' | 'category'; schemaDigest: string; auditSchemaDigest: string }
@@ -80,7 +81,7 @@ function hostBase(options: Sg2PrivateHostOptions, moduleId: Sg2PrivateHostOption
       transaction, query: queryFor(transaction),
     }), { timeout: limits.timeoutMs, maxWait: limits.maxWaitMs }),
     createAuthenticator: ({ resolveBinding }) => createSg2ReadAuthenticator(
-      { client: clerk, application: identity, resolveBinding, now }, options.previewReadPeers, options.resolveRegisteredPeer),
+      { client: clerk, application: identity, resolveBinding, now }, options.previewReadPeers, options.resolveRegisteredPeer, options.allowForecastFinderPreview),
   }
 }
 
