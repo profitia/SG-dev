@@ -5,10 +5,11 @@ import {createHash,randomUUID} from 'node:crypto'
 import {createRequire} from 'node:module'
 import {assertIsolatedTestConnection} from '../../architecture-lab/src/operation-postgres-fixture.mjs'
 import {OPERATION_CONTRACT} from '../../../packages/platform-contracts/src/operation-context.mjs'
-import {createSg2DiscoveryRequestHost,createSg2DiscoveryReadHost} from '../lib/benchmark/discovery-host.ts'
+import {createSg2DiscoveryRequestHost,createSg2DiscoveryReadHost,discoveryQuery} from '../lib/benchmark/discovery-host.ts'
 import {createDiscoveryRequestPersister,createSg2DiscoveryNativeStore} from '../lib/benchmark/discovery-native.ts'
 import {createFinderNativeDiscoveryExecution,createSg2DiscoveryApi} from '../lib/benchmark/discovery-api.ts'
 import {createFinderPeerReceiver,finderPeerOperationPolicy} from '../lib/benchmark/finder-peer-operation.ts'
+import {createFinderDiscoveryAdmissionReader} from '../lib/benchmark/finder-discovery-peer.ts'
 import {createFinderNativeReadExecution} from '../lib/benchmark/finder-native-read.ts'
 import {getBenchmarkPreview,getBenchmarkAnalyticsSeries} from '../lib/benchmark/service.ts'
 import {createSg2PrivateBenchmarkHost,createSg2PrivateMarketHost} from '../lib/platform/private-host.ts'
@@ -139,6 +140,12 @@ test('Finder uses actual ordinary native roles, durable private ownership and th
    const sign=createPeerOperationSigner(policy)
    let organisationId=A,cloneAfterVerify=false,sourceParty=policy.sourceOrigin,identityReads=0
    let revokeAfterIdentity=false,registryActive=true,changeBeforeProjection=false,expireBeforeIntent=false
+   let descriptorChange=null
+   const enrollmentId=randomUUID(),version='9223372036854775806'
+   const descriptorPolicy={schemaDigest:hash('fixture discovery peer ABI'),callerComponentKeyId:'finder-fixture-component-key',
+    callerDeploymentId:'fixture-codespace',callerConfigurationVersion:'fixture-codespace-v1',
+    receiverDeploymentId:'synthetic-foreground',receiverConfigurationVersion:'request-v1',transportKeyId:keyId}
+   const openAdmission=createFinderDiscoveryAdmissionReader(descriptorPolicy)
    const clerkPeer={
     ...clerk,
     sessions:{getSession:async id=>{
@@ -161,24 +168,39 @@ test('Finder uses actual ordinary native roles, durable private ownership and th
     },
    }
    const receiver=createFinderPeerReceiver({keyId,key:peerKey,readEnrollment:async()=>({organisationId,expiresAt:future()}),
-    execute:input=>{
+    execute:async input=>{
      let registryReads=0
-     const peerCommon={...common,clerk:clerkPeer,identity:{...common.identity,authorizedParties:[policy.targetOrigin]},
-      finderPeer:{request:input.request,organisationId:input.organisationId,version:'finder_fixture_v1',
-       readCurrent:async({query,request,operation,organisationId:currentOrg})=>{
-        assert.equal(request,input.request)
-        const allowed=input.operation==='discovery-recovery'?['benchmark.discovery.request']
-         :input.operation==='discovery-result'?['benchmark.discovery.read']:['benchmark.discovery.request','benchmark.discovery.read']
-        assert(allowed.includes(operation))
-        const bound=await query("SELECT current_setting('profitia.organisation_id',true) AS organisation")
-        assert.equal(bound.rows[0].organisation,currentOrg)
-        registryReads++
-        if(!registryActive)return null
-        return {organisationId:currentOrg,version:changeBeforeProjection&&registryReads===2?'finder_fixture_v2':'finder_fixture_v1',
-         expiresAt:expireBeforeIntent?new Date(Date.now()-1000).toISOString():future()}
-       },
-      },
+     const fixtureProjection=(query,inNativeScope)=>async(sql,values)=>{
+      assert.match(sql,/SELECT profitia_profile\.codespace_discovery_peer\(/)
+      assert.match(sql,/txid_current\(\)::text AS transaction_id/)
+      const path='/api/internal/finder-peer/v1/'+input.operation
+      const allowed=input.operation==='discovery-recovery'?['benchmark.discovery.request']
+       :input.operation==='discovery-result'?['benchmark.discovery.read']:['benchmark.discovery.request','benchmark.discovery.read']
+      const operation=values[4]
+      assert(allowed.includes(operation))
+      assert.deepEqual(values,[policy.sourceOrigin,policy.targetOrigin,'POST',path,operation,keyId,'synthetic-foreground','request-v1'])
+      const {rows:[current]}=await query("SELECT current_setting('profitia.organisation_id',true) AS organisation, txid_current()::text AS transaction_id")
+      if(inNativeScope) {
+       assert.equal(current.organisation,input.organisationId)
+       registryReads++
+      }
+      if(!registryActive)return {rows:[{descriptor:null,transaction_id:current.transaction_id}]}
+      const descriptor={contract:{id:'profitia.codespace-discovery-peer',version:'1.0.0',schemaDigest:descriptorPolicy.schemaDigest},
+       binding:{id:enrollmentId,version:changeBeforeProjection&&registryReads===2?'9223372036854775807':version,sourceRef:'SYNTHETIC_ONLY'},
+       caller:{componentId:'sg2-finder-private-preview',componentKeyId:descriptorPolicy.callerComponentKeyId,applicationId:'sg2-finder-private-preview',
+        loginRole:'sg2_finder_preview_development',deploymentId:descriptorPolicy.callerDeploymentId,configurationVersion:descriptorPolicy.callerConfigurationVersion},
+       receiver:{applicationId:'spendguru',loginRole:'sg2_private_development_runtime',deploymentId:descriptorPolicy.receiverDeploymentId,
+        configurationVersion:descriptorPolicy.receiverConfigurationVersion},sourceOrigin:policy.sourceOrigin,targetOrigin:policy.targetOrigin,
+       transportKeyId:keyId,method:'POST',path,operation,organisationId:input.organisationId,
+       expiresAt:inNativeScope&&expireBeforeIntent?new Date(Date.now()-1000).toISOString():future(),transactionId:current.transaction_id}
+      if(inNativeScope)descriptorChange?.(descriptor,registryReads)
+      return {rows:[{descriptor,transaction_id:current.transaction_id}]}
      }
+     const initialOperation=input.operation==='discovery-result'?'benchmark.discovery.read':'benchmark.discovery.request'
+     const admission=await prisma.$transaction(tx=>openAdmission(fixtureProjection(discoveryQuery(tx),false),input.request,initialOperation))
+     if(!admission)return new Response(null,{status:403})
+     const finderPeer={...admission,readCurrent:reading=>admission.readCurrent({...reading,query:fixtureProjection(reading.query,true)})}
+     const peerCommon={...common,clerk:clerkPeer,identity:{...common.identity,authorizedParties:[policy.targetOrigin]},finderPeer}
      const requestHost=createSg2DiscoveryRequestHost({...peerCommon,application:application('benchmark.discovery.request'),
       requestLedger:{schemaDigest:hash(source('006-request-reservation.sql')),externalSchemaDigest:hash(source('010-external-request-admission.sql')),operationSchemaDigest:hash(source('017-additional-request-operations.sql'))}})
      const readHost=createSg2DiscoveryReadHost({...peerCommon,application:application('benchmark.discovery.read')})
@@ -231,6 +253,23 @@ test('Finder uses actual ordinary native roles, durable private ownership and th
    assert.equal(unpublished.status,403)
    assert.equal(unpublished.headers.has('x-profitia-discovery-projection'),false)
    changeBeforeProjection=false
+   for(const mismatch of [
+    d=>{d.transactionId=String(BigInt(d.transactionId)+1n)},
+    d=>{d.receiver.deploymentId='other-deployment'},
+    d=>{d.caller.componentKeyId='other-component-key'},
+    d=>{d.path='/api/internal/finder-peer/v1/selection-read'},
+    d=>{d.organisationId=B},
+    d=>{d.binding.id=randomUUID()},
+    d=>{d.binding.version='9223372036854775808'},
+    d=>{d.contract.schemaDigest='a'.repeat(64)},
+    d=>{d.allowed=true},
+   ]) {
+    descriptorChange=(d,reads)=>{if(reads===2)mismatch(d)}
+    const denied=await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))
+    assert.equal(denied.status,403)
+    assert.equal(denied.headers.has('x-profitia-discovery-projection'),false)
+   }
+   descriptorChange=null
    assert.equal((await owner.query('SELECT count(*)::int n FROM profitia_requests.intents')).rows[0].n,1)
   })
   await t.test('another organisation and another member cannot read the same private result',async()=>{

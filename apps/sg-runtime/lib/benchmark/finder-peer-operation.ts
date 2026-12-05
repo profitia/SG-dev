@@ -100,6 +100,13 @@ function finderPeerIdentity(request: unknown, capability: NativeCapability): Req
   return identity && new URL(identity.url).origin === FINDER_PEER_ORIGIN ? identity : null
 }
 
+export function isVerifiedFinderDiscoveryRequest(
+  request: Request,
+  operation: 'benchmark.discovery.request' | 'benchmark.discovery.read',
+): boolean {
+  return finderPeerIdentity(request, operation) !== null
+}
+
 export function createFinderPeerAuthenticator(options: ClerkAuthenticatorOptions, capability: NativeCapability, native: NativeAuthenticator): NativeAuthenticator {
   const { client,resolveBinding,now,application } = options
   if (application.environment !== 'development' || application.appId !== 'spendguru'
