@@ -16029,6 +16029,112 @@
           "surfaceId": "ARCH-BASE-001"
         }
       ]
+    },
+    {
+      "id": "SG2:SG2-FINDER-C03-E2-SDK01-PILOT-20261205",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "SG2-FINDER-C03-E2-SDK01-PILOT-20261205",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a241f5-aec6-7281-905b-c907ec6a63f2:EXACT-SOURCE-FINDER-SDK01-20261205:packet-sha256:f91b019ff15aba8032555589722781f1daa58c8fa44c77e36fe79b70458855b2",
+      "sourceSha": "0c2036c482a7af1ab3e522ac19f5c4c4c6f27594",
+      "baseSha": "692788f1776a40db1d2fda1ac7b24f7414f68730",
+      "validFrom": "2026-12-05T09:23:24Z",
+      "validUntil": "2026-12-06T09:23:24Z",
+      "files": [
+        {
+          "path": "apps/sg-runtime/components/benchmark-finder/benchmark-finder-client.tsx",
+          "blob": "1e0d47ccc362b32d1dee82be37319bbaafbb6b04",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/deployment/market-history-targets.json",
+          "blob": "095a7221fa7552a42c50bfcf90f115c4167f8c2e",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/instrumentation.ts",
+          "blob": "7a7e1d50c65238c0176674441070f20019c4e3a2",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/benchmark/service.ts",
+          "blob": "7e22259967c9f393c1552ce1adcf15adb758931c",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/market-data/history-ingestion.ts",
+          "blob": "9fae0cd11bac43b91df30ed1815aadf9c2c25608",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/market-data/history-runtime.ts",
+          "blob": "526e11ddfd15f2847d2f3245edb829278130b820",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/prisma-market-data/private-write/004-market-history-coordination.sql",
+          "blob": "d08cdf3a7888179cac9c25398c7595643049a175",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/benchmark-analytics.test.ts",
+          "blob": "eb23a1c47f8823274fd8bdab8efe65c9fce610b4",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/market-history.integration.test.mjs",
+          "blob": "2514f15a286668b0d1bb188c3294cb5bcb951568",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/market-history.test.ts",
+          "blob": "93967d601dcb0e5bd3eaeb6db21f181fefa41e45",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
