@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  createPeerOperationSigner,
+  hasVerifiedPeerOperation,
+  peerOperationIdentityRequest,
+} from '@profitia/platform-contracts/peer-operation'
+import { createFinderPeerReceiver, finderPeerOperationPolicy } from '../lib/benchmark/finder-peer-operation'
+
+const key = new Uint8Array(32).fill(17)
+const keyId = 'finder-fixture-key'
+const policy = finderPeerOperationPolicy(keyId, key)
+const organisationId = 'c1eb5b8d-43e3-48ba-8db9-43b4b1df8d3c'
+const activeEnrollment = { organisationId, expiresAt: '2026-12-30T00:00:00Z' }
+const time = Date.parse('2026-12-05T00:00:00Z')
+const originalIdempotencyKey = 'finder_abcde12345VWXYZ7890'
+const auth = 'Bearer synthetic.fixture.value'
+
+function outgoing(operation: string, value: unknown, idempotencyKey?: string, headers?: Record<string, string>) {
+  return new Request(`${policy.targetOrigin}/api/internal/finder-peer/v1/${operation}`, {
+    method: 'POST',
+    headers: { authorization: auth, 'content-type': 'application/json',
+      ...(idempotencyKey ? { 'idempotency-key': idempotencyKey } : {}), ...headers },
+    body: JSON.stringify(value),
+  })
+}
+const sign = createPeerOperationSigner(policy, { now: () => time })
+
+test('Discovery preserves the signed receiver Request, native key and registered organisation', async () => {
+  const operation = { kind: 'SEARCH', query: 'Brent', filters: [], limit: 8 }
+  const signed = await sign(outgoing('discovery-request', operation, originalIdempotencyKey))
+  let enrollmentReads = 0
+  const receive = createFinderPeerReceiver({ keyId, key, now: () => time,
+    readEnrollment: async origin => { assert.equal(origin, policy.sourceOrigin); enrollmentReads++; return activeEnrollment },
+    execute: async input => {
+      assert.equal(input.request, signed)
+      assert.equal(input.organisationId, organisationId)
+      assert.equal(input.operation, 'discovery-request')
+      assert.equal(input.idempotencyKey, originalIdempotencyKey)
+      assert.deepEqual(input.input, operation)
+      assert.equal(hasVerifiedPeerOperation(input.request), true)
+      assert.equal(hasVerifiedPeerOperation(input.request.clone()), false)
+      assert.equal(new URL(peerOperationIdentityRequest(input.request)!.url).origin, policy.sourceOrigin)
+      return new Response(null, { status: 202 })
+    },
+  })
+  assert.equal((await receive(signed)).status, 202)
+  assert.equal(enrollmentReads, 2)
+})
+
+test('the receiver rejects unsigned, tampered, foreign-scope, expired and unsupported work before execution', async () => {
+  const request = await sign(outgoing('discovery-request', { kind: 'SEARCH', query: 'original' }, originalIdempotencyKey))
+  const receive = createFinderPeerReceiver({ keyId, key, now: () => time,
+    readEnrollment: async () => assert.fail('Registry lookup must follow verified transport and closed input'),
+    execute: async () => assert.fail('No native operation may be dispatched'),
+  })
+  const tampered = new Request(request.url, { method: 'POST', headers: request.headers, body: '{"kind":"SEARCH","query":"changed"}' })
+  assert.equal((await receive(tampered)).status, 403)
+  const unsigned = outgoing('selection-read', {})
+  assert.equal((await receive(unsigned)).status, 403)
+  assert.equal((await receive(await sign(outgoing('selection-read', { organisationId })))).status, 400)
+  assert.equal((await receive(await sign(outgoing('discovery-request', { kind: 'METADATA' }, 'different_valid_key')))).status, 400)
+  assert.equal((await receive(new Request(request.url))).status, 405)
+  assert.equal((await receive(outgoing('other', {}))).status, 404)
+  await assert.rejects(sign(outgoing('market-analytics?seriesId=foreign', { seriesName: 'b_c1_cl' })))
+  const expiredReceiver = createFinderPeerReceiver({ keyId, key, now: () => time + 60_000,
+    readEnrollment: async () => assert.fail('Expired proof cannot trigger a registry lookup'),
+    execute: async () => assert.fail('Expired proof cannot trigger native work'),
+  })
+  assert.equal((await expiredReceiver(request)).status, 403)
+})
+
+test('known selection and market operations preserve their read or write input contract', async () => {
+  const seen: string[] = []
+  const receive = createFinderPeerReceiver({ keyId, key, now: () => time,
+    readEnrollment: async () => activeEnrollment, execute: async input => {
+      seen.push(input.operation)
+      if (input.operation === 'market-preview' || input.operation === 'market-analytics') {
+        assert.deepEqual(input.input, { seriesName: 'b_c1_cl', range: '1Y' })
+        assert.equal(input.idempotencyKey, null)
+      }
+      if (input.operation === 'selection-write') assert.equal(input.idempotencyKey, originalIdempotencyKey)
+      return new Response(null, { status: 200 })
+    },
+  })
+  const provider = { providerCode: 'MACROBOND', displayName: 'Macrobond' }
+  const candidate = { candidateId: 'brent', displayName: 'Brent', description: null, provider,
+    providerSeries: { provider, providerSeriesId: 'b_c1_cl' }, frequency: null, currency: null, unit: null, source: null, region: null }
+  for (const [operation, value, idempotencyKey] of [
+    ['selection-read', {}], ['selection-write', { candidate }, originalIdempotencyKey],
+    ['market-preview', { seriesName: 'b_c1_cl' }], ['market-analytics', { seriesName: 'b_c1_cl' }],
+    ['discovery-result', { requestId: 'dcdd91b0-c49a-4935-9d76-864e5f447607' }],
+  ] as const) {
+    assert.equal((await receive(await sign(outgoing(operation, value, idempotencyKey)))).status, 200)
+  }
+  assert.equal((await receive(await sign(outgoing('selection-write', {
+    candidate: { ...candidate, organisationId },
+  }, originalIdempotencyKey)))).status, 400)
+  assert.deepEqual(seen, ['selection-read', 'selection-write', 'market-preview', 'market-analytics', 'discovery-result'])
+})
+
+test('a late native result is withheld when the origin enrollment changes or the proof expires', async () => {
+  for (const failure of ['revoked', 'changed-org', 'expired-proof']) {
+    let now = time
+    let current: typeof activeEnrollment | null = activeEnrollment
+    let dispatched = 0
+    const signed = await sign(outgoing('market-preview', { seriesName: 'b_c1_cl' }))
+    const receive = createFinderPeerReceiver({ keyId, key, now: () => now,
+      readEnrollment: async () => current, execute: async () => {
+        dispatched++
+        if (failure === 'revoked') current = null
+        if (failure === 'changed-org') current = { ...activeEnrollment, organisationId: 'dcdd91b0-c49a-4935-9d76-864e5f447607' }
+        if (failure === 'expired-proof') now = time + 60_000
+        return Response.json({ protected: 'fixture' })
+      },
+    })
+    const response = await receive(signed)
+    assert.equal(response.status, 403)
+    assert.equal(dispatched, 1)
+    assert.deepEqual(await response.json(), { error: 'Finder operation unavailable.' })
+  }
+})

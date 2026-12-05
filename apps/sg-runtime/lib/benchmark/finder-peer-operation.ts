@@ -1,0 +1,142 @@
+import { z } from 'zod'
+import { readPresentationJson } from '@profitia/platform-contracts/embedded-read-channel'
+import {
+  createPeerOperationVerifier,
+  hasVerifiedPeerOperation,
+  peerOperationAttribution,
+  type PeerOperationConfiguration,
+} from '@profitia/platform-contracts/peer-operation'
+import { MarketPreviewSelection } from '../platform/market-preview'
+import { discoveryUuid, readDiscoveryCommand, readDiscoverySelection } from './discovery-operation'
+import { readPeerBenchmarkSelection } from './selection-handlers'
+
+const origin = 'https://potential-space-succotash-x5jj67ggxg57fp5x9-3001.app.github.dev'
+const target = 'https://sg2-development-runtime.onrender.com'
+const maximumRequestBytes = 16_384
+
+const routes = Object.freeze({
+  'discovery-request': '/api/internal/finder-peer/v1/discovery-request',
+  'discovery-result': '/api/internal/finder-peer/v1/discovery-result',
+  'selection-read': '/api/internal/finder-peer/v1/selection-read',
+  'selection-write': '/api/internal/finder-peer/v1/selection-write',
+  'market-preview': '/api/internal/finder-peer/v1/market-preview',
+  'market-analytics': '/api/internal/finder-peer/v1/market-analytics',
+} as const)
+
+type Route = keyof typeof routes
+const effectful: ReadonlySet<Route> = new Set(['discovery-request', 'selection-write'])
+const parseRoute = {
+  'discovery-request': readDiscoveryCommand,
+  'discovery-result': readDiscoverySelection,
+  'selection-read': (value: unknown) => z.object({}).strict().parse(value),
+  'selection-write': readPeerBenchmarkSelection,
+  'market-preview': (value: unknown) => MarketPreviewSelection.parse(value),
+  'market-analytics': (value: unknown) => MarketPreviewSelection.parse(value),
+} satisfies Record<Route, (value: unknown) => unknown>
+
+type Parsed<T extends Route> = Readonly<{
+  operation: T
+  input: ReturnType<(typeof parseRoute)[T]>
+  idempotencyKey: T extends 'discovery-request' | 'selection-write' ? string : null
+}>
+type Command = { [T in Route]: Parsed<T> }[Route]
+
+export function finderPeerOperationPolicy(keyId: string, key: Uint8Array): PeerOperationConfiguration {
+  return {
+    environment: 'development',
+    callerApplicationId: 'sg2-finder-private-preview',
+    receiverApplicationId: 'spendguru',
+    sourceOrigin: origin,
+    targetOrigin: target,
+    keyId, key,
+    routes: (Object.keys(routes) as Route[]).map(operation => ({
+      method: 'POST', path: routes[operation], maximumRequestBytes, requireIdempotencyKey: effectful.has(operation),
+    })),
+    // The existing Render receiver may represent its reverse proxy as a local URL.
+    internalOrigins: ['http://0.0.0.0:10000', 'https://0.0.0.0:10000', 'http://localhost:10000', 'https://localhost:10000'],
+  }
+}
+
+type ReceiverOptions = Readonly<{
+  keyId: string
+  key: Uint8Array
+  readEnrollment: (origin: string) => Promise<Readonly<{ organisationId: string; expiresAt: string }> | null>
+  /**
+   * SG2 native host owns current Clerk/E1 scope, the business effect, and
+   * response projection. It uses this same receiver Request for authority.
+   */
+  execute: (input: Readonly<Command & { request: Request; organisationId: string; transportRequestId: string }>) => Promise<Response>
+  now?: () => number
+}>
+
+const byPath: ReadonlyMap<string, Route> = new Map((Object.keys(routes) as Route[]).map(operation => [routes[operation], operation]))
+const deny = (status: number) => Response.json({ error: 'Finder operation unavailable.' }, {
+  status, headers: { 'Cache-Control': 'private, no-store', Vary: 'Authorization' },
+})
+
+function readCommand(operation: Route, value: unknown, key: string | null): Command {
+  switch (operation) {
+    case 'discovery-request':
+      if (!key || !/^finder_[A-Za-z0-9_-]{16,100}$/.test(key)) throw new TypeError('Invalid native Finder key')
+      return { operation, input: parseRoute[operation](value), idempotencyKey: key }
+    case 'selection-write':
+      if (!key) throw new TypeError('Missing selection key')
+      return { operation, input: parseRoute[operation](value), idempotencyKey: key }
+    default:
+      if (key !== null) throw new TypeError('Unexpected read key')
+      switch (operation) {
+        case 'market-analytics':
+        case 'market-preview':
+          return { operation, input: parseRoute[operation](value), idempotencyKey: null }
+        case 'discovery-result':
+          return { operation, input: parseRoute[operation](value), idempotencyKey: null }
+        case 'selection-read':
+          return { operation, input: parseRoute[operation](value), idempotencyKey: null }
+      }
+  }
+}
+
+/** Reuses the producer verifier. This adapter does not grant HUMAN identity
+ * or convert an existing read into a write because its transport is POST. */
+export function createFinderPeerReceiver({ keyId, key, readEnrollment, execute, now = Date.now }: ReceiverOptions) {
+  const verify = createPeerOperationVerifier(finderPeerOperationPolicy(keyId, key), { now })
+  return async (request: Request): Promise<Response> => {
+    const operation = byPath.get(new URL(request.url).pathname)
+    if (!operation) return deny(404)
+    if (request.method !== 'POST') return deny(405)
+    if (!await verify(request)) return deny(403)
+    const proof = peerOperationAttribution(request)
+    if (!proof) return deny(403)
+
+    let command: Command
+    try {
+      const body = await readPresentationJson(new Response(request.clone().body, { headers: request.headers }), maximumRequestBytes)
+      command = readCommand(operation, body, request.headers.get('idempotency-key'))
+    } catch { return deny(400) }
+
+    try {
+      const enrollment = await readEnrollment(origin)
+      const expiry = Date.parse(enrollment?.expiresAt ?? '')
+      const currentTransport = () => hasVerifiedPeerOperation(request) && Number.isFinite(expiry) && expiry > now()
+      if (!enrollment || !discoveryUuid.test(enrollment.organisationId) || !currentTransport()) return deny(403)
+      const response = await execute(Object.freeze({
+        ...command, request, organisationId: enrollment.organisationId, transportRequestId: proof.requestId,
+      }))
+      if (!currentTransport()) {
+        await response.body?.cancel()
+        return deny(403)
+      }
+      // A revoked component or a changed organisation must not receive the
+      // protected result, even if its native work completed before revocation.
+      if (response.ok) {
+        const latest = await readEnrollment(origin).catch(() => null)
+        if (!latest || latest.organisationId !== enrollment.organisationId
+          || !(Date.parse(latest.expiresAt) > now()) || !currentTransport()) {
+          await response.body?.cancel()
+          return deny(403)
+        }
+      }
+      return response
+    } catch { return deny(503) }
+  }
+}

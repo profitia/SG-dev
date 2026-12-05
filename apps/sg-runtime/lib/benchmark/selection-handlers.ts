@@ -38,6 +38,18 @@ const BodySchema = z.object({
   candidate: CandidateSchema,
 })
 
+const peerProvider = CandidateSchema.shape.provider.strict()
+const PeerSelectionBody = BodySchema.extend({
+  candidate: CandidateSchema.extend({
+    provider: peerProvider,
+    providerSeries: CandidateSchema.shape.providerSeries.extend({ provider: peerProvider }).strict(),
+  }).strict(),
+}).strict()
+
+export function readPeerBenchmarkSelection(input: unknown) {
+  return PeerSelectionBody.parse(input)
+}
+
 export function createBenchmarkSelectionHandlers(withAuth: SelectionAuthWrapper = withCognitionAuth) {
   const GET = withAuth(async (auth) => {
     try {
