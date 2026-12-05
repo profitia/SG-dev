@@ -17,7 +17,8 @@ const HISTORICAL_SCOPE = 'HISTORICAL_TASK_SDK_COMPARISON'
 export {SNAPSHOT_WORKFLOW}
 const DIGEST_INPUTS = ['scripts/governance/task-sdk-snapshot.mjs',
   'scripts/governance/task-sdk-snapshot-qualification.mjs', 'scripts/governance/task-sdk-product-proof.mjs',
-  'scripts/governance/task-sdk-product-run-input.mjs', 'scripts/governance/task-sdk-product-runtime.mjs']
+  'scripts/governance/task-sdk-product-run-input.mjs', 'scripts/governance/task-sdk-product-runtime.mjs',
+  'scripts/governance/task-sdk-product-runtime-reader.cjs']
 const sha = /^[a-f0-9]{40}$/
 const natural = /^[1-9][0-9]*$/
 
