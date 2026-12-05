@@ -65,6 +65,7 @@ type PrivateConfiguration = Readonly<{
   organisationContext?:Readonly<{schemaDigest:string;selectionSchemaDigest?:string}>
   previewReadPeers?: readonly PreviewReadPeer[]
   codespaceMarketRegistry?: true
+  allowForecastFinderPreview?: true
   binding: AccessStoreBinding; module: { id: 'benchmark'; schemaDigest: string; auditSchemaDigest: string }
   dashboardEmbed?: NativeDashboardBinding
   supplierSummary?: Readonly<{ origin: string; configurationVersion: string }>
@@ -86,7 +87,7 @@ export function readSg2PrivateSelectionConfiguration(env: EnvironmentInput = pro
   if (identity.application.environment !== 'development') unavailable()
   const target = targets.environments.development
   const organisationContext=organisationContextConfiguration(env)
-  for (const flag of ['PROFITIA_SUPPLIER_SUMMARY_ENABLED','PROFITIA_CATEGORY_ENABLED','PROFITIA_MARKET_READ_ENABLED','PROFITIA_FORECAST_READ_ENABLED','PROFITIA_DASHBOARD_EMBED_ENABLED','PROFITIA_FORECAST_REQUEST_ENABLED','PROFITIA_FORECAST_DISPATCH_ENABLED','PROFITIA_CODESPACE_MARKET_REGISTRY_ENABLED']) {
+  for (const flag of ['PROFITIA_SUPPLIER_SUMMARY_ENABLED','PROFITIA_CATEGORY_ENABLED','PROFITIA_MARKET_READ_ENABLED','PROFITIA_FORECAST_READ_ENABLED','PROFITIA_DASHBOARD_EMBED_ENABLED','PROFITIA_FORECAST_REQUEST_ENABLED','PROFITIA_FORECAST_DISPATCH_ENABLED','PROFITIA_CODESPACE_MARKET_REGISTRY_ENABLED','PROFITIA_CODESPACE_FORECAST_FINDER_ENABLED']) {
     if (env[flag] !== undefined && !['true','false'].includes(env[flag]!)) unavailable()
   }
   if(env.PROFITIA_FORECAST_DISPATCH_ENABLED==='true'&&env.PROFITIA_FORECAST_REQUEST_ENABLED!=='true')unavailable()
@@ -148,6 +149,8 @@ export function readSg2PrivateSelectionConfiguration(env: EnvironmentInput = pro
   const assistant=readAssistantConfiguration(env)
   const previewReadPeers = marketRead && forecastRead ? readPreviewReadPeers(env.PROFITIA_CODESPACE_READ_PEERS) : []
   if (env.PROFITIA_CODESPACE_MARKET_REGISTRY_ENABLED === 'true' && (!marketRead || !forecastRead || !organisationContext)) unavailable()
+  const allowForecastFinderPreview = env.PROFITIA_CODESPACE_FORECAST_FINDER_ENABLED === 'true'
+  if (allowForecastFinderPreview && (env.PROFITIA_CODESPACE_MARKET_REGISTRY_ENABLED !== 'true' || !dashboardEmbed)) unavailable()
   const configuration: PrivateConfiguration = { ...(organisationContext?{organisationContext}:{}), ...(discovery?{discovery}:{}),...(assistant?{assistant}:{}), provider: 'clerk', databaseUrl: url.toString(), identity: { ...identity.application,
     requestBoundary: { publicOrigins: [...identity.application.authorizedParties], internalOrigins: ['http://0.0.0.0:10000', 'https://0.0.0.0:10000', 'http://localhost:10000', 'https://localhost:10000'] } },
     application: { appId: 'spendguru', profileId: organisationContext?'SPENDGURU_SAAS':'PORR_SUITE', environment: 'development',
@@ -160,6 +163,7 @@ export function readSg2PrivateSelectionConfiguration(env: EnvironmentInput = pro
     ...(marketRead?{marketRead}:{}), ...(forecastRead ? { forecastRead } : {}), ...(dashboardEmbed ? { dashboardEmbed } : {}),
     ...(previewReadPeers.length ? { previewReadPeers } : {}),
     ...(env.PROFITIA_CODESPACE_MARKET_REGISTRY_ENABLED === 'true' ? { codespaceMarketRegistry: true as const } : {}),
+    ...(allowForecastFinderPreview ? { allowForecastFinderPreview: true as const } : {}),
     ...(env.PROFITIA_FORECAST_REQUEST_ENABLED === 'true' ? { forecastRequest: {
       configurationVersion: env.PROFITIA_FORECAST_DISPATCH_ENABLED==='true'?target.forecastDispatch.foregroundConfigurationVersion:target.forecastRequest.configurationVersion,
       boundaryDigest: target.forecastRequest.boundaryDigest,
@@ -211,6 +215,11 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
       SELECT profitia_profile.codespace_stored_market_peer(${origin}::text) AS peer`
     return row?.peer
   } : undefined
+  const finderPreview = config.allowForecastFinderPreview
+    ? { allowForecastFinderPreview: config.allowForecastFinderPreview, resolveRegisteredPeer }
+    : {}
+  const peerReads = { previewReadPeers: config.previewReadPeers, resolveRegisteredPeer,
+    allowForecastFinderPreview: config.allowForecastFinderPreview }
   const executor = createSg2PrivateBenchmarkHost({ prisma, auditPrisma, clerk,
     application: config.application, identity: config.identity, binding: config.binding, module: config.module })
   const supplierSummary = config.supplierSummary ? Object.freeze({ origin: config.supplierSummary.origin,
@@ -243,7 +252,7 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
         const{getBenchmarkPreview}=await import('@/lib/benchmark/service')
         return getBenchmarkPreview(seriesName,range,readHistory)
       },
-      analytics:Object.freeze({executor:createSg2PrivateMarketHost({...host,previewReadPeers:config.previewReadPeers,resolveRegisteredPeer},'analytics'),
+      analytics:Object.freeze({executor:createSg2PrivateMarketHost({...host,...peerReads},'analytics'),
         series:async({seriesName,range}:{seriesName:string;range:BenchmarkRangePreset})=>{
           const{getBenchmarkAnalyticsSeries}=await import('@/lib/benchmark/service')
           return getBenchmarkAnalyticsSeries(seriesName,range,readHistory)
@@ -264,11 +273,11 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
       })
     const host:Parameters<typeof createSg2PrivateForecastCurrentHost>[0]={prisma,auditPrisma,clerk,identity:config.identity,binding:config.binding,module:config.module,
       application:{...config.application,configurationVersion:source.configurationVersion,operations:['forecast.read'],features:['forecast']}}
-    return Object.freeze({executor:createSg2PrivateForecastCurrentHost({...host,previewReadPeers:config.previewReadPeers,resolveRegisteredPeer}),
-      readiness:Object.freeze({executor:createSg2PrivateForecastReadinessHost(host),
+    return Object.freeze({executor:createSg2PrivateForecastCurrentHost({...host,...peerReads}),
+      readiness:Object.freeze({executor:createSg2PrivateForecastReadinessHost({...host,...finderPreview}),
         read:async(selection:ForecastReadinessSelectionValue)=>(await loadReaders()).readiness(selection)}),
       current:async(selection:ForecastCurrentSelectionValue)=>(await loadReaders()).current(selection),
-      verification:Object.freeze({executor:createSg2PrivateForecastVerificationHost(host),
+      verification:Object.freeze({executor:createSg2PrivateForecastVerificationHost({...host,...finderPreview}),
         read:async(selection:ForecastVerificationSelectionValue)=>(await loadReaders()).verification(selection)}),
     })
   })() : undefined
@@ -296,7 +305,7 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
     await runtime.ready()
     return runtime
   }:undefined
-  const organisationReader=config.organisationContext?createSg2OrganisationContextReader({prisma,auditPrisma,clerk,application:config.application,identity:config.identity,binding:config.binding,schemaDigest:config.organisationContext.schemaDigest,previewReadPeers:config.previewReadPeers,resolveRegisteredPeer,...(config.organisationContext.selectionSchemaDigest?{selectionSchemaDigest:config.organisationContext.selectionSchemaDigest}:{})}):undefined
+  const organisationReader=config.organisationContext?createSg2OrganisationContextReader({prisma,auditPrisma,clerk,application:config.application,identity:config.identity,binding:config.binding,schemaDigest:config.organisationContext.schemaDigest,...peerReads,...(config.organisationContext.selectionSchemaDigest?{selectionSchemaDigest:config.organisationContext.selectionSchemaDigest}:{})}):undefined
   const runtime = Object.freeze({ provider: 'clerk' as const, executor,
     get defaultOrganisationId(){if(organisationReader)unavailable();return config.application.organisationId!},
     ...(organisationReader?{currentOrganisation:(request:Request)=>organisationReader.read(request),...(config.organisationContext?.selectionSchemaDigest?{organisationEntry:{choices:organisationReader.choices,select:organisationReader.select}}:{})}:{}),
