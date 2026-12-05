@@ -8,6 +8,7 @@
 | `projectKey` / owner merytoryczny | **ARCHITECTURE** / właściciel Profitia (decyzje biznesowe) |
 | Współpracujące profile | SG2, SRM i właściwi ownerzy wspólnych kontraktów |
 | Repozytorium authority | `profitia/SG-dev` / `main` |
+| Stały workspace inicjatywy | [ARCH-DEV-RELEASE-OPT](https://github.com/codespaces/cuddly-space-orbit-6vpqr7qg7j62xvp9) · ARCHITECTURE Development · C04/E8 i kolejne cykle zgodnie z §15.9 |
 | Ścieżka Karty | `Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization.md` |
 | Kanon rozwiązania | [Projekt kanonu v0.3](../../spendguru-development-release-optimization-canon-v0.3.md) |
 | Zamrożona baza AS-IS | [SpendGuru-audyt-AS-IS-2026-11-21.md](https://github.com/profitia/spendguru/blob/7d10fec73cd69194523b320faf397982d9a8fd04/docs/audits/2026/11/21/SpendGuru-audyt-AS-IS-2026-11-21.md) (`ASIS-REF-01`, SHA-256 `5ee32757fe85896ab14089bd936f41a8c0fd283db67b672a60d8427a49e40683`) · prywatne repozytorium, SHA-256 potwierdzony po ponownym odczycie |
@@ -81,6 +82,20 @@ Krótka walidacja R1 obejmuje dokładnego kandydata, w tym test osadzonego kompo
 | **SYNC-01** | Selective Integration & Synchronization Optimization — stabilna kwalifikacja i ograniczone oczekiwanie gotowych niezależnych kandydatów | P1 — wysoki, po SDK-01 | A jako cel operacyjny; B dla ograniczonego przełączenia; R3/R4 według rzeczywistej delty | BR-03–05, BR-07–09; istniejący koordynator; residual scope po SDK-01 | ROADMAPA ZATWIERDZONA · wymagany odrębny mandat C05/E9 |
 | **QUAL-01** | Qualification & Evidence Reuse Optimization — minimalna liczba pełnych przebiegów, niezależne dowody i aktualna autoryzacja | P1 — wysoki, po SDK-01 | A jako cel operacyjny; B dla ograniczonego przełączenia; R3/R4 według rzeczywistej delty | CI-03, GV-01/GV-02, BR-05/08/09, SDK-01, DOC-01 | ROADMAPA ZATWIERDZONA · wymagany odrębny mandat C05/E9 |
 | **DOC-01** | **Lightweight Reference Documentation Publication** · lekka chroniona publikacja dokumentacji referencyjnej | Backlog | CI-03 / BR-09 | Rozdzielenie czystej dokumentacji od zmiany routingu, integralności SDK lub reguł zaufania | ROADMAPA ZATWIERDZONA · odrębne dopuszczenie wdrożenia · [#1416](https://github.com/profitia/SG-dev/pull/1416). |
+| **EXEC-01** | **Autonomous Metered Execution & Source Admission Continuity** | **P1 — HIGH / RECURRING DEVELOPMENT BLOCKER** | BR-05 / BR-09 | Główny właściciel: Parallel Development & Environment Isolation · istniejące [#1445](https://github.com/profitia/SG-dev/issues/1445) | BACKLOG ZAAKCEPTOWANY 03.12.2026 · osobny mandat wykonawczy · kolejność §15 bez zmian |
+| **CI-REL-01** | **CI Reliability & Deterministic PostgreSQL Fixture Isolation** | **P1 / HIGH** | Klasyfikacja po diagnozie rzeczywistej delty | QUAL-D07–D09; istniejące fixture i kwalifikatory; §15.10 | **BACKLOG ACCEPTED** · ocena reszty po E8 i C03 · osobny mandat wykonawczy |
+
+**EXEC-01 · zakres Development & Release Optimization.** Usunąć zbędne zależności rutynowego wykonania autoryzowanych operacji METERED od CI, merge, publikacji SDK i deploymentu. Przypadek Procurement Insights X007 pokazał, że ważny mandat biznesowy, dostępny budżet i autoryzowane API nie zapewniają kolejnej ograniczonej rezerwacji technicznej. SQL032 wiąże wydanie rezerwacji z aktywnym szablonem roli i edycji. SQL035 dotyczy ciągłości dopuszczeń UNMETERED. X007 wykonano po jednorazowym wyjątku Ownera, z odrębnymi powiązaniami Token Counter i Composera. Dostęp dla kolejnej edycji nadal zależy od istniejącego mandatu i ograniczonej rezerwacji. Główny backlog i koordynacja Source/Identity pozostają w istniejącym #1445. [SQL032](../../../../packages/platform-contracts/migrations/access/032-report-model-templates.sql) · [SQL035](../../../../packages/platform-contracts/migrations/access/035-source-technical-continuity.sql)
+
+**Powiązania.** SDK-01 zapewnia odrębne snapshoty kwalifikacji. SYNC-01 obejmuje koordynację rzeczywistych zależności. QUAL-01 obejmuje zakres stosowalności i ponowne użycie dowodów. REL-01 obejmuje celowe, niezależne wydania. EXEC-01 mierzy ciągłość wykonania w granicach tych mechanizmów bez zmiany kolejności roadmapy.
+
+**Docelowy odbiór EXEC-01**
+
+- Zero rutynowych decyzji Ownera w granicach ważnego mandatu.
+- Zero zbędnych CI, merge i deploymentów dla kolejnej autoryzowanej iteracji.
+- Co najmniej dwa niezależne projekty pilotażowe.
+- Pełne zachowanie kontroli kosztowych, liczników, historii, izolacji, praw nadrzędnych, odwołania i audytu.
+- Bezpieczne wykonanie współbieżne i odmowa nieautoryzowanych ponowień kosztowych.
 
 **Nie ma tasków dotyczących utworzenia organizacji GitHub, transferu repozytoriów, zmiany konta, wdrożenia Merge Queue na docelowym koncie ani obsługi migracyjnego freeze.** Są to zadania przyszłego, odrębnego projektu.
 
@@ -851,11 +866,26 @@ C03 zawiera już candidate freeze, detekcję driftu, selekcję grup, konfliktów
 - QUAL-D05: negatywne próby odmowy dla zmienionego materialnego wejścia, niekompletnej kompozycji, zmienionego kontraktu/polityki, obcego/podmienionego, odwołanego albo nieważnego dowodu; komplet wymaganych asercji. Brak automatycznej zmiany R4 na R1.
 - QUAL-D06: realny porównywalny pilot pokazuje mniej pełnych przebiegów i runner-minut przy zachowaniu bezpieczeństwa i wyniku biznesowego; liczbowy cel po E8 na podstawie zmierzonej usuwalnej redundancji, bez z góry zakładanej eliminacji wszystkich czterech jobów.
 
+- QUAL-D07: **Cross-workflow Evidence Reuse.** Eliminować powielone, równoważne kwalifikacje po niezależnym potwierdzeniu zgodności pełnych wejść, zależności, środowiska, testów, authority, SHA/TREE, polityki, wystawcy, integralności i ważności dowodu. Zachować unikatowe kontrole Identity.
+- QUAL-D08: **Selective Failure Recovery.** Rozróżniać błędy produktu, governance, infrastruktury i fixture. Odzyskiwać najmniejszy dopuszczalny zakres, zachować pierwotny FAIL i ważne dowody. Zero nieuzasadnionych pełnych ponowień.
+- QUAL-D09: **Dependency-aware Triggering.** Dobierać kwalifikacje według rzeczywistych zależności. Zachować obowiązkowe bramki i unikać prostego wyłączania triggerów. Stosować fail-closed przy nieznanym lub materialnym wpływie.
+
 ### 15.6. Pomiary i reguły aktywacji
 
 Mierzyć READY → FREEZE → QUALIFICATION → MERGE → LIVE → BUSINESS ACCEPTANCE. Utrzymywać znacznik pierwszej gotowości, czas oczekiwania na współdzielony zasób, zmiany HEAD bez zmiany produktu, materialne/niematerialne odświeżenia, liczbę pełnych przebiegów i verification-only, przyczyny ponowień, runner-min, koszt jeśli dostępny, formalnie wymagane i zbędne interwencje Ownera oraz rzeczywiście zakończone funkcjonalności. Rozróżniać czas kalendarzowy od sumy runnerów. Mierzyć też nieplanowane przerwy w istniejących ścieżkach developmentu i release spowodowane optymalizacją. Wymaganie docelowe: zero planowych globalnych freeze; lokalne okna rejestrowane i ograniczane do koniecznego zakresu. Nie nakładać nowych formalnych bramek dokumentacyjnych dla każdego taska.
 
-Po odbiorze SDK-01 wrócić do C03/P1 na warunkach §15.7. Po rozliczeniu obu zakresów przypisać każdemu wymaganiu SYNC-01, QUAL-01 i DOC-01 wynik COVERED / RESIDUAL / NOT VERIFIED oraz dowód. Wyłączyć z dalszej implementacji elementy już spełnione i zachować ich historię oraz kryteria. Czas, budżet, zakres pilotów i autoryzacja kolejnych cykli wymagają odrębnego mandatu. Bieżące wykonanie C03/E7 zachowuje dotychczasowe granice.
+Po odbiorze SDK-01 wrócić do C03/P1 na warunkach §15.7. Po rozliczeniu obu zakresów przypisać każdemu wymaganiu SYNC-01, QUAL-01, DOC-01 i CI-REL-01 wynik COVERED / RESIDUAL / NOT VERIFIED oraz dowód. Wyłączyć z dalszej implementacji elementy już spełnione i zachować ich historię oraz kryteria. Czas, budżet, zakres pilotów i autoryzacja kolejnych cykli wymagają odrębnego mandatu. Bieżące wykonanie C03/E7 zachowuje dotychczasowe granice.
+
+
+**Dane referencyjne SYNC-01, QUAL-01 i DOC-01 · 04.12.2026.** Trzy zmiany dotyczyły wyłącznie Karty Findera. Dla SDK-01 zachowano 11 blobów, pełną deltę, workflow oraz odciski polityki. Strict wymagał kompozycji odpowiadającej zaktualizowanemu `main`.
+
+| Zdarzenie | Skutek dla R4 | Czas kwalifikacji i decyzje |
+| --- | --- | --- |
+| [#1491](https://github.com/profitia/SG-dev/pull/1491) | Dokumentacja przesunęła podstawę podczas przygotowania wniosku. Zaktualizowano wiązania przed pierwszym exact GO. | 0 uruchomionych przebiegów R4 na tej nieaktualnej podstawie, 0 odnowień już wydanego GO. Czas ręcznego transportu bez pomiaru. |
+| [#1492](https://github.com/profitia/SG-dev/pull/1492) | Dokumentacja przesunęła podstawę po publikacji zatwierdzonego HEAD na gałęzi, przed otwarciem PR. | 0 uruchomionych przebiegów R4 na tej nieaktualnej podstawie, 1 odnowienie exact GO. Czas ręcznego transportu bez pomiaru. |
+| [#1494](https://github.com/profitia/SG-dev/pull/1494) | Dokumentacja przesunęła podstawę w trakcie chronionej kwalifikacji #1493. Strict zwrócił `BEHIND`. | Od startu [Platform CI](https://github.com/profitia/SG-dev/actions/runs/47422958330) do driftu 12 min 23 s, cały przebieg 18 min 10 s, z czego 5 min 47 s po zmianie podstawy. Routing Architecture 18 min 1 s, potem agregacja PASS. Wyniki zachowano jako dowody dla starego exact. 1 odnowienie exact GO. |
+
+**Łącznie** 3 zmiany podstawy, 2 odnowienia wydanego GO i 1 przebieg, którego wynik nie doprowadził do merge na zmienionej podstawie. Podane czasy to czas zegarowy przebiegu, nie suma runner-minut ani oszczędność krytycznej ścieżki. Zakres ponownego użycia wyników nadal zależy od aktualnych reguł. Rozliczenie według COVERED / RESIDUAL / NOT VERIFIED pozostaje w obecnych pozycjach backlogowych, po E8 i C03.
 
 ## 15.7. Decyzja Ownera · 02.12.2026 · SDK-01 First / Universal Task-Dedicated SDK Snapshot
 
@@ -969,3 +999,27 @@ Owner rozszerzył bieżący mandat o odblokowanie prywatnego środowiska UX/UI. 
 Natywna kwalifikacja [46942765593](https://github.com/profitia/SG-dev/actions/runs/46942765593) zachowuje FAIL na historycznym manifeście i zaliczone etapy produktu. [Dowód producenta 45263945162](https://github.com/profitia/SG-dev/actions/runs/45263945162) dotyczy dokładnego LKG. Stan REL-01 pozostaje otwarty do pozytywnej obowiązującej kwalifikacji, skoordynowanego wydania D-11 i potwierdzenia rzeczywistego chronionego odczytu w istniejącym prywatnym Codespace.
 
 Po odbiorze porównać zakres. C03/E7 dotyczy pracy równoległej i blokad kwalifikacji. SYNC-01 dotyczy synchronizacji i niezależnej integracji. QUAL-01 dotyczy kwalifikacji i zastosowania dowodów. REL-01 sprawdza lukę między zintegrowanym źródłem a bezpiecznym wydaniem wybranej, dokładnej delty na istniejący runtime. Ustalić rzeczywiste pokrycie po dowodzie operacyjnym przed rozszerzeniem zakresu.
+
+## 15.9. Stałe środowisko Development i wznowienie · 04.12.2026
+
+Owner przypisał [ARCH-DEV-RELEASE-OPT](https://github.com/codespaces/cuddly-space-orbit-6vpqr7qg7j62xvp9) do całej inicjatywy `ARCH-DEV-RELEASE-OPT-20261121`. Obejmuje C04/E8, C05+ i kolejne autoryzowane zadania. Przy tworzeniu i wznowieniu taska dziedziczyć workspace oraz właściwy routing profilu ARCHITECTURE w Development, zgodnie z §15.7.3 i istniejącym rejestrem przestrzeni. Używać odrębnych checkoutów według potrzeby. Kanoniczną podstawą integracji pozostaje `profitia/SG-dev:main`.
+
+GitHub potwierdził właściciela i płatnika `profitia`, bezczynność 30 min i retencję 30 dni. Dowody kontynuacji przechowywać poza dyskiem roboczym oraz w istniejącym PHR, a przy wznowieniu odczytać bieżący punkt kontrolny i właściwy task PMOS. Profil, rejestrację, dostępy i uruchomienia weryfikować obowiązującą ścieżką. [PHR E8 · 04.12.2026](https://github.com/profitia/project-history-repository/blob/f98401fb0f4f28ecff63d940d065c5fcc3b7d170/reports/2026/12/04/ARCHITECTURE/ARCH-DEV-RELEASE-OPT-20261121-C04-E8-SDK01/C04-E8-WEEKEND-WORKSPACE-R4-CHECKPOINT.md)
+
+Owner zdjął tymczasowy freeze integracyjny w zakresie inicjatywy i właściwie dopuszczonych zależności. Pierwotny HOLD C03/P1, zamrożone wejścia i pomiar 01.12.2026 07:22:16 CET obowiązują zgodnie z §15.7. Mandat C03/E7 przedłużono do 06.12.2026, do 22:00 CET, przy tym samym łącznym limicie 15 USD i zachowaniu dotychczasowego wykorzystania.
+
+## 15.10. CI-REL-01 — CI Reliability & Deterministic PostgreSQL Fixture Isolation
+
+**P1 / HIGH · BACKLOG ACCEPTED.** Rozliczyć COVERED / RESIDUAL / NOT VERIFIED po E8 i C03. Implementacja wymaga osobnego mandatu. Kolejność roadmapy pozostaje zgodna z §15.
+
+Ten sam test `assistant-permanent-permission.test.mjs` na tym samym SHA zakończył się FAIL w Identity B2 po zerwaniu połączenia PostgreSQL i PASS w Platform CI. Potwierdzono nakładanie się zestawów kwalifikacyjnych. Przyczyna zerwania połączenia pozostaje nieustalona. [Identity B2](https://github.com/profitia/SG-dev/actions/runs/47279865169/job/144862547080) · [Platform CI](https://github.com/profitia/SG-dev/actions/runs/47279865339/job/144862547398) · [#1483](https://github.com/profitia/SG-dev/pull/1483) · [#1484](https://github.com/profitia/SG-dev/pull/1484).
+
+**Business DoD**
+
+1. Jednoznaczna fizyczna tożsamość i ownership syntetycznych środowisk testowych.
+2. Bezpieczny lifecycle połączeń, pooli, procesów i cleanup.
+3. Zero kolizji w reprezentatywnych próbach współbieżnych przy zachowaniu asercji.
+4. Rozróżnienie regresji i awarii infrastrukturalnej, zachowanie pierwszego FAIL oraz kontrolowane recovery.
+5. Porównywalny pomiar runner-min, czasu krytycznej ścieżki, liczby ponowień i fałszywych blokad.
+
+Po diagnozie w pierwszej kolejności ocenić możliwość ponownego użycia `trackPoolClose()`, fixture Identity B1 i istniejących mechanizmów kwalifikacyjnych. Potencjalny górny limit redukcji powielonego joba wynosi 4,55 runner-min przed kosztem weryfikacji. Wpływ na krytyczną ścieżkę CI wymaga osobnego pomiaru.
