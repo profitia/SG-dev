@@ -45,6 +45,48 @@ test('prepared analytics reuse the current credential without discovery or warmu
  await assert.rejects(f.request(path,{method:'POST'}))
  f.token(null);await assert.rejects(f.request(path));assert.equal(f.calls.length,1)
 })
+test('stored preview uses the official credential and only permits its same-origin read', async () => {
+  const f = fixture()
+  const path = '/api/benchmark/preview?seriesName=cl_c1_cl&range=1Y'
+  await f.request(path)
+  const [call] = f.calls
+  assert.equal(call.input, path)
+  const headers = new Headers(call.init.headers)
+  assert.equal(headers.get('authorization'), 'Bearer official-fixture-session')
+  assert.equal(headers.has('x-profitia-idempotency-key'), false)
+  assert.equal(call.init.cache, 'no-store')
+  assert.equal(call.init.redirect, 'error')
+  assert.equal(call.init.credentials, 'same-origin')
+
+  await assert.rejects(f.request(`https://outside.fixture.test${path}`))
+  await assert.rejects(f.request(path + '&organisationId=outside'))
+  await assert.rejects(f.request(path + '&range=3Y'))
+  await assert.rejects(f.request(path, { method: 'POST' }))
+  await assert.rejects(f.request(path, { body: 'unexpected request body' }))
+  await assert.rejects(f.request(path, { headers: { authorization: 'Bearer forged' } }))
+  f.token(null)
+  await assert.rejects(f.request(path))
+  assert.equal(f.calls.length, 1)
+})
+
+test('aborting a stored preview while the session is resolving prevents dispatch', async () => {
+  let release!: (token: string) => void
+  let hits = 0
+  const request = createDiscoveryRequester({
+    mode: () => 'clerk',
+    getToken: () => new Promise(resolve => { release = resolve }),
+    origin: () => origin,
+    newKey: () => assert.fail('Stored preview has no discovery key'),
+    fetch: async () => { hits++; return new Response() },
+  })
+  const controller = new AbortController()
+  const pending = request('/api/benchmark/preview?seriesName=cl_c1_cl', { signal: controller.signal })
+  controller.abort()
+  release('official-fixture-session')
+  await assert.rejects(pending, { name: 'AbortError' })
+  assert.equal(hits, 0)
+})
+
 test('legacy demo forwards the original request without new headers, keys or identity',async()=>{
  const init={cache:'no-store' as const},input='/api/benchmark/metadata';let called=false
  const request=createDiscoveryRequester({mode:()=> 'legacy_demo',getToken:async()=>assert.fail(),origin:()=>assert.fail(),newKey:()=>assert.fail(),fetch:async(i,o)=>{assert.equal(i,input);assert.equal(o,init);called=true;return new Response()}})

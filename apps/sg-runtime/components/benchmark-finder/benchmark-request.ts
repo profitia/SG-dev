@@ -13,13 +13,16 @@ export function createBenchmarkRequester(options:{mode:()=> 'clerk'|'legacy_demo
    ||(url.pathname==='/api/benchmark/metadata'||/^\/api\/benchmark\/metadata\/[^/]+\/values$/.test(url.pathname))&&method==='GET'
    ||['/api/benchmark/context','/api/benchmark/ai-search'].includes(url.pathname)&&method==='POST'
   const preparedAnalytics=url.pathname==='/api/benchmark/analytics-eligibility'&&method==='GET'
+  const marketPreview=url.pathname==='/api/benchmark/preview'&&method==='GET'
+  const finderReadParams=preparedAnalytics?['locale','seriesId','displayName']
+   :surface==='discovery'&&marketPreview?['seriesName','range']:undefined
   const pickerAccepted=(url.pathname==='/api/benchmark/search'&&method==='GET')
    ||url.pathname==='/api/benchmark/metadata/PriceType/values'&&method==='GET'
-   ||url.pathname==='/api/benchmark/preview'&&method==='GET'
+   ||marketPreview
    ||url.pathname==='/api/benchmark/selection'&&['GET','POST'].includes(method)
-  if(url.origin!==origin||url.username||url.password||url.hash||!(surface==='discovery'?accepted||preparedAnalytics:pickerAccepted)||init.body!==undefined&&typeof init.body!=='string'
+  if(url.origin!==origin||url.username||url.password||url.hash||!(surface==='discovery'?accepted||finderReadParams:pickerAccepted)||init.body!==undefined&&typeof init.body!=='string'
    ||init.credentials!==undefined&&init.credentials!=='same-origin'||init.redirect!==undefined&&init.redirect!=='error')throw Error('Finder request unavailable')
-  if(preparedAnalytics&&([...url.searchParams.keys()].some(key=>!['locale','seriesId','displayName'].includes(key)||url.searchParams.getAll(key).length!==1)
+  if(finderReadParams&&([...url.searchParams.keys()].some(key=>!finderReadParams.includes(key)||url.searchParams.getAll(key).length!==1)
    ||init.body!=null||[...new Headers(init.headers).keys()].length>0))throw Error('Finder request unavailable')
   if(surface==='picker'){
    const allowed=url.pathname==='/api/benchmark/search'?['q','limit']:url.pathname==='/api/benchmark/preview'?['seriesName','range']:url.pathname.includes('/metadata/')?['limit']:[]
@@ -29,9 +32,9 @@ export function createBenchmarkRequester(options:{mode:()=> 'clerk'|'legacy_demo
     ||method==='POST'&&(typeof init.body!=='string'||headers.get('content-type')!=='application/json'))throw Error('Finder request unavailable')
    if(init.signal?.aborted)throw new DOMException('Picker request aborted','AbortError')
   }
-  if(preparedAnalytics&&init.signal?.aborted)throw new DOMException('Analytics request aborted','AbortError')
+  if(finderReadParams&&init.signal?.aborted)throw new DOMException('Finder read aborted','AbortError')
   const token=await options.getToken();if(closed||!token||/[\s,]/.test(token)||token.length>8192)throw Error('Session unavailable')
-  if((surface==='picker'||preparedAnalytics)&&init.signal?.aborted)throw new DOMException('Picker request aborted','AbortError')
+  if((surface==='picker'||finderReadParams)&&init.signal?.aborted)throw new DOMException('Finder read aborted','AbortError')
   const discovery=accepted
   const signature=JSON.stringify([method,url.pathname+url.search,init.body??null])
   let key=pending.get(signature);if(discovery&&!key){key=options.newKey();if(!/^finder_[A-Za-z0-9_-]{16,100}$/.test(key))throw Error('Finder request unavailable');pending.set(signature,key)}

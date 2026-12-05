@@ -1836,7 +1836,7 @@ export function BenchmarkFinderClient({
         seriesName: seriesId,
         range: nextRange,
       })
-      const payload = await readJson<BenchmarkPreviewResult>(await fetch(`/api/benchmark/preview?${params.toString()}`, {
+      const payload = await readJson<BenchmarkPreviewResult>(await discoveryFetch(`/api/benchmark/preview?${params.toString()}`, {
         cache: 'no-store',
         signal: controller.signal,
       }))
