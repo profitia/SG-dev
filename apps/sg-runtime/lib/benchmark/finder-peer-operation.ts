@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { readPresentationJson } from '@profitia/platform-contracts/embedded-read-channel'
+import { validRequestIdempotencyKey } from '@profitia/platform-contracts/request-ledger'
 import {
   createPeerOperationVerifier,
   hasVerifiedPeerOperation,
@@ -16,6 +17,7 @@ const maximumRequestBytes = 16_384
 
 const routes = Object.freeze({
   'discovery-request': '/api/internal/finder-peer/v1/discovery-request',
+  'discovery-recovery': '/api/internal/finder-peer/v1/discovery-recovery',
   'discovery-result': '/api/internal/finder-peer/v1/discovery-result',
   'selection-read': '/api/internal/finder-peer/v1/selection-read',
   'selection-write': '/api/internal/finder-peer/v1/selection-write',
@@ -24,9 +26,10 @@ const routes = Object.freeze({
 } as const)
 
 type Route = keyof typeof routes
-const effectful: ReadonlySet<Route> = new Set(['discovery-request', 'selection-write'])
+const keyedRoutes: ReadonlySet<Route> = new Set(['discovery-request', 'discovery-recovery', 'selection-write'])
 const parseRoute = {
   'discovery-request': readDiscoveryCommand,
+  'discovery-recovery': readDiscoveryCommand,
   'discovery-result': readDiscoverySelection,
   'selection-read': (value: unknown) => z.object({}).strict().parse(value),
   'selection-write': readPeerBenchmarkSelection,
@@ -34,7 +37,7 @@ const parseRoute = {
   'market-analytics': (value: unknown) => MarketPreviewSelection.parse(value),
 } satisfies Record<Route, (value: unknown) => unknown>
 
-type CommandKey<T extends Route> = T extends 'discovery-request' ? { nativeDiscoveryKey: string }
+type CommandKey<T extends Route> = T extends 'discovery-request' | 'discovery-recovery' ? { nativeDiscoveryKey: string }
   : T extends 'selection-write' ? { selectionTransportCorrelationKey: string }
   : Record<never, never>
 
@@ -42,7 +45,9 @@ type Parsed<T extends Route> = Readonly<{
   operation: T
   input: ReturnType<(typeof parseRoute)[T]>
 } & CommandKey<T>>
-type Command = { [T in Route]: Parsed<T> }[Route]
+type DiscoveryRoute = 'discovery-request' | 'discovery-recovery'
+type OtherRoute = Exclude<Route, DiscoveryRoute>
+type Command = Parsed<DiscoveryRoute> | { [T in OtherRoute]: Parsed<T> }[OtherRoute]
 
 export function finderPeerOperationPolicy(keyId: string, key: Uint8Array): PeerOperationConfiguration {
   return {
@@ -53,7 +58,7 @@ export function finderPeerOperationPolicy(keyId: string, key: Uint8Array): PeerO
     targetOrigin: target,
     keyId, key,
     routes: (Object.keys(routes) as Route[]).map(operation => ({
-      method: 'POST', path: routes[operation], maximumRequestBytes, requireIdempotencyKey: effectful.has(operation),
+      method: 'POST', path: routes[operation], maximumRequestBytes, requireIdempotencyKey: keyedRoutes.has(operation),
     })),
     // The existing Render receiver may represent its reverse proxy as a local URL.
     internalOrigins: ['http://0.0.0.0:10000', 'https://0.0.0.0:10000', 'http://localhost:10000', 'https://localhost:10000'],
@@ -80,7 +85,10 @@ const deny = (status: number) => Response.json({ error: 'Finder operation unavai
 function readCommand(operation: Route, value: unknown, key: string | null): Command {
   switch (operation) {
     case 'discovery-request':
-      if (!key || !/^finder_[A-Za-z0-9_-]{16,100}$/.test(key)) throw new TypeError('Invalid native Finder key')
+    case 'discovery-recovery':
+      if (!key || !validRequestIdempotencyKey(key) || !key.startsWith('finder_') || key.length > 107) {
+        throw new TypeError('Invalid native Finder key')
+      }
       return { operation, input: parseRoute[operation](value), nativeDiscoveryKey: key }
     case 'selection-write':
       // Selection has no native request-ledger key. The signature binds this

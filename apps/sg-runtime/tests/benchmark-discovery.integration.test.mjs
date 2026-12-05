@@ -7,6 +7,7 @@ import {assertIsolatedTestConnection} from '../../architecture-lab/src/operation
 import {OPERATION_CONTRACT} from '../../../packages/platform-contracts/src/operation-context.mjs'
 import {createSg2DiscoveryRequestHost,createSg2DiscoveryReadHost} from '../lib/benchmark/discovery-host.ts'
 import {createDiscoveryRequestPersister,createSg2DiscoveryNativeStore} from '../lib/benchmark/discovery-native.ts'
+import {createSg2DiscoveryApi} from '../lib/benchmark/discovery-api.ts'
 import {readDiscoveryCommand,discoveryRequestResourceId,discoveryResultResourceId,readPrivateDiscovery} from '../lib/benchmark/discovery-operation.ts'
 import {createDiscoveryMetadataLoader} from '../lib/benchmark/discovery-metadata.ts'
 import {runWithBenchmarkProviderScope} from '../lib/benchmark/provider-scope.ts'
@@ -98,6 +99,29 @@ test('Finder uses actual ordinary native roles, durable private ownership and th
    assert.deepEqual(await(await admit()).value.json(),accepted);assert.equal(await work.read(selected),null)
    assert.equal((await owner.query('SELECT count(*)::int n FROM profitia_benchmark_discovery.commands')).rows[0].n,1)
    assert.equal((await owner.query('SELECT count(*)::int n FROM profitia_jobs.delegations')).rows[0].n,1)
+  })
+  await t.test('recover a lost acceptance through native replay without new reservations, dispatch or provider calls',async()=>{
+   const api=createSg2DiscoveryApi({requestHost,readHost,persist,work,providerPorts:()=>{
+    assert.fail('Recovery must not call the provider')
+   }})
+   const before=await owner.query(`SELECT
+    (SELECT count(*)::int FROM profitia_requests.intents) AS intents,
+    (SELECT count(*)::int FROM profitia_jobs.delegations) AS jobs,
+    (SELECT count(*)::int FROM profitia_benchmark_discovery.commands) AS commands`)
+   const fresh=await api.recoverAccepted(request(),A,command,key)
+   assert.equal(fresh.status,202)
+   assert.deepEqual(await fresh.json(),accepted)
+   assert.equal((await api.recoverAccepted(request(),A,command,'finder_missing_'+randomUUID())).status,403)
+   assert.equal((await api.recoverAccepted(request(V),A,command,key)).status,403)
+   assert.equal((await api.recoverAccepted(request(),B,command,key)).status,403)
+   externalActive=false
+   try { assert.equal((await api.recoverAccepted(request(),A,command,key)).status,401) }
+   finally { externalActive=true }
+   const after=await owner.query(`SELECT
+    (SELECT count(*)::int FROM profitia_requests.intents) AS intents,
+    (SELECT count(*)::int FROM profitia_jobs.delegations) AS jobs,
+    (SELECT count(*)::int FROM profitia_benchmark_discovery.commands) AS commands`)
+   assert.deepEqual(after.rows,before.rows)
   })
   await t.test('private body persists only through the current native save and a fresh HUMAN read',async()=>{
    await work.save(selected,{items:[]});const value=await work.read(selected);assert.equal(value.requestId,selected.requestId)

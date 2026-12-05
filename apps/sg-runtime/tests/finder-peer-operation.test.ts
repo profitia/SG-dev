@@ -13,7 +13,8 @@ const policy = finderPeerOperationPolicy(keyId, key)
 const organisationId = 'c1eb5b8d-43e3-48ba-8db9-43b4b1df8d3c'
 const activeEnrollment = { organisationId, expiresAt: '2026-12-30T00:00:00Z' }
 const time = Date.parse('2026-12-05T00:00:00Z')
-const originalIdempotencyKey = 'finder_abcde12345VWXYZ7890'
+const originalIdempotencyKey = 'finder_abcde12345VWXYZ78'
+const underLimitIdempotencyKey = originalIdempotencyKey.slice(0, -1)
 const auth = 'Bearer synthetic.fixture.value'
 
 function outgoing(operation: string, value: unknown, idempotencyKey?: string, headers?: Record<string, string>) {
@@ -28,6 +29,7 @@ const sign = createPeerOperationSigner(policy, { now: () => time })
 
 test('Discovery preserves the signed receiver Request, native key and registered organisation', async () => {
   const operation = { kind: 'SEARCH', query: 'Brent', filters: [], limit: 8 }
+  assert.equal(originalIdempotencyKey.length, 24)
   const signed = await sign(outgoing('discovery-request', operation, originalIdempotencyKey))
   let enrollmentReads = 0
   const receive = createFinderPeerReceiver({ keyId, key, now: () => time,
@@ -48,6 +50,28 @@ test('Discovery preserves the signed receiver Request, native key and registered
   assert.equal(enrollmentReads, 2)
 })
 
+test('a fresh signed recovery for an expired response preserves the original Discovery command and key', async () => {
+  const operation = { kind: 'SEARCH', query: 'Brent', filters: [], limit: 8 }
+  let now = time
+  const received: string[] = []
+  const receive = createFinderPeerReceiver({ keyId, key, now: () => now,
+    readEnrollment: async () => activeEnrollment, execute: async input => {
+      assert.ok(input.operation === 'discovery-request' || input.operation === 'discovery-recovery')
+      assert.equal(input.nativeDiscoveryKey, originalIdempotencyKey)
+      assert.deepEqual(input.input, operation)
+      received.push(input.operation)
+      if (input.operation === 'discovery-request') now += 60_000
+      return Response.json({ accepted: true }, { status: 202 })
+    },
+  })
+  const original = await sign(outgoing('discovery-request', operation, originalIdempotencyKey))
+  assert.equal((await receive(original)).status, 403)
+  const freshSign = createPeerOperationSigner(policy, { now: () => now })
+  const recovery = await freshSign(outgoing('discovery-recovery', operation, originalIdempotencyKey))
+  assert.equal((await receive(recovery)).status, 202)
+  assert.deepEqual(received, ['discovery-request', 'discovery-recovery'])
+})
+
 test('the receiver rejects unsigned, tampered, foreign-scope, expired and unsupported work before execution', async () => {
   const request = await sign(outgoing('discovery-request', { kind: 'SEARCH', query: 'original' }, originalIdempotencyKey))
   const receive = createFinderPeerReceiver({ keyId, key, now: () => time,
@@ -60,6 +84,8 @@ test('the receiver rejects unsigned, tampered, foreign-scope, expired and unsupp
   assert.equal((await receive(unsigned)).status, 403)
   assert.equal((await receive(await sign(outgoing('selection-read', { organisationId })))).status, 400)
   assert.equal((await receive(await sign(outgoing('discovery-request', { kind: 'METADATA' }, 'different_valid_key')))).status, 400)
+  assert.equal(underLimitIdempotencyKey.length, 23)
+  assert.equal((await receive(await sign(outgoing('discovery-request', { kind: 'METADATA' }, underLimitIdempotencyKey)))).status, 400)
   assert.equal((await receive(new Request(request.url))).status, 405)
   assert.equal((await receive(outgoing('other', {}))).status, 404)
   await assert.rejects(sign(outgoing('market-analytics?seriesId=foreign', { seriesName: 'b_c1_cl' })))

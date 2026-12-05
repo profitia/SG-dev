@@ -1,5 +1,5 @@
 import type {Prisma} from '@prisma/client'
-import {OPERATION_CONTRACT,isOperationDenied,operationPayloadDigest,type OperationExecutor} from '@profitia/platform-contracts/operation-context'
+import {OPERATION_CONTRACT,OperationDenied,isOperationDenied,operationPayloadDigest,type OperationExecutor} from '@profitia/platform-contracts/operation-context'
 import {ExternalCallUnavailable} from '@profitia/platform-contracts/external-call'
 import {readPresentationJson} from '@profitia/platform-contracts/embedded-read-channel'
 import {BenchmarkAppError} from './errors'
@@ -10,7 +10,9 @@ import type {createDiscoveryRequestPersister,createSg2DiscoveryNativeStore} from
 type Executor=OperationExecutor<Prisma.TransactionClient>
 export type DiscoveryApiOptions={requestHost:Executor;readHost:Executor;persist:ReturnType<typeof createDiscoveryRequestPersister>;
  work:ReturnType<typeof createSg2DiscoveryNativeStore>;providerPorts:(operationKey:string)=>BenchmarkProviderPorts}
-export type DiscoveryApi=Readonly<{execute:(request:Request,organisationId:string,command:Readonly<DiscoveryCommand>,idempotencyKey:string)=>Promise<Response>}>
+type DiscoveryRequest = (request: Request, organisationId: string, command: Readonly<DiscoveryCommand>, idempotencyKey: string) => Promise<Response>
+export type DiscoveryApi = Readonly<{ execute: DiscoveryRequest }>
+type RecoverableDiscoveryApi = DiscoveryApi & Readonly<{ recoverAccepted: DiscoveryRequest }>
 export function discoveryFailure(status=503,code='OPERATION_DENIED',message='Operation unavailable',retryAfter?:string){
  return Response.json({error:{code,message}},{status,headers:{'Cache-Control':'private, no-store',Vary:'Cookie, Authorization',...(retryAfter?{'Retry-After':retryAfter}:{})}})
 }
@@ -42,12 +44,25 @@ async function originalBusiness(command:Readonly<DiscoveryCommand>){
 /** One foreground request, standard delegation and native work composition.
  * Source admission never grants the current HUMAN permission to read a result.
  * Nothing publishes the provider value until a separate fresh private read. */
-export function createSg2DiscoveryApi(options:DiscoveryApiOptions):DiscoveryApi{
+export function createSg2DiscoveryApi(options:DiscoveryApiOptions):RecoverableDiscoveryApi{
  if(typeof window!=='undefined'||!options||options.requestHost===options.readHost||typeof options.providerPorts!=='function')throw TypeError('Explicit Finder receiving composition required')
- const admit=(request:Request,organisationId:string,command:Readonly<DiscoveryCommand>,idempotencyKey:string)=>options.requestHost.execute({
-  contractId:OPERATION_CONTRACT.id,contractVersion:OPERATION_CONTRACT.version,operation:'benchmark.discovery.request',
-  organisationId,resourceId:discoveryRequestResourceId(command),payload:command,idempotencyKey,request},options.persist)
- return Object.freeze({async execute(request:Request,organisationId:string,input:Readonly<DiscoveryCommand>,idempotencyKey:string){
+ const admit=(request:Request,organisationId:string,command:Readonly<DiscoveryCommand>,idempotencyKey:string,
+  persist=options.persist)=>options.requestHost.execute({
+   contractId:OPERATION_CONTRACT.id,contractVersion:OPERATION_CONTRACT.version,operation:'benchmark.discovery.request',
+   organisationId,resourceId:discoveryRequestResourceId(command),payload:command,idempotencyKey,request},persist)
+ return Object.freeze({
+  async recoverAccepted(request: Request, organisationId: string, input: Readonly<DiscoveryCommand>, idempotencyKey: string) {
+   try {
+    const command = readDiscoveryCommand(input)
+    const result = await admit(request, organisationId, command, idempotencyKey, async () => {
+     // Native replay never invokes the effect callback. On a missing key,
+     // throwing rolls back the new reservation before dispatch or provider work.
+     throw new OperationDenied('RESOURCE_SCOPE_MISMATCH')
+    })
+    return hostResponse(result.value)
+   } catch (error) { return discoveryDenied(error) }
+  },
+  async execute(request:Request,organisationId:string,input:Readonly<DiscoveryCommand>,idempotencyKey:string){
   try{
    const command=readDiscoveryCommand(input)
    const accepted=await readPresentationJson(hostResponse((await admit(request,organisationId,command,idempotencyKey)).value),1024) as {requestId:string}
