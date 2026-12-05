@@ -19,8 +19,13 @@ const bindingId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const expectedKeys=['contract','binding','caller','receiver','sourceOrigin','targetOrigin','transportKeyId','method','path','operation','organisationId','expiresAt','transactionId'].sort()
 
 async function fixture(){
- const bin=process.env.B1_PG_BIN??(fs.existsSync('/opt/homebrew/opt/postgresql@16/bin/initdb')?'/opt/homebrew/opt/postgresql@16/bin':'/usr/lib/postgresql/16/bin')
- if(!fs.existsSync(path.join(bin,'initdb')))throw Error('Explicit local PostgreSQL16 required; no cloud fallback')
+ const configuredBin=spawnSync('pg_config',['--bindir'],{encoding:'utf8'})
+ const candidates=process.env.B1_PG_BIN?[process.env.B1_PG_BIN]:[
+  '/opt/homebrew/opt/postgresql@16/bin','/usr/lib/postgresql/16/bin',
+  ...(configuredBin.status===0?[configuredBin.stdout.trim()]:[])]
+ const bin=candidates.find(p=>['initdb','pg_ctl','postgres'].every(n=>fs.existsSync(path.join(p,n))))
+ const version=bin&&spawnSync(path.join(bin,'postgres'),['--version'],{encoding:'utf8'})
+ if(!bin||version.status!==0||Number(version.stdout.match(/PostgreSQL\) (\d+)/)?.[1]??0)<16)throw Error('Local PostgreSQL16+ required; no cloud fallback')
  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'finder-peer017-')),clients=[]
  let admin,started=false
  const run=(name,args)=>{const r=spawnSync(path.join(bin,name),args,{encoding:'utf8'});if(r.status!==0)throw Error('Local PostgreSQL '+name+' failed: '+(r.stderr??'').slice(-1500))}
