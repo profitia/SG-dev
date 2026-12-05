@@ -6,13 +6,17 @@ import {BenchmarkAppError} from './errors'
 import {runWithBenchmarkProviderScope,type BenchmarkProviderPorts} from './provider-scope'
 import {readDiscoveryCommand,discoveryRequestResourceId,discoveryResultResourceId,readPrivateDiscovery,type DiscoveryCommand} from './discovery-operation'
 import type {createDiscoveryRequestPersister,createSg2DiscoveryNativeStore} from './discovery-native'
+import type { FinderPeerInvocation } from './finder-peer-operation'
 
 type Executor=OperationExecutor<Prisma.TransactionClient>
 export type DiscoveryApiOptions={requestHost:Executor;readHost:Executor;persist:ReturnType<typeof createDiscoveryRequestPersister>;
  work:ReturnType<typeof createSg2DiscoveryNativeStore>;providerPorts:(operationKey:string)=>BenchmarkProviderPorts}
 type DiscoveryRequest = (request: Request, organisationId: string, command: Readonly<DiscoveryCommand>, idempotencyKey: string) => Promise<Response>
 export type DiscoveryApi = Readonly<{ execute: DiscoveryRequest }>
-type RecoverableDiscoveryApi = DiscoveryApi & Readonly<{ recoverAccepted: DiscoveryRequest }>
+type RecoverableDiscoveryApi = DiscoveryApi & Readonly<{
+ recoverAccepted: DiscoveryRequest
+ readAcceptedResult: (request: Request, organisationId: string, requestId: string) => Promise<Response>
+}>
 export function discoveryFailure(status=503,code='OPERATION_DENIED',message='Operation unavailable',retryAfter?:string){
  return Response.json({error:{code,message}},{status,headers:{'Cache-Control':'private, no-store',Vary:'Cookie, Authorization',...(retryAfter?{'Retry-After':retryAfter}:{})}})
 }
@@ -50,7 +54,14 @@ export function createSg2DiscoveryApi(options:DiscoveryApiOptions):RecoverableDi
   persist=options.persist)=>options.requestHost.execute({
    contractId:OPERATION_CONTRACT.id,contractVersion:OPERATION_CONTRACT.version,operation:'benchmark.discovery.request',
    organisationId,resourceId:discoveryRequestResourceId(command),payload:command,idempotencyKey,request},persist)
+ const readResult=async(request:Request,organisationId:string,requestId:string)=>hostResponse((await options.readHost.execute({
+  contractId:OPERATION_CONTRACT.id,contractVersion:OPERATION_CONTRACT.version,operation:'benchmark.discovery.read',
+  organisationId,resourceId:discoveryResultResourceId(requestId),payload:{requestId},request},readPrivateDiscovery)).value)
  return Object.freeze({
+  async readAcceptedResult(request:Request,organisationId:string,requestId:string) {
+   try { return await readResult(request,organisationId,requestId) }
+   catch(error) { return discoveryDenied(error) }
+  },
   async recoverAccepted(request: Request, organisationId: string, input: Readonly<DiscoveryCommand>, idempotencyKey: string) {
    try {
     const command = readDiscoveryCommand(input)
@@ -88,9 +99,20 @@ export function createSg2DiscoveryApi(options:DiscoveryApiOptions):RecoverableDi
      throw error
     }
    }
-   return hostResponse((await options.readHost.execute({contractId:OPERATION_CONTRACT.id,contractVersion:OPERATION_CONTRACT.version,
-    operation:'benchmark.discovery.read',organisationId,resourceId:discoveryResultResourceId(selected.requestId),
-    payload:{requestId:selected.requestId},request},readPrivateDiscovery)).value)
+   return await readResult(request,organisationId,selected.requestId)
   }catch(error){return error instanceof ExternalCallUnavailable?discoveryFailure():discoveryDenied(error)}
  }})
+}
+
+/** Dispatch only the confirmed Discovery routes to their native hosts. */
+export function createFinderNativeDiscoveryExecution(api: RecoverableDiscoveryApi) {
+ return (operation: FinderPeerInvocation): Promise<Response> => {
+  const {request,organisationId}=operation
+  switch(operation.operation) {
+   case 'discovery-request': return api.execute(request,organisationId,operation.input,operation.nativeDiscoveryKey)
+   case 'discovery-recovery': return api.recoverAccepted(request,organisationId,operation.input,operation.nativeDiscoveryKey)
+   case 'discovery-result': return api.readAcceptedResult(request,organisationId,operation.input.requestId)
+   default: return Promise.resolve(discoveryFailure(404))
+  }
+ }
 }

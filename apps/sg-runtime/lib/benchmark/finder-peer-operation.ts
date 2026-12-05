@@ -5,14 +5,17 @@ import {
   createPeerOperationVerifier,
   hasVerifiedPeerOperation,
   peerOperationAttribution,
+  peerOperationIdentityRequest,
   type PeerOperationConfiguration,
 } from '@profitia/platform-contracts/peer-operation'
 import { MarketPreviewSelection } from '../platform/market-preview'
 import { discoveryUuid, readDiscoveryCommand, readDiscoverySelection } from './discovery-operation'
 import { readPeerBenchmarkSelection } from './selection-handlers'
 
-const origin = 'https://potential-space-succotash-x5jj67ggxg57fp5x9-3001.app.github.dev'
-const target = 'https://sg2-development-runtime.onrender.com'
+export const FINDER_PEER_ORIGIN = 'https://potential-space-succotash-x5jj67ggxg57fp5x9-3001.app.github.dev'
+export const FINDER_PEER_TARGET = 'https://sg2-development-runtime.onrender.com'
+const finderPeerTargetHost = new URL(FINDER_PEER_TARGET).host
+const finderPeerInternalOrigins = ['http://0.0.0.0:10000', 'https://0.0.0.0:10000', 'http://localhost:10000', 'https://localhost:10000']
 const maximumRequestBytes = 16_384
 
 const routes = Object.freeze({
@@ -54,15 +57,38 @@ export function finderPeerOperationPolicy(keyId: string, key: Uint8Array): PeerO
     environment: 'development',
     callerApplicationId: 'sg2-finder-private-preview',
     receiverApplicationId: 'spendguru',
-    sourceOrigin: origin,
-    targetOrigin: target,
+    sourceOrigin: FINDER_PEER_ORIGIN,
+    targetOrigin: FINDER_PEER_TARGET,
     keyId, key,
     routes: (Object.keys(routes) as Route[]).map(operation => ({
       method: 'POST', path: routes[operation], maximumRequestBytes, requireIdempotencyKey: keyedRoutes.has(operation),
     })),
     // The existing Render receiver may represent its reverse proxy as a local URL.
-    internalOrigins: ['http://0.0.0.0:10000', 'https://0.0.0.0:10000', 'http://localhost:10000', 'https://localhost:10000'],
+    internalOrigins: [...finderPeerInternalOrigins],
   }
+}
+
+export type FinderPeerInvocation = Readonly<Command & {
+  request: Request
+  organisationId: string
+  transportRequestId: string
+}>
+
+type DiscoveryOperation = 'benchmark.discovery.request' | 'benchmark.discovery.read'
+
+export function finderPeerDiscoveryIdentity(request: unknown, operation: DiscoveryOperation): Request | null {
+  if (!(request instanceof Request)) return null
+  const proof = peerOperationAttribution(request)
+  if (proof?.callerApplicationId !== 'sg2-finder-private-preview' || proof.receiverApplicationId !== 'spendguru') return null
+  const {origin, pathname} = new URL(request.url)
+  if (origin !== FINDER_PEER_TARGET
+    && (!finderPeerInternalOrigins.includes(origin) || request.headers.get('host') !== finderPeerTargetHost)) return null
+  // The foreground request can publish under its own fresh native read.
+  const allowed = operation === 'benchmark.discovery.request' ? [routes['discovery-request'], routes['discovery-recovery']]
+    : [routes['discovery-request'], routes['discovery-result']]
+  if (!allowed.some(path => pathname === path)) return null
+  const identity = peerOperationIdentityRequest(request)
+  return identity && new URL(identity.url).origin === FINDER_PEER_ORIGIN ? identity : null
 }
 
 type ReceiverOptions = Readonly<{
@@ -73,7 +99,7 @@ type ReceiverOptions = Readonly<{
    * SG2 native host owns current Clerk/E1 scope, the business effect, and
    * response projection. It uses this same receiver Request for authority.
    */
-  execute: (input: Readonly<Command & { request: Request; organisationId: string; transportRequestId: string }>) => Promise<Response>
+  execute: (input: FinderPeerInvocation) => Promise<Response>
   now?: () => number
 }>
 
@@ -128,7 +154,7 @@ export function createFinderPeerReceiver({ keyId, key, readEnrollment, execute, 
     } catch { return deny(400) }
 
     try {
-      const enrollment = await readEnrollment(origin)
+      const enrollment = await readEnrollment(FINDER_PEER_ORIGIN)
       const expiry = Date.parse(enrollment?.expiresAt ?? '')
       const currentTransport = () => hasVerifiedPeerOperation(request) && Number.isFinite(expiry) && expiry > now()
       if (!enrollment || !discoveryUuid.test(enrollment.organisationId) || !currentTransport()) return deny(403)
@@ -142,7 +168,7 @@ export function createFinderPeerReceiver({ keyId, key, readEnrollment, execute, 
       // A revoked component or a changed organisation must not receive the
       // protected result, even if its native work completed before revocation.
       if (response.ok) {
-        const latest = await readEnrollment(origin).catch(() => null)
+        const latest = await readEnrollment(FINDER_PEER_ORIGIN).catch(() => null)
         if (!latest || latest.organisationId !== enrollment.organisationId
           || !(Date.parse(latest.expiresAt) > now()) || !currentTransport()) {
           await response.body?.cancel()

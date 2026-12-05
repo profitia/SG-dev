@@ -7,7 +7,9 @@ import {assertIsolatedTestConnection} from '../../architecture-lab/src/operation
 import {OPERATION_CONTRACT} from '../../../packages/platform-contracts/src/operation-context.mjs'
 import {createSg2DiscoveryRequestHost,createSg2DiscoveryReadHost} from '../lib/benchmark/discovery-host.ts'
 import {createDiscoveryRequestPersister,createSg2DiscoveryNativeStore} from '../lib/benchmark/discovery-native.ts'
-import {createSg2DiscoveryApi} from '../lib/benchmark/discovery-api.ts'
+import {createFinderNativeDiscoveryExecution,createSg2DiscoveryApi} from '../lib/benchmark/discovery-api.ts'
+import {createFinderPeerReceiver,finderPeerOperationPolicy} from '../lib/benchmark/finder-peer-operation.ts'
+import {createPeerOperationSigner} from '../../../packages/platform-contracts/src/peer-operation.mjs'
 import {readDiscoveryCommand,discoveryRequestResourceId,discoveryResultResourceId,readPrivateDiscovery} from '../lib/benchmark/discovery-operation.ts'
 import {createDiscoveryMetadataLoader} from '../lib/benchmark/discovery-metadata.ts'
 import {runWithBenchmarkProviderScope} from '../lib/benchmark/provider-scope.ts'
@@ -90,7 +92,7 @@ test('Finder uses actual ordinary native roles, durable private ownership and th
   const persist=createDiscoveryRequestPersister(binding(F),job)
   const work=createSg2DiscoveryNativeStore({prisma:workPrisma,auditPrisma:workAudit,clerk,binding:{...binding(W),service:{schemaDigest:hash(source('005-service-read.sql')),profileId:'PLATFORM_INTERNAL',deploymentId:'synthetic-dispatch',configurationVersion:'dispatch-v1'}},
    application:{appId:'spendguru-benchmark-dispatch',profileId:'PLATFORM_INTERNAL',environment:'development',deploymentId:'synthetic-dispatch',configurationVersion:'dispatch-v1',identityIssuer:'urn:profitia:database-service-runtime:v1',organisationId:null,operations:['job.execute'],features:['job_execution']},job,workSchemaDigest:hash(source('016-delegated-native-work.sql')),boundaryDigest:boundary,accountIdentity:{environment:'development',issuer:ISSUER}})
-  const command=readDiscoveryCommand({kind:'SEARCH',query:'private steel procurement'}),key='discovery_'+randomUUID()
+  const command=readDiscoveryCommand({kind:'SEARCH',query:'private steel procurement'}),key='finder_'+randomUUID()
   const request=(user=U)=>new Request(ORIGIN+'/api/benchmark/search',{headers:{authorization:'Bearer external-'+user}})
   const admit=(user=U,org=A,idempotencyKey=key)=>requestHost.execute({contractId:OPERATION_CONTRACT.id,contractVersion:OPERATION_CONTRACT.version,operation:'benchmark.discovery.request',organisationId:org,resourceId:discoveryRequestResourceId(command),payload:command,idempotencyKey,request:request(user)},persist)
   const accepted=await(await admit()).value.json(),selected={requestId:accepted.requestId,organisationId:A,command}
@@ -127,6 +129,65 @@ test('Finder uses actual ordinary native roles, durable private ownership and th
    await work.save(selected,{items:[]});const value=await work.read(selected);assert.equal(value.requestId,selected.requestId)
    assert.deepEqual(await(await read()).value.json(),{items:[]})
    await assert.rejects(work.save(selected,{items:[]}))
+  })
+  await t.test('the signed Finder request reaches native E1 admission and publication through the official identity adapter',async()=>{
+   const peerKey=new Uint8Array(32).fill(41),keyId='finder-integration-key'
+   const policy=finderPeerOperationPolicy(keyId,peerKey)
+   const sign=createPeerOperationSigner(policy)
+   let organisationId=A,cloneAfterVerify=false,sourceParty=policy.sourceOrigin,identityReads=0
+   const clerkPeer={
+    ...clerk,
+    authenticateRequest:async (identityInput, sdkOptions)=>{
+     assert.equal(new URL(identityInput.url).origin,policy.sourceOrigin)
+     assert.equal(identityInput.body,null)
+     assert.equal(identityInput.headers.has('x-profitia-peer-operation'),false)
+     assert.deepEqual(sdkOptions.authorizedParties,[policy.sourceOrigin])
+     assert.equal(sdkOptions.acceptsToken,'session_token')
+     identityReads++
+     const state=await clerk.authenticateRequest(identityInput)
+     return {...state,toAuth:()=>{
+      const verified=state.toAuth()
+      return {...verified,sessionClaims:{...verified.sessionClaims,azp:sourceParty}}
+     }}
+    },
+   }
+   const peerCommon={...common,clerk:clerkPeer,finderPeer:true,
+    identity:{...common.identity,authorizedParties:[policy.targetOrigin]}}
+   const requestHost=createSg2DiscoveryRequestHost({...peerCommon,application:application('benchmark.discovery.request'),
+    requestLedger:{schemaDigest:hash(source('006-request-reservation.sql')),externalSchemaDigest:hash(source('010-external-request-admission.sql')),operationSchemaDigest:hash(source('017-additional-request-operations.sql'))}})
+   const readHost=createSg2DiscoveryReadHost({...peerCommon,application:application('benchmark.discovery.read')})
+   const execute=createFinderNativeDiscoveryExecution(createSg2DiscoveryApi({requestHost,readHost,persist,work,providerPorts:()=>{
+    assert.fail('A stored Discovery result must not contact the provider')
+   }}))
+   const receiver=createFinderPeerReceiver({keyId,key:peerKey,readEnrollment:async()=>({organisationId,expiresAt:future()}),
+    execute:input=>execute(cloneAfterVerify?{...input,request:input.request.clone()}:input)})
+   const outgoing=async (name,body,nativeKey,user=U)=>sign(new Request(policy.targetOrigin+'/api/internal/finder-peer/v1/'+name,{
+    method:'POST',headers:{authorization:'Bearer external-'+user,'content-type':'application/json',...(nativeKey?{'idempotency-key':nativeKey}:{})},
+    body:JSON.stringify(body),
+   }))
+   const replay=await Promise.all([receiver(await outgoing('discovery-recovery',command,key)),receiver(await outgoing('discovery-recovery',command,key))])
+   for(const response of replay){assert.equal(response.status,202);assert.deepEqual(await response.json(),accepted)}
+   const outcome=await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))
+   assert.equal(outcome.status,200)
+   assert.equal(outcome.headers.get('x-profitia-discovery-projection'),'sg2-private-discovery-result-v1')
+   assert.deepEqual(await outcome.json(),{items:[]})
+   const repeated=await receiver(await outgoing('discovery-request',command,key))
+   assert.equal(repeated.status,200)
+   assert.deepEqual(await repeated.json(),{items:[]})
+   assert.equal(identityReads,5)
+   assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId},null,V))).status,403)
+   organisationId=B
+   assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))).status,403)
+   organisationId=A
+   externalActive=false
+   try { assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))).status,401) }
+   finally {externalActive=true}
+   sourceParty='https://outside.fixture.test'
+   assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))).status,401)
+   sourceParty=policy.sourceOrigin
+   cloneAfterVerify=true
+   assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))).status,401)
+   assert.equal((await owner.query('SELECT count(*)::int n FROM profitia_requests.intents')).rows[0].n,1)
   })
   await t.test('another organisation and another member cannot read the same private result',async()=>{
    await assert.rejects(read(V),refused);await assert.rejects(read(U,B),refused)

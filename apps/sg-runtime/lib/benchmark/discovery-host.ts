@@ -2,6 +2,8 @@ import type {Prisma,PrismaClient} from '@prisma/client'
 import {createPrivateOperationHost} from '@profitia/platform-contracts/private-operation-host'
 import {createClerkIdentityAuthenticator,type ClerkIdentityClient} from '@profitia/platform-contracts/identity-provider'
 import {bindPublicIdentityAuthenticator,type PublicIdentityApplication as IdentityApplication} from '@profitia/platform-contracts/public-request'
+import {PEER_OPERATION_HEADER} from '@profitia/platform-contracts/peer-operation'
+import {FINDER_PEER_ORIGIN,FINDER_PEER_TARGET,finderPeerDiscoveryIdentity} from './finder-peer-operation'
 import type {AccessQuery,AccessStoreBinding} from '@profitia/platform-contracts/access-store'
 import {OperationDenied,type Application} from '@profitia/platform-contracts/operation-context'
 import {DISCOVERY_REQUEST_PROJECTION,DISCOVERY_RESULT_PROJECTION,discoveryRequestResourceId,discoveryResultResourceId,discoveryUuid,
@@ -10,7 +12,7 @@ import {DISCOVERY_REQUEST_PROJECTION,DISCOVERY_RESULT_PROJECTION,discoveryReques
 export type DiscoveryHostOptions={prisma:PrismaClient;auditPrisma:PrismaClient;clerk:ClerkIdentityClient;
  application:Application;identity:IdentityApplication;binding:AccessStoreBinding;
  module:{id:'benchmark';schemaDigest:string;auditSchemaDigest:string};boundaryDigest:string;
- now?:()=>number;transactionTimeoutMs?:number}
+ now?:()=>number;transactionTimeoutMs?:number;finderPeer?:true}
 const refuse=():never=>{throw new OperationDenied('RESOURCE_SCOPE_MISMATCH')}
 export const discoveryQuery=(client:Pick<Prisma.TransactionClient,'$queryRawUnsafe'|'$executeRawUnsafe'>):AccessQuery=>async(sql,values=[])=>{
  const audit=['SELECT profitia_access.append_audit($1::jsonb)','SELECT profitia_jobs.append_audit($1::jsonb)','SELECT profitia_ingestion.append_audit($1::jsonb)'].includes(sql)
@@ -24,14 +26,26 @@ function base(options:DiscoveryHostOptions,operation:'benchmark.discovery.reques
   ||options.application.appId!=='spendguru'||options.identity.appId!=='spendguru'||options.binding.applicationId!=='spendguru'
   ||options.application.operations.length!==1||options.application.operations[0]!==operation
   ||options.identity.environment!==options.application.environment||options.binding.environment!==options.application.environment
-  ||options.identity.issuer!==options.application.identityIssuer||!/^[a-f0-9]{64}$/.test(options.boundaryDigest))throw TypeError('Explicit native Finder host binding required')
+  ||options.identity.issuer!==options.application.identityIssuer||!/^[a-f0-9]{64}$/.test(options.boundaryDigest)
+  ||options.finderPeer&&(options.identity.environment!=='development'||!options.identity.authorizedParties.includes(FINDER_PEER_TARGET)))throw TypeError('Explicit native Finder host binding required')
  return {application:structuredClone(options.application),binding:structuredClone(options.binding),module:structuredClone(options.module),now,
   transactionTimeoutMs:options.transactionTimeoutMs,independentQuery:discoveryQuery(auditPrisma),
   transact:<T>(work:(session:{query:AccessQuery;transaction:Prisma.TransactionClient})=>Promise<T>,limits:{timeoutMs:number;maxWaitMs:number})=>
    prisma.$transaction(tx=>work({query:discoveryQuery(tx),transaction:tx}),{timeout:limits.timeoutMs,maxWait:limits.maxWaitMs}),
   createAuthenticator:({resolveBinding}:Parameters<Parameters<typeof createPrivateOperationHost<Prisma.TransactionClient>>[0]['createAuthenticator']>[0])=>{
    const authenticate=createClerkIdentityAuthenticator({client:clerk,application:options.identity,resolveBinding,now})
-   return options.identity.requestBoundary?bindPublicIdentityAuthenticator(authenticate,options.identity.requestBoundary):authenticate
+   const native=options.identity.requestBoundary?bindPublicIdentityAuthenticator(authenticate,options.identity.requestBoundary):authenticate
+   if(!options.finderPeer)return native
+   const peer=createClerkIdentityAuthenticator({client:clerk,resolveBinding,now,application:{
+    appId:options.identity.appId,environment:options.identity.environment,issuer:options.identity.issuer,authorizedParties:[FINDER_PEER_ORIGIN],
+   }})
+   return async(request:unknown)=>{
+    if(!(request instanceof Request)||!request.headers.has(PEER_OPERATION_HEADER))return native(request)
+    const input=finderPeerDiscoveryIdentity(request,operation)
+    if(!input)return null
+    const actor=await peer(input)
+    return actor&&finderPeerDiscoveryIdentity(request,operation)?actor:null
+   }
   }}
 }
 async function installed(query:AccessQuery,boundaryDigest:string){
