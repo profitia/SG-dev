@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {lstatSync, readFileSync, realpathSync} from 'node:fs'
-import {registerHooks} from 'node:module'
+import {createRequire, registerHooks} from 'node:module'
 import path from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {fileURLToPath, pathToFileURL} from 'node:url'
 import {SDK_SOURCE_RECORD} from './task-sdk-snapshot.mjs'
 import {readVerifiedTaskSdkContext} from './task-sdk-product-proof.mjs'
 
@@ -53,16 +53,24 @@ function bindRuntimeInput(env) {
 }
 
 const binding = process.env.TASK_SDK_RUNTIME_INPUT_DIGEST ? bindRuntimeInput(process.env) : null
-const loaderAdapter = binding && new URL(import.meta.url).searchParams.has('qualified-sdk-loader')
+const original = binding ? createRequire(import.meta.url)(path.join(binding.root, sdkPath)) : null
 
-if (binding && !loaderAdapter) {
+if (binding) {
+  // Node has already initialized coverage in each test worker. Clear the
+  // inherited setting there so subprocess APIs preserve frozen env objects.
+  if (process.env.NODE_TEST_CONTEXT === 'child-v8') delete process.env.NODE_V8_COVERAGE
+
   const loaderUrl = pathToFileURL(path.join(binding.root, sdkPath)).href
   const readerUrls = new Set(productSdkReaders.filter(name => isBoundProductSdkReader(name, binding.snapshot, binding.readCurrent))
     .map(name => pathToFileURL(path.join(binding.root, name)).href))
+  const adapterUrl = new URL('./task-sdk-product-runtime-reader.cjs', import.meta.url)
+  // Use one prebound CommonJS adapter for both module formats. TS workers
+  // never recompile this trusted runtime or load a second copy of the resolver.
+  createRequire(import.meta.url)(fileURLToPath(adapterUrl)).bindReader({sdkSourceContext, currentSdkSourceContext})
   registerHooks({resolve(specifier, context, nextResolve) {
     const resolved = nextResolve(specifier, context)
     if (readerUrls.has(context.parentURL) && resolved.url === loaderUrl) {
-      return {url: import.meta.url + '?qualified-sdk-loader', format: 'module', shortCircuit: true}
+      return {url: adapterUrl.href, format: 'commonjs', shortCircuit: true}
     }
     return resolved
   }})
@@ -70,7 +78,6 @@ if (binding && !loaderAdapter) {
 
 // Non-product and historical consumers keep their original reader. Only the
 // unchanged, verified SDK readers in the isolated execution checkout can opt in.
-const original = loaderAdapter ? await import(pathToFileURL(path.join(binding.root, sdkPath)).href) : null
 const historicalReaders = new WeakSet()
 
 export function sdkSourceContext(current, historical, options) {
