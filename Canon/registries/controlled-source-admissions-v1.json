@@ -16135,6 +16135,211 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "SG2:SG2-BSDC-PRECOMPUTED-FORECASTS-E1-T04-3671",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "SG2-BSDC-PRECOMPUTED-FORECASTS-E1-T04-3671",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a1fe1a-1ec8-7fc3-adf2-8a9db538f31b:01a2465c-02c3-7f70-9a32-b6f7c8e4eaf3:packet-sha256:03029b0d88d6f8d79efe1a13112129f25769551687b0f7c5c6f9acedd4b15625",
+      "sourceSha": "a991f5349daa7b811fbac8df6b22b560aac6bfe5",
+      "baseSha": "cbdbb47a0809b6933e9cfd241b0b0255829603ce",
+      "validFrom": "2026-12-05T13:25:13Z",
+      "validUntil": "2026-12-06T13:25:13Z",
+      "files": [
+        {
+          "path": "apps/dashboard-preview/deployment/native-forecast-targets.json",
+          "blob": "293aa065eaa40acf5b5f375fb9a2c9e52409820f",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "Dashboard Preview",
+          "surfaceId": "SG2-BASE-003"
+        },
+        {
+          "path": "apps/dashboard-preview/lib/platform/native-embedded-read.ts",
+          "blob": "50bb71b376e3a43f3959adb5ee5c7a4605933b37",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "Dashboard Preview",
+          "surfaceId": "SG2-BASE-003"
+        },
+        {
+          "path": "apps/dashboard-preview/middleware.ts",
+          "blob": "eb67fe4bba69fbf3b4bdaf98a166eed2a22c4e2d",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "Dashboard Preview",
+          "surfaceId": "SG2-BASE-003"
+        },
+        {
+          "path": "apps/dashboard-preview/tests/native-embedded-command.test.ts",
+          "blob": "87893f3845794a2acf063b1b716a5503b1e98fc3",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "Dashboard Preview",
+          "surfaceId": "SG2-BASE-003"
+        },
+        {
+          "path": "apps/dashboard-preview/tests/native-embedded-read.test.ts",
+          "blob": "f954f29618256df9ddf8b5cfa8c06e35e9c5b3a0",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "Dashboard Preview",
+          "surfaceId": "SG2-BASE-003"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/benchmark/analytics-eligibility/route.ts",
+          "blob": "2206d4bb67cc0e62f041788d6219652d72058aad",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/benchmark/analytics-series/route.ts",
+          "blob": "1011c8d5e3735f726f11db7c5c059699043a8054",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/benchmark/forecast/current/route.ts",
+          "blob": "cc99a3fa66231ff0e9b4336accce754a56c00cc1",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/benchmark/forecast/requests/route.ts",
+          "blob": "1ccc8ebd6650b53c924278e2cd1190fa741bb5d9",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/benchmark/forecast/verification/route.ts",
+          "blob": "8864e0049f1c6d7909629b2b6eddd0bfc1802132",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/internal/forecast/capability/route.ts",
+          "blob": "d786362c129cdf3209b2303b7aa2cd57c8e7369e",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/internal/forecast/readiness/route.ts",
+          "blob": "1c5228ee42bcc1e07b20974f82fc0308838e3674",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/forecast-finder-preview-transport.ts",
+          "blob": "c2f196f273b548b8059eeabf686f007228e614f5",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/native-dashboard-embed.ts",
+          "blob": "8b0a2f937c031c8b6ff2b802919026cf5a0108d6",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/organisation-context.ts",
+          "blob": "37593b68234428fda15c1d634793358cfea55a19",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/preview-peer-read.ts",
+          "blob": "d2f781617a8502b136893127c0237da049fbbfb3",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/private-host.ts",
+          "blob": "bee292e0a4c03c98a4b04b66dde2fb36b401afb2",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/private-runtime.ts",
+          "blob": "0eb950d15ff9d0f3d5283abd0c87e7e24c862abe",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/forecast-finder-preview-read.test.mjs",
+          "blob": "cfa5bcdbd08945ad74e5579d8800ac35b2e60272",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/forecast-finder-preview-transport.test.mjs",
+          "blob": "337d1949cca0b79af29d8c56957a7c42470dbd7c",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/native-dashboard-embed.test.ts",
+          "blob": "1cd141c6a16fd2017e2294efd4e7d2a53ea00c17",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
