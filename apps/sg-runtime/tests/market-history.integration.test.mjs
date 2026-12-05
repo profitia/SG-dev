@@ -19,6 +19,7 @@ const coordinationSql=read('../prisma-market-data/private-write/004-market-histo
 test('real Source UNMETERED admission and ordinary-role canonical history persistence, audit, idempotency and recovery',async t=>{
  const rootUrl=assertIsolatedTestConnection(process.env.SG2_OPERATION_TEST_OWNER_URL,'sg2_operation_test','architecture_test_owner'),root=new Client({connectionString:rootUrl});await root.connect()
  const u=new URL(rootUrl);u.pathname='/'+DATABASE;let owner,prisma,auditPrisma,reader,server,created=false,hits=0,mode='NORMAL',hook=null,holdSeries=null,points=[-37.63,null,72.5]
+ let providerDates=['2026-10-28','2026-10-29','2026-10-30']
  const credentials={clientId:'fixture-client',clientSecret:'fixture-secret'},selected=[]
  try{
   server=http.createServer(async(req,res)=>{
@@ -27,7 +28,7 @@ test('real Source UNMETERED admission and ordinary-role canonical history persis
    res.setHeader('content-type','application/json')
    if(req.url==='/mbauth/connect/token'){res.end(JSON.stringify({access_token:'fixture-token',expires_in:3600}));return}
    const body=JSON.parse(data),id=body[0]?.name;selected.push(id)
-   const dates=mode==='LARGE'?Array.from({length:12000},(_,i)=>new Date(Date.UTC(1980,0,1+i)).toISOString()):['2026-10-28','2026-10-29','2026-10-30']
+   const dates=mode==='LARGE'?Array.from({length:12000},(_,i)=>new Date(Date.UTC(1980,0,1+i)).toISOString()):providerDates
    const metadata={Name:id,PrimName:id,FullDescription:'PRIVATE_LICENSED_MARKET_SERIES',Frequency:'daily',Currency:'usd',DisplayUnit:'Currency Unit/Barrel',Source:'src_fixture',LastValueDate:dates.at(-1)}
    if(req.url==='/v1/series/fetchentities')res.end(JSON.stringify([{metadata}]))
    else if(req.url==='/v1/series/fetchseries'){
@@ -248,6 +249,55 @@ test('real Source UNMETERED admission and ordinary-role canonical history persis
    const data=(await owner.query("SELECT jsonb_build_object('events',(SELECT jsonb_agg(event) FROM profitia_ingestion.security_events),'calls',(SELECT jsonb_agg(to_jsonb(c)) FROM profitia_external_call.calls c))::text AS data")).rows[0].data
    for(const secret of [credentials.clientSecret,'fixture-token','PRIVATE_LICENSED_MARKET_SERIES'])assert(!data.includes(secret))
    assert.equal((await owner.query("SELECT count(*)::int n FROM profitia_ingestion.security_events WHERE phase='OUTCOME'")).rows[0].n>0,true)
+  })
+  await t.test('cold acquisition and a held warm refresh project one confirmed Writer revision', async () => {
+   const { getBenchmarkPreview, projectBenchmarkHistorySnapshot } = await import('../lib/benchmark/service.ts')
+   const seriesId = 'licensed_finder_projection'
+   const range = '1M'
+   providerDates = ['2026-08-31', '2026-09-15', '2026-10-30']
+   points = [80, 100, 120]
+
+   const callsBeforeOpen = hits
+   await assert.rejects(getBenchmarkPreview(seriesId, range, readHistory), { code: 'STORED_HISTORY_NOT_AVAILABLE' })
+   assert.equal(hits, callsBeforeOpen, 'cold stored preview does not acquire provider history')
+
+   const acquired = await api.refresh(seriesId, 'finder-cold-open')
+   assert.equal(hits - callsBeforeOpen, 3)
+   assert.equal(acquired.verifiedVersion, acquired.receipt.effectId)
+   assert.equal(acquired.receipt.storedObservationCount, 3)
+   const first = projectBenchmarkHistorySnapshot(acquired.history, range)
+   assert.deepEqual(first.analytics.historical.map(point => point.value), [120])
+   assert.equal(first.preview.latestValue, 120)
+   assert.equal(first.preview.changeMetrics['1M'], 20)
+   assert.deepEqual(await getBenchmarkPreview(seriesId, range, readHistory), first.preview)
+
+   providerDates = [...providerDates, '2026-11-10']
+   points = [80, 125, 120, 160]
+   const held = { id: seriesId, entered: Promise.withResolvers(), release: Promise.withResolvers() }
+   holdSeries = held
+   const callsBeforeReopen = hits
+   const refresh = api.refresh(seriesId, 'finder-warm-reopen')
+   try {
+    await Promise.race([held.entered.promise, refresh])
+    const warm = await getBenchmarkPreview(seriesId, range, readHistory)
+    assert.deepEqual(warm, first.preview, 'confirmed history remains readable during provider acquisition')
+    assert.equal(hits - callsBeforeReopen, 3)
+   } finally {
+    held.release.resolve()
+   }
+
+   const refreshed = await refresh
+   assert.notEqual(refreshed.verifiedVersion, acquired.verifiedVersion)
+   assert.equal(refreshed.verifiedVersion, refreshed.receipt.effectId)
+   assert.equal(refreshed.receipt.storedObservationCount, 4)
+   assert.equal(refreshed.receipt.changedObservationCount, 2)
+   const next = projectBenchmarkHistorySnapshot(refreshed.history, range)
+   assert.deepEqual(next.analytics.historical.map(point => point.value), [120, 160])
+   assert.deepEqual(next.preview.historical, next.analytics.historical)
+   assert.equal(next.preview.latestValue, next.analytics.latestValue)
+   assert.equal(next.preview.latestValue, 160)
+   assert(Math.abs(next.preview.changeMetrics['1M'] - 28) < 1e-10)
+   assert.deepEqual(await getBenchmarkPreview(seriesId, range, readHistory), next.preview)
   })
  }finally{
   await Promise.allSettled([prisma?.$disconnect(),auditPrisma?.$disconnect(),reader?.$disconnect()]);if(server)await new Promise(resolve=>server.close(resolve));if(owner)await owner.end();if(created)await root.query(`DROP DATABASE ${DATABASE} WITH(FORCE)`);await root.end()
