@@ -2,8 +2,7 @@ import type {Prisma,PrismaClient} from '@prisma/client'
 import {createPrivateOperationHost} from '@profitia/platform-contracts/private-operation-host'
 import {createClerkIdentityAuthenticator,type ClerkIdentityClient} from '@profitia/platform-contracts/identity-provider'
 import {bindPublicIdentityAuthenticator,type PublicIdentityApplication as IdentityApplication} from '@profitia/platform-contracts/public-request'
-import {PEER_OPERATION_HEADER} from '@profitia/platform-contracts/peer-operation'
-import {FINDER_PEER_ORIGIN,FINDER_PEER_TARGET,finderPeerDiscoveryIdentity} from './finder-peer-operation'
+import {FINDER_PEER_TARGET,createFinderPeerAuthenticator} from './finder-peer-operation'
 import type {AccessQuery,AccessStoreBinding} from '@profitia/platform-contracts/access-store'
 import {OperationDenied,type Application} from '@profitia/platform-contracts/operation-context'
 import {DISCOVERY_REQUEST_PROJECTION,DISCOVERY_RESULT_PROJECTION,discoveryRequestResourceId,discoveryResultResourceId,discoveryUuid,
@@ -33,19 +32,10 @@ function base(options:DiscoveryHostOptions,operation:'benchmark.discovery.reques
   transact:<T>(work:(session:{query:AccessQuery;transaction:Prisma.TransactionClient})=>Promise<T>,limits:{timeoutMs:number;maxWaitMs:number})=>
    prisma.$transaction(tx=>work({query:discoveryQuery(tx),transaction:tx}),{timeout:limits.timeoutMs,maxWait:limits.maxWaitMs}),
   createAuthenticator:({resolveBinding}:Parameters<Parameters<typeof createPrivateOperationHost<Prisma.TransactionClient>>[0]['createAuthenticator']>[0])=>{
-   const authenticate=createClerkIdentityAuthenticator({client:clerk,application:options.identity,resolveBinding,now})
+   const authOptions={client:clerk,application:options.identity,resolveBinding,now}
+   const authenticate=createClerkIdentityAuthenticator(authOptions)
    const native=options.identity.requestBoundary?bindPublicIdentityAuthenticator(authenticate,options.identity.requestBoundary):authenticate
-   if(!options.finderPeer)return native
-   const peer=createClerkIdentityAuthenticator({client:clerk,resolveBinding,now,application:{
-    appId:options.identity.appId,environment:options.identity.environment,issuer:options.identity.issuer,authorizedParties:[FINDER_PEER_ORIGIN],
-   }})
-   return async(request:unknown)=>{
-    if(!(request instanceof Request)||!request.headers.has(PEER_OPERATION_HEADER))return native(request)
-    const input=finderPeerDiscoveryIdentity(request,operation)
-    if(!input)return null
-    const actor=await peer(input)
-    return actor&&finderPeerDiscoveryIdentity(request,operation)?actor:null
-   }
+   return options.finderPeer?createFinderPeerAuthenticator(authOptions,operation,native):native
   }}
 }
 async function installed(query:AccessQuery,boundaryDigest:string){

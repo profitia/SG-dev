@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import { readPresentationJson } from '@profitia/platform-contracts/embedded-read-channel'
 import { validRequestIdempotencyKey } from '@profitia/platform-contracts/request-ledger'
+import { createClerkIdentityAuthenticator } from '@profitia/platform-contracts/identity-provider'
 import {
   createPeerOperationVerifier,
+  PEER_OPERATION_HEADER,
   hasVerifiedPeerOperation,
   peerOperationAttribution,
   peerOperationIdentityRequest,
@@ -74,21 +76,44 @@ export type FinderPeerInvocation = Readonly<Command & {
   transportRequestId: string
 }>
 
-type DiscoveryOperation = 'benchmark.discovery.request' | 'benchmark.discovery.read'
+const nativePaths = {
+  'benchmark.discovery.request': [routes['discovery-request'], routes['discovery-recovery']],
+  // The foreground request can publish under its own fresh native read.
+  'benchmark.discovery.read': [routes['discovery-request'], routes['discovery-result']],
+  'selection-read': [routes['selection-read']],
+  'market-preview': [routes['market-preview']],
+  'market-analytics': [routes['market-analytics']],
+} as const
+type NativeCapability = keyof typeof nativePaths
+type ClerkAuthenticatorOptions = Parameters<typeof createClerkIdentityAuthenticator>[0]
+type NativeAuthenticator = ReturnType<typeof createClerkIdentityAuthenticator>
 
-export function finderPeerDiscoveryIdentity(request: unknown, operation: DiscoveryOperation): Request | null {
+function finderPeerIdentity(request: unknown, capability: NativeCapability): Request | null {
   if (!(request instanceof Request)) return null
   const proof = peerOperationAttribution(request)
   if (proof?.callerApplicationId !== 'sg2-finder-private-preview' || proof.receiverApplicationId !== 'spendguru') return null
   const {origin, pathname} = new URL(request.url)
   if (origin !== FINDER_PEER_TARGET
     && (!finderPeerInternalOrigins.includes(origin) || request.headers.get('host') !== finderPeerTargetHost)) return null
-  // The foreground request can publish under its own fresh native read.
-  const allowed = operation === 'benchmark.discovery.request' ? [routes['discovery-request'], routes['discovery-recovery']]
-    : [routes['discovery-request'], routes['discovery-result']]
-  if (!allowed.some(path => pathname === path)) return null
+  if (!nativePaths[capability].some(path => pathname === path)) return null
   const identity = peerOperationIdentityRequest(request)
   return identity && new URL(identity.url).origin === FINDER_PEER_ORIGIN ? identity : null
+}
+
+export function createFinderPeerAuthenticator(options: ClerkAuthenticatorOptions, capability: NativeCapability, native: NativeAuthenticator): NativeAuthenticator {
+  const { client,resolveBinding,now,application } = options
+  if (application.environment !== 'development' || application.appId !== 'spendguru'
+    || !application.authorizedParties.includes(FINDER_PEER_TARGET)) throw new TypeError('Explicit Development Finder peer host required')
+  const peer = createClerkIdentityAuthenticator({ client,resolveBinding,now,application:{
+    appId: application.appId, environment: application.environment, issuer: application.issuer, authorizedParties: [FINDER_PEER_ORIGIN],
+  }})
+  return async request => {
+    if (!(request instanceof Request) || !request.headers.has(PEER_OPERATION_HEADER)) return native(request)
+    const input = finderPeerIdentity(request, capability)
+    if (!input) return null
+    const actor = await peer(input)
+    return actor && finderPeerIdentity(request, capability) ? actor : null
+  }
 }
 
 type ReceiverOptions = Readonly<{
