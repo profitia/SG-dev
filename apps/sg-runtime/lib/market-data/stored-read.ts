@@ -31,6 +31,7 @@ export function createStoredMarketHistoryReader(prisma: Pick<PrismaClient, '$tra
         const selection = MarketPreviewSelection.safeParse({ seriesName, range: 'ALL' });
         if (!selection.success)
             throw new BenchmarkAppError('VALIDATION_ERROR', 'Invalid stored series selection.', 400);
+        // Keep the series descriptor and observations on one committed revision.
         return prisma.$transaction(async (transaction) => {
             await transaction.$executeRawUnsafe('SET TRANSACTION READ ONLY');
             await transaction.$executeRawUnsafe('SET LOCAL search_path=pg_catalog,pg_temp');
@@ -89,7 +90,7 @@ export function createStoredMarketHistoryReader(prisma: Pick<PrismaClient, '$tra
             if (receipt.expires_at.getTime() <= Date.now())
                 denied();
             return result;
-        }, { timeout: 5000, maxWait: 3000 });
+        }, { isolationLevel: 'RepeatableRead', timeout: 5000, maxWait: 3000 });
     };
 }
 

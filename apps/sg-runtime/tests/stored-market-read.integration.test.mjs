@@ -58,6 +58,43 @@ test('stored market source uses actual ordinary read-only SQL, closed source pro
       const resource={id:'market-history:stored_series',type:'market_knowledge',dataClass:'SHARED_KNOWLEDGE',environment:'development',ownerOrganisationId:null,ownerUserId:null,version:MARKET_PREVIEW_PROJECTION,projectionVersion:MARKET_PREVIEW_PROJECTION,approvedSharedProjection:true}
       await projectMarketPreviewResponse(Response.json(preview),{payload,resource})
     })
+    await t.test('a preview keeps the same stored version when the Writer commits between reads', async () => {
+      let committed = false
+      const interleavedReader = createStoredMarketHistoryReader({
+        $transaction: (readSource, options) => prisma.$transaction(transaction => readSource({
+          $executeRawUnsafe: (...args) => transaction.$executeRawUnsafe(...args),
+          async $queryRawUnsafe(query, ...args) {
+            const rows = await transaction.$queryRawUnsafe(query, ...args)
+            if (!committed && query.includes('FROM profitia_market_read.series WHERE')) {
+              await owner.query(`BEGIN;
+                UPDATE public.market_series SET "displayName"='New revision',"unit"='NEW_UNIT' WHERE "id"='one';
+                UPDATE public.market_observations SET "value"=20 WHERE "seriesId"='one' AND "observedAt"='2025-01-01';
+                COMMIT;`)
+              committed = true
+            }
+            return rows
+          },
+        }), options),
+      }, binding)
+
+      try {
+        const old = await getBenchmarkPreview('stored_series', 'ALL', interleavedReader)
+        assert.equal(committed, true)
+        assert.equal(old.displayName, 'Stored source')
+        assert.equal(old.unit, 'UNSUPPORTED_SOURCE_UNIT')
+        assert.deepEqual(old.historical.map(point => point.value), [10, 0, null])
+
+        const current = await getBenchmarkPreview('stored_series', 'ALL', read)
+        assert.equal(current.displayName, 'New revision')
+        assert.equal(current.unit, 'NEW_UNIT')
+        assert.deepEqual(current.historical.map(point => point.value), [20, 0, null])
+      } finally {
+        await owner.query(`BEGIN;
+          UPDATE public.market_series SET "displayName"='Stored source',"unit"='UNSUPPORTED_SOURCE_UNIT' WHERE "id"='one';
+          UPDATE public.market_observations SET "value"=10 WHERE "seriesId"='one' AND "observedAt"='2025-01-01';
+          COMMIT;`)
+      }
+    })
     await t.test('unapproved provider and missing series remain absent, without zero-filled data or fallback',async()=>{
       for(const id of ['foreign_series','missing_series'])await assert.rejects(read(id),error=>error.code==='STORED_HISTORY_NOT_AVAILABLE'&&error.status===404)
     })

@@ -118,6 +118,8 @@ type AnalyticsEligibilityState = AnalyticsEligibilityResponse & {
   status: 'idle' | 'loading' | 'ready'
 }
 
+type PreviewReadIntent = 'open' | 'prefetch'
+
 type CandidatePreviewState = {
   expanded: boolean
   range: BenchmarkRangePreset
@@ -1041,7 +1043,7 @@ export function BenchmarkFinderClient({
   const metadataAbortControllersRef = useRef<Record<string, AbortController>>({})
   const [metadataValueLoadQueue] = useState(createMetadataValueLoadQueue)
   const searchAbortControllerRef = useRef<AbortController | null>(null)
-  const previewAbortControllersRef = useRef<Record<string, AbortController>>({})
+  const previewRequestsRef = useRef<Record<string, { controller: AbortController; intent: PreviewReadIntent }>>({})
   const analyticsEligibilityAbortControllersRef = useRef<Record<string, AbortController>>({})
   const semanticContextAbortControllerRef = useRef<AbortController | null>(null)
   const activeSearchRequestRef = useRef(0)
@@ -1375,15 +1377,15 @@ export function BenchmarkFinderClient({
   function abortPreviewRequest(seriesId?: string) {
     if (seriesId) {
       activePreviewRequestsRef.current[seriesId] = (activePreviewRequestsRef.current[seriesId] ?? 0) + 1
-      previewAbortControllersRef.current[seriesId]?.abort()
-      delete previewAbortControllersRef.current[seriesId]
+      previewRequestsRef.current[seriesId]?.controller.abort()
+      delete previewRequestsRef.current[seriesId]
       return
     }
 
-    for (const key of Object.keys(previewAbortControllersRef.current)) {
-      previewAbortControllersRef.current[key]?.abort()
+    for (const { controller } of Object.values(previewRequestsRef.current)) {
+      controller.abort()
     }
-    previewAbortControllersRef.current = {}
+    previewRequestsRef.current = {}
     activePreviewRequestsRef.current = {}
   }
 
@@ -1444,18 +1446,18 @@ export function BenchmarkFinderClient({
     return activeSearchRequestRef.current === requestId && searchAbortControllerRef.current === controller && !controller.signal.aborted
   }
 
-  function beginPreviewRequest(seriesId: string) {
+  function beginPreviewRequest(seriesId: string, intent: PreviewReadIntent) {
     abortPreviewRequest(seriesId)
     const requestId = (activePreviewRequestsRef.current[seriesId] ?? 0) + 1
     activePreviewRequestsRef.current[seriesId] = requestId
     const controller = new AbortController()
-    previewAbortControllersRef.current[seriesId] = controller
+    previewRequestsRef.current[seriesId] = { controller, intent }
     return { requestId, controller }
   }
 
   function isActivePreviewRequest(seriesId: string, requestId: number, controller: AbortController) {
     return activePreviewRequestsRef.current[seriesId] === requestId
-      && previewAbortControllersRef.current[seriesId] === controller
+      && previewRequestsRef.current[seriesId]?.controller === controller
       && !controller.signal.aborted
   }
 
@@ -1815,13 +1817,16 @@ export function BenchmarkFinderClient({
     }
   }
 
-  async function loadPreview(candidate: BenchmarkCandidate, nextRange: BenchmarkRangePreset) {
+  async function loadPreview(candidate: BenchmarkCandidate, nextRange: BenchmarkRangePreset, intent: PreviewReadIntent) {
     const seriesId = candidate.providerSeries.providerSeriesId
-    if (previewAbortControllersRef.current[seriesId]) {
+    const pending = previewRequestsRef.current[seriesId]
+    if (pending && (intent === 'prefetch' || pending.intent === 'open')) {
       return
     }
 
-    const { requestId, controller } = beginPreviewRequest(seriesId)
+    // An explicit opening must not inherit the range or in-flight response of
+    // a list prefetch. The current authorized snapshot remains visible meanwhile.
+    const { requestId, controller } = beginPreviewRequest(seriesId, intent)
 
     setCandidatePreviewState(seriesId, (current) => ({
       ...current,
@@ -1865,20 +1870,14 @@ export function BenchmarkFinderClient({
         previewError: resolveErrorMessage('preview', locale, error, t),
       }))
     } finally {
-      if (previewAbortControllersRef.current[seriesId] === controller) {
-        delete previewAbortControllersRef.current[seriesId]
+      if (previewRequestsRef.current[seriesId]?.controller === controller) {
+        delete previewRequestsRef.current[seriesId]
       }
     }
   }
 
-  function togglePreviewCard(candidate: BenchmarkCandidate) {
+  function openPreviewCard(candidate: BenchmarkCandidate, range: BenchmarkRangePreset) {
     const seriesId = candidate.providerSeries.providerSeriesId
-    const current = getCandidatePreviewState(seriesId)
-    if (current.expanded) {
-      collapsePreview(seriesId)
-      return
-    }
-
     setCandidatePreviewState(seriesId, (state) => ({
       ...state,
       expanded: true,
@@ -1888,8 +1887,18 @@ export function BenchmarkFinderClient({
 
     startSearchTransition(() => {
       ensureAnalyticsEligibility(seriesId, candidate.displayName).catch(() => undefined)
-      loadPreview(candidate, current.range).catch(() => undefined)
+      loadPreview(candidate, range, 'open').catch(() => undefined)
     })
+  }
+
+  function togglePreviewCard(candidate: BenchmarkCandidate) {
+    const seriesId = candidate.providerSeries.providerSeriesId
+    const current = getCandidatePreviewState(seriesId)
+    if (current.expanded) {
+      collapsePreview(seriesId)
+      return
+    }
+    openPreviewCard(candidate, current.range)
   }
 
   async function saveCandidate(candidate: BenchmarkCandidate) {
@@ -2131,16 +2140,9 @@ export function BenchmarkFinderClient({
     }
 
     const seriesId = pendingPortfolioSeriesId
-    setCandidatePreviewState(seriesId, (state) => ({
-      ...state,
-      expanded: true,
-      analyticsVisible: true,
-      previewError: null,
-    }))
-    startSearchTransition(() => {
-      ensureAnalyticsEligibility(seriesId, candidate.displayName).catch(() => undefined)
-      loadPreview(candidate, DEFAULT_PREVIEW_RANGE).catch(() => undefined)
-    })
+    if (!getCandidatePreviewState(seriesId).expanded) {
+      openPreviewCard(candidate, DEFAULT_PREVIEW_RANGE)
+    }
     setPendingPortfolioSeriesId(null)
 
     window.requestAnimationFrame(() => {
@@ -2175,7 +2177,7 @@ export function BenchmarkFinderClient({
         continue
       }
 
-      loadPreview(candidate, state.range).catch(() => undefined)
+      loadPreview(candidate, state.range, 'prefetch').catch(() => undefined)
     }
   }, [hasSearched, previewStates, visibleResults])
 
