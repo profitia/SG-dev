@@ -36,7 +36,7 @@ test('Discovery preserves the signed receiver Request, native key and registered
       assert.equal(input.request, signed)
       assert.equal(input.organisationId, organisationId)
       assert.equal(input.operation, 'discovery-request')
-      assert.equal(input.idempotencyKey, originalIdempotencyKey)
+      assert.equal(input.nativeDiscoveryKey, originalIdempotencyKey)
       assert.deepEqual(input.input, operation)
       assert.equal(hasVerifiedPeerOperation(input.request), true)
       assert.equal(hasVerifiedPeerOperation(input.request.clone()), false)
@@ -77,9 +77,14 @@ test('known selection and market operations preserve their read or write input c
       seen.push(input.operation)
       if (input.operation === 'market-preview' || input.operation === 'market-analytics') {
         assert.deepEqual(input.input, { seriesName: 'b_c1_cl', range: '1Y' })
-        assert.equal(input.idempotencyKey, null)
+        assert.equal('nativeDiscoveryKey' in input, false)
+        assert.equal('selectionTransportCorrelationKey' in input, false)
       }
-      if (input.operation === 'selection-write') assert.equal(input.idempotencyKey, originalIdempotencyKey)
+      if (input.operation === 'selection-write') {
+        assert.equal(input.selectionTransportCorrelationKey, originalIdempotencyKey)
+        assert.equal('idempotencyKey' in input, false)
+        assert.equal('nativeDiscoveryKey' in input, false)
+      }
       return new Response(null, { status: 200 })
     },
   })

@@ -34,11 +34,14 @@ const parseRoute = {
   'market-analytics': (value: unknown) => MarketPreviewSelection.parse(value),
 } satisfies Record<Route, (value: unknown) => unknown>
 
+type CommandKey<T extends Route> = T extends 'discovery-request' ? { nativeDiscoveryKey: string }
+  : T extends 'selection-write' ? { selectionTransportCorrelationKey: string }
+  : Record<never, never>
+
 type Parsed<T extends Route> = Readonly<{
   operation: T
   input: ReturnType<(typeof parseRoute)[T]>
-  idempotencyKey: T extends 'discovery-request' | 'selection-write' ? string : null
-}>
+} & CommandKey<T>>
 type Command = { [T in Route]: Parsed<T> }[Route]
 
 export function finderPeerOperationPolicy(keyId: string, key: Uint8Array): PeerOperationConfiguration {
@@ -78,20 +81,22 @@ function readCommand(operation: Route, value: unknown, key: string | null): Comm
   switch (operation) {
     case 'discovery-request':
       if (!key || !/^finder_[A-Za-z0-9_-]{16,100}$/.test(key)) throw new TypeError('Invalid native Finder key')
-      return { operation, input: parseRoute[operation](value), idempotencyKey: key }
+      return { operation, input: parseRoute[operation](value), nativeDiscoveryKey: key }
     case 'selection-write':
-      if (!key) throw new TypeError('Missing selection key')
-      return { operation, input: parseRoute[operation](value), idempotencyKey: key }
+      // Selection has no native request-ledger key. The signature binds this
+      // value for transport correlation only. Root rejects it on selection.
+      if (!key) throw new TypeError('Missing selection transport correlation')
+      return { operation, input: parseRoute[operation](value), selectionTransportCorrelationKey: key }
     default:
       if (key !== null) throw new TypeError('Unexpected read key')
       switch (operation) {
         case 'market-analytics':
         case 'market-preview':
-          return { operation, input: parseRoute[operation](value), idempotencyKey: null }
+          return { operation, input: parseRoute[operation](value) }
         case 'discovery-result':
-          return { operation, input: parseRoute[operation](value), idempotencyKey: null }
+          return { operation, input: parseRoute[operation](value) }
         case 'selection-read':
-          return { operation, input: parseRoute[operation](value), idempotencyKey: null }
+          return { operation, input: parseRoute[operation](value) }
       }
   }
 }
