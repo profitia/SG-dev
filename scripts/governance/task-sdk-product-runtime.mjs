@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {lstatSync, readFileSync, realpathSync} from 'node:fs'
+import {registerHooks} from 'node:module'
+import path from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {SDK_SOURCE_RECORD} from './task-sdk-snapshot.mjs'
+import {readVerifiedTaskSdkContext} from './task-sdk-product-proof.mjs'
+
+const digest = value => createHash('sha256').update(value).digest('hex')
+const sdkPath = 'packages/platform-contracts/test/sdk-source-context.mjs'
+const productSdkReaders = [
+  'packages/platform-contracts/test/organisation-sdk-compatibility.mjs',
+  'apps/architecture-lab/private-recurring-source.mjs',
+  'apps/architecture-lab/knowledge-source.mjs',
+]
+
+export function isBoundProductSdkReader(name, snapshot, readCurrent) {
+  return productSdkReaders.includes(name)
+    && !snapshot.changes.some(change => change.path === name)
+    && digest(readCurrent(name)) === snapshot.record.inputs[name]
+}
+
+export function isPhysicalTaskView(current, snapshot) {
+  try {
+    return digest(current(SDK_SOURCE_RECORD)) === snapshot.sourceRecordDigest && snapshot.changes.length > 0
+      && snapshot.changes.every(change => change.after && digest(current(change.path)) === change.after.sha256)
+  } catch (error) {
+    if (error?.code === 'ENOENT' || error?.status === 128) return false
+    throw error
+  }
+}
+
+function bindRuntimeInput(env) {
+  assert(env.GITHUB_ACTIONS === 'true' && env.GITHUB_REF === 'refs/heads/main', 'TASK_SDK_RUNTIME_CONTROL_REQUIRED')
+  const root = realpathSync(env.CANDIDATE_ROOT)
+  const temp = realpathSync(env.RUNNER_TEMP)
+  assert.equal(path.dirname(root), temp, 'TASK_SDK_RUNTIME_ISOLATION_REQUIRED')
+  const filename = path.join(temp, 'task-sdk-product-input.json')
+  const stat = lstatSync(filename)
+  assert(stat.isFile() && stat.size > 0 && stat.size <= 4 * 1024 * 1024 && realpathSync(filename) === filename,
+    'TASK_SDK_RUNTIME_INPUT_REJECTED')
+  const bytes = readFileSync(filename)
+  assert.equal(digest(bytes), env.TASK_SDK_RUNTIME_INPUT_DIGEST, 'TASK_SDK_RUNTIME_INPUT_DIGEST_MISMATCH')
+  const snapshot = JSON.parse(bytes)
+  const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], {cwd: root,
+    maxBuffer: 24 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']})
+  assert.equal(git('rev-parse', 'HEAD').toString().trim(), snapshot.candidate, 'TASK_SDK_RUNTIME_HEAD_MISMATCH')
+  assert.equal(git('rev-parse', 'HEAD^{tree}').toString().trim(), snapshot.tree, 'TASK_SDK_RUNTIME_TREE_MISMATCH')
+  return {root, snapshot, readCurrent: name => readFileSync(path.join(root, name)),
+    readHistorical: (revision, name) => git('show', revision + ':' + name)}
+}
+
+const binding = process.env.TASK_SDK_RUNTIME_INPUT_DIGEST ? bindRuntimeInput(process.env) : null
+const loaderAdapter = binding && new URL(import.meta.url).searchParams.has('qualified-sdk-loader')
+
+if (binding && !loaderAdapter) {
+  const loaderUrl = pathToFileURL(path.join(binding.root, sdkPath)).href
+  const readerUrls = new Set(productSdkReaders.filter(name => isBoundProductSdkReader(name, binding.snapshot, binding.readCurrent))
+    .map(name => pathToFileURL(path.join(binding.root, name)).href))
+  registerHooks({resolve(specifier, context, nextResolve) {
+    const resolved = nextResolve(specifier, context)
+    if (readerUrls.has(context.parentURL) && resolved.url === loaderUrl) {
+      return {url: import.meta.url + '?qualified-sdk-loader', format: 'module', shortCircuit: true}
+    }
+    return resolved
+  }})
+}
+
+// Non-product and historical consumers keep their original reader. Only the
+// unchanged, verified SDK readers in the isolated execution checkout can opt in.
+const original = loaderAdapter ? await import(pathToFileURL(path.join(binding.root, sdkPath)).href) : null
+const historicalReaders = new WeakSet()
+
+export function sdkSourceContext(current, historical, options) {
+  if (options !== undefined || historicalReaders.has(current) || !isPhysicalTaskView(current, binding.snapshot)) {
+    return original.sdkSourceContext(current, historical, options)
+  }
+  const context = readVerifiedTaskSdkContext(binding.snapshot, current, historical)
+  return Object.freeze({...context, baseline(key) {
+    const read = context.baseline(key)
+    historicalReaders.add(read)
+    return read
+  }})
+}
+
+export function currentSdkSourceContext() {
+  return sdkSourceContext(binding.readCurrent, binding.readHistorical)
+}

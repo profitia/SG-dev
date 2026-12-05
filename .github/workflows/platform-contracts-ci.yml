@@ -57,6 +57,9 @@ on:
       source_admission_id:
         description: 'Optional trusted-main source admission record ID; never candidate authority'
         type: string
+      task_sdk_run_id:
+        description: 'Independently verified task SDK run for this exact admitted product candidate'
+        type: string
       expected_sha:
         description: 'Exact candidate HEAD, or the approved composition commit in test-only-pr1283'
         type: string
@@ -720,6 +723,16 @@ jobs:
       - name: Validate candidate files without executing candidate code
         if: steps.resolution.outputs.adopted == 'true'
         run: node control/scripts/governance/controlled-package-ci.mjs check-candidate
+      - name: Bind independent task SDK proof to the checked product candidate
+        id: task_sdk_product
+        if: steps.resolution.outputs.adopted == 'true' && inputs.mode == 'validate-sg2' && inputs.task_sdk_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_PR: ${{ inputs.candidate_pr }}
+          SOURCE_ADMISSION_ID: ${{ inputs.source_admission_id }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          TASK_SDK_RUN_ID: ${{ inputs.task_sdk_run_id }}
+        run: node control/scripts/governance/task-sdk-product-run-input.mjs
       - name: Prepare isolated mutable execution checkout from verified source
         id: execution
         if: steps.resolution.outputs.adopted == 'true' || steps.test_only_reservation.outputs.candidate_sha != ''
@@ -834,15 +847,46 @@ jobs:
           NODE_AUTH_TOKEN: ''
           GH_TOKEN: ''
           GITHUB_TOKEN: ''
+          TASK_SDK_RUNTIME_INPUT_DIGEST: ${{ steps.task_sdk_product.outputs.input_digest }}
           SG2_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test
         run: |
           node ${{ github.workspace }}/control/scripts/governance/controlled-package-ci.mjs assert-credential-free
           npm rebuild --foreground-scripts
           npm run postinstall --if-present
           npm --prefix ../architecture-lab ci --ignore-scripts --no-audit --no-fund
-          npm run test:operation-context
+          if [[ -n "$TASK_SDK_RUNTIME_INPUT_DIGEST" ]]; then
+            task_sdk_loader="--import=$GITHUB_WORKSPACE/control/scripts/governance/task-sdk-product-runtime.mjs"
+            NODE_OPTIONS="$task_sdk_loader" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import path from 'node:path';
+          import {acceptedSdkCurrentSourceDigests} from '../../packages/platform-contracts/test/organisation-sdk-compatibility.mjs';
+          const bytes=readFileSync(path.join(process.env.RUNNER_TEMP,'task-sdk-product-input.json'));
+          assert.equal(createHash('sha256').update(bytes).digest('hex'),process.env.TASK_SDK_RUNTIME_INPUT_DIGEST);
+          const snapshot=JSON.parse(bytes);
+          assert.deepEqual(acceptedSdkCurrentSourceDigests(),snapshot.record.inputs);
+          writeFileSync(path.join(process.env.RUNNER_TEMP,'task-sdk-product-use.json'),JSON.stringify({
+            candidate:snapshot.candidate,tree:snapshot.tree,recordSha256:snapshot.recordSha256,
+            policyDigest:snapshot.policyDigest,inputs:Object.keys(snapshot.record.inputs).length,
+          })+'\n',{flag:'wx',mode:0o400});
+          JS
+            NODE_OPTIONS="$task_sdk_loader" npm run test:operation-context
+          else
+            npm run test:operation-context
+          fi
           npm run typecheck
           npm run build
+      - name: Confirm unchanged snapshot use and live Source after product tests
+        if: steps.task_sdk_product.outputs.input_digest != '' && success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_PR: ${{ inputs.candidate_pr }}
+          SOURCE_ADMISSION_ID: ${{ inputs.source_admission_id }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          TASK_SDK_RUN_ID: ${{ inputs.task_sdk_run_id }}
+          TASK_SDK_RUNTIME_INPUT_DIGEST: ${{ steps.task_sdk_product.outputs.input_digest }}
+        run: node control/scripts/governance/task-sdk-product-run-input.mjs verify-use
       - name: Record sanitized exact-source proof after successful execution
         if: steps.resolution.outputs.adopted == 'true'
         env:
@@ -853,6 +897,13 @@ jobs:
         with:
           name: sg2-controlled-operation-proof
           path: ${{ runner.temp }}/sg2-controlled-operation-proof/proof.json
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.task_sdk_product.outputs.input_digest != '' && success()
+        with:
+          name: task-sdk-product-consumption
+          path: ${{ runner.temp }}/task-sdk-product-use.json
           retention-days: 30
           if-no-files-found: error
       - name: Record independent test-only execution receipt

@@ -16,7 +16,8 @@ const SNAPSHOT_SCOPE = 'QUALIFIED_TASK_SDK_INPUTS_ONLY'
 const HISTORICAL_SCOPE = 'HISTORICAL_TASK_SDK_COMPARISON'
 export {SNAPSHOT_WORKFLOW}
 const DIGEST_INPUTS = ['scripts/governance/task-sdk-snapshot.mjs',
-  'scripts/governance/task-sdk-snapshot-qualification.mjs']
+  'scripts/governance/task-sdk-snapshot-qualification.mjs', 'scripts/governance/task-sdk-product-proof.mjs',
+  'scripts/governance/task-sdk-product-run-input.mjs', 'scripts/governance/task-sdk-product-runtime.mjs']
 const sha = /^[a-f0-9]{40}$/
 const natural = /^[1-9][0-9]*$/
 
@@ -62,7 +63,7 @@ export function taskSdkQualificationScope({context, number, runId, runAttempt, a
   }
 }
 
-function policyDigest(root) {
+export function qualificationPolicyDigest(root) {
   const hash = createHash('sha256')
   hash.update(controlPolicyDigest(root))
   for (const name of DIGEST_INPUTS) {
@@ -155,7 +156,7 @@ async function main(mode, env) {
     admission, resolution, registeredProject, now: Date.now()})
   const {identity, ...proof} = scope
   const request = {root: env.CANDIDATE_ROOT, identity, base: resolution.admission.baseSha, candidate: expected,
-    policyDigest: policyDigest(authority)}
+    policyDigest: qualificationPolicyDigest(authority)}
   const artifact = path.join(env.RUNNER_TEMP, 'task-sdk-snapshot', 'qualification.json')
   if (mode === 'qualify') {
     const snapshot = materializeTaskSdkSnapshot(request)
