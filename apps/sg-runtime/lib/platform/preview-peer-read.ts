@@ -59,10 +59,54 @@ function permittedSelection(url: URL, peer: PreviewReadPeer): boolean {
     && Object.entries(expected).every(([key, value]) => url.searchParams.getAll(key).length === 1 && url.searchParams.get(key) === value)
 }
 
+export const FORECAST_FINDER_PREVIEW_ORIGIN = 'https://improved-zebra-r4jj9q55w56jcx9wx-3671.app.github.dev'
+export const FORECAST_FINDER_SERIES_ID = 'b_c1_cl'
+
+const finderModels = new Set(['naive', 'damped_holt', 'ets', 'arima'])
+const finderCadenceByBasis = new Map([
+  ['POINT_IN_TIME', 'DAILY'], ['END_OF_PERIOD', 'MONTHLY'], ['MONTHLY_AVERAGE', 'MONTHLY'],
+])
+const finderSemantics = new Set(['ROLLING_DAILY_POINT_IN_TIME', 'END_OF_PERIOD', 'MONTHLY_AVERAGE'])
+
+export function isForecastFinderPreviewSelection(query: URLSearchParams, verification: boolean) {
+  const keys = ['seriesId','organisationId','model','targetBasis','sourceFrequency','targetCadence',
+    ...(verification ? ['verificationScope'] : [])]
+  const scope = query.get('verificationScope')
+  return query.size === keys.length && keys.every(key => query.getAll(key).length === 1)
+    && query.get('seriesId') === FORECAST_FINDER_SERIES_ID && uuid.test(query.get('organisationId') ?? '')
+    && finderModels.has(query.get('model') ?? '') && query.get('sourceFrequency') === 'DAILY'
+    && query.get('targetCadence') === finderCadenceByBasis.get(query.get('targetBasis') ?? '')
+    && (!verification || scope === 'FAST' || scope === 'FULL')
+}
+
+/** Route and selection check only. Identity, organisation, expiry and operation
+ * permissions are still resolved by the existing SG2 registry and hosts. */
+export function isForecastFinderPreviewRead(url: URL, origin: string): boolean {
+  if (origin !== FORECAST_FINDER_PREVIEW_ORIGIN || url.origin !== runtimeOrigin) return false
+  const p = url.searchParams
+  if (p.get('seriesId') !== FORECAST_FINDER_SERIES_ID || !uuid.test(p.get('organisationId') ?? '')) return false
+  const allowed = (keys: string[]) => [...p.keys()].every(key =>
+    ['seriesId','organisationId',...keys].includes(key) && p.getAll(key).length === 1)
+  switch (url.pathname) {
+    case '/api/benchmark/analytics-eligibility':
+      return allowed(['locale','displayName']) && ['pl','en'].includes(p.get('locale') ?? '')
+    case '/api/benchmark/forecast/verification':
+      return isForecastFinderPreviewSelection(p, true)
+    case '/api/internal/forecast/capability':
+      return allowed(['modelId','targetSemantics']) && finderModels.has(p.get('modelId') ?? '')
+        && finderSemantics.has(p.get('targetSemantics') ?? '')
+    case '/api/internal/forecast/readiness':
+      return allowed([])
+    default:
+      return false
+  }
+}
+
 export function createSg2ReadAuthenticator(
   options: Omit<Parameters<typeof createClerkIdentityAuthenticator>[0], 'application'> & { application: PublicIdentityApplication },
   peers: readonly PreviewReadPeer[] = [],
   resolveRegisteredPeer?: PreviewReadPeerResolver,
+  allowForecastFinderPreview = false,
 ) {
   const native = createClerkIdentityAuthenticator(options)
   const { requestBoundary, ...identity } = options.application
@@ -97,9 +141,11 @@ export function createSg2ReadAuthenticator(
         return Object.freeze({ ...scopedActor, expiresAt: new Date(Math.min(Date.parse(scopedActor.expiresAt), expiry)).toISOString() })
       }
     }
-    if (!registry || (url.pathname !== marketPath && url.pathname !== forecastPath)) return null
+    if (!registry) return null
     const origin = candidateCodespaceOrigin(normalized.headers.get('authorization') ?? '')
     if (!origin || identity.authorizedParties.includes(origin)) return null
+    const existing = url.pathname === marketPath || url.pathname === forecastPath
+    if (!existing && (!allowForecastFinderPreview || !isForecastFinderPreviewRead(url, origin))) return null
 
     // The JWT payload only selects a candidate registration. The normal Clerk adapter
     // verifies the signature, exact authorized party and current session below.

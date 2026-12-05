@@ -59,3 +59,61 @@ test('actual two window controllers and real ports keep read fetch read-only and
   commands.close();assert.equal(await submitter.submit(command),'UNKNOWN')
   assert.equal(calls.length,2,'A closed document cannot invoke a legacy or new request')
 })
+
+test('private 3671 completes the native read handshake without a command channel or POST', async t => {
+  const parentOrigin = 'https://improved-zebra-r4jj9q55w56jcx9wx-3671.app.github.dev'
+  const brentUrl = url.replace('seriesId=shared_series','seriesId=b_c1_cl')
+  const brentContext = selectNativeEmbedPage(brentUrl)!
+  const privateConfiguration = readNativeEmbeddedConfiguration({...env,PROFITIA_CODESPACE_FORECAST_FINDER_ENABLED:'true'})!
+  const parentListeners = new Set<EventListener>(), childListeners = new Set<EventListener>()
+  const posted: Array<{ type: string; target: string }> = []
+  const calls: Array<{ method?: string; url: string }> = []
+  const dispatch = (listeners: Set<EventListener>, data: unknown, origin: string, source: unknown, ports: MessagePort[] = []) => {
+    const event = Object.assign(new Event('message'), { data, origin, source, ports })
+    for (const listener of [...listeners]) listener(event)
+  }
+  const parent = {
+    location: { origin: parentOrigin },
+    addEventListener(_type: string, listener: EventListener) { parentListeners.add(listener) },
+    removeEventListener(_type: string, listener: EventListener) { parentListeners.delete(listener) },
+    postMessage(data: { type: string }, target: string) {
+      posted.push({ type: data.type, target })
+      if (target === parentOrigin) dispatch(parentListeners, data, binding.childOrigin, child)
+    },
+  }
+  const child = {
+    parent, location: { origin: binding.childOrigin, href: brentUrl },
+    addEventListener(type: string, listener: EventListener) { if (type === 'message') childListeners.add(listener) },
+    removeEventListener(type: string, listener: EventListener) { if (type === 'message') childListeners.delete(listener) },
+    postMessage(data: { type: string }, target: string, ports: MessagePort[]) {
+      posted.push({ type: data.type, target })
+      if (target === binding.childOrigin) dispatch(childListeners, data, parentOrigin, parent, ports)
+    },
+  }
+  const host = attachNativeDashboardEmbed({ iframe: { contentWindow: child as unknown as Window },
+    hostWindow: parent as unknown as Window, analyticsUrl: brentUrl,
+    getToken: async () => 'fixture_header.fixture_payload.fixture_signature',
+    fetch: async (input, init) => { calls.push({ method: init?.method, url: String(input) }); return new Response(null, { status: 403 }) },
+  })
+  let notifyRead!: (value: typeof fetch) => void
+  const connected = new Promise<typeof fetch>(resolve => { notifyRead = resolve })
+  let commandReady = false
+  const read = connectNativeEmbeddedRead({ hostWindow: child as unknown as Window, configuration: privateConfiguration, context: brentContext,
+    onReady: notifyRead, onUnavailable: () => undefined })
+  const commandChannel = connectNativeEmbeddedCommand({ hostWindow: child as unknown as Window, configuration: privateConfiguration, context: brentContext,
+    documentId: read.documentId, onReady: () => { commandReady = true }, onUnavailable: () => undefined })
+  const forged = new MessageChannel()
+  t.after(() => { host.close(); read.close(); commandChannel.close(); forged.port1.close(); forged.port2.close() })
+  const readFetch = await connected
+  assert.equal((await readFetch('/api/series?seriesId=b_c1_cl&range=1Y')).status, 403)
+  assert.equal((await readFetch('/api/benchmark/forecast/requests', { method: 'POST' })).status, 405)
+  dispatch(parentListeners, { type: 'profitia.dashboard-command.ready', version: '1.0.0', documentId: read.documentId }, binding.childOrigin, child)
+  dispatch(childListeners, { type: 'profitia.dashboard-command.init', version: '1.0.0', documentId: read.documentId, instanceId: A }, parentOrigin, parent, [forged.port1])
+  assert.equal(commandReady, false)
+  assert(!posted.some(item => item.type === 'profitia.dashboard-command.ready' && item.target === parentOrigin))
+  assert(!posted.some(item => item.type === 'profitia.dashboard-command.init'))
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].method, 'GET')
+  assert.equal(new URL(calls[0].url).origin, parentOrigin)
+  assert.equal(new URL(calls[0].url).searchParams.get('organisationId'), A)
+})

@@ -7,7 +7,7 @@ import { NATIVE_FORECAST_API_PATHS, selectNativeEmbedPage, selectNativeForecastR
 
 const binding = placement.environments.development.embedding
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-export type NativeEmbeddedConfiguration = Readonly<{ configurationVersion: string; childOrigin: string; parentOrigins: readonly string[];
+export type NativeEmbeddedConfiguration = Readonly<{ configurationVersion: string; childOrigin: string; parentOrigins: readonly string[]; readOnlyParentOrigins: readonly string[];
   commands?:Readonly<{contract:string;configurationVersion:string}> }>
 export type NativeEmbeddedSelection = NonNullable<ReturnType<typeof selectNativeEmbedPage>>
 const privateHeaders = { 'Content-Type':'application/json','Cache-Control':'private, no-store',Vary:'Cookie, Authorization' }
@@ -19,13 +19,18 @@ const exact = (value:unknown, keys:string[]):value is Record<string,unknown> => 
 export function readNativeEmbeddedConfiguration(env:Readonly<Record<string,string|undefined>>=process.env):NativeEmbeddedConfiguration|null {
   if(env.PROFITIA_NATIVE_EMBED_ENABLED!=='true'||!readNativeForecastConfiguration(env))return null
   if(env.PROFITIA_NATIVE_COMMAND_ENABLED!==undefined&&!['true','false'].includes(env.PROFITIA_NATIVE_COMMAND_ENABLED))return null
+  const privateForecastFinderEnabled=env.PROFITIA_CODESPACE_FORECAST_FINDER_ENABLED
+  if(privateForecastFinderEnabled!==undefined&&!['true','false'].includes(privateForecastFinderEnabled))return null
   return Object.freeze({configurationVersion:binding.configurationVersion,childOrigin:binding.childOrigin,parentOrigins:Object.freeze([...binding.parentOrigins]),
+    readOnlyParentOrigins:Object.freeze(privateForecastFinderEnabled==='true'?[...binding.readOnlyParentOrigins]:[]),
     ...(env.PROFITIA_NATIVE_COMMAND_ENABLED==='true'?{commands:Object.freeze({contract:binding.commands.contract,configurationVersion:binding.commands.configurationVersion})}:{})})
 }
 function validateConfiguration(value:NativeEmbeddedConfiguration) {
-  if(!exact(value,['configurationVersion','childOrigin','parentOrigins',...(value?.commands===undefined?[]:['commands'])])||value.configurationVersion!==binding.configurationVersion
+  if(!exact(value,['configurationVersion','childOrigin','parentOrigins','readOnlyParentOrigins',...(value?.commands===undefined?[]:['commands'])])||value.configurationVersion!==binding.configurationVersion
     ||value.childOrigin!==binding.childOrigin||!Array.isArray(value.parentOrigins)
-    ||JSON.stringify(value.parentOrigins)!==JSON.stringify(binding.parentOrigins))throw new EmbeddedReadUnavailable()
+    ||JSON.stringify(value.parentOrigins)!==JSON.stringify(binding.parentOrigins)
+    ||!Array.isArray(value.readOnlyParentOrigins)
+    ||(value.readOnlyParentOrigins.length>0&&JSON.stringify(value.readOnlyParentOrigins)!==JSON.stringify(binding.readOnlyParentOrigins)))throw new EmbeddedReadUnavailable()
   if(value.commands!==undefined&&(!exact(value.commands,['contract','configurationVersion'])||value.commands.contract!==binding.commands.contract
     ||value.commands.configurationVersion!==binding.commands.configurationVersion))throw new EmbeddedReadUnavailable()
 }
@@ -63,10 +68,16 @@ export function createEmbeddedChartFetch(client:Pick<ReturnType<typeof openEmbed
   }
 }
 
+export function nativeEmbeddedReadParents(configuration:NativeEmbeddedConfiguration,seriesId:string):readonly string[]{
+  return seriesId==='b_c1_cl' ? [...configuration.parentOrigins,...configuration.readOnlyParentOrigins] : configuration.parentOrigins
+}
+
 export function connectNativeEmbeddedRead(options:{hostWindow:Window;configuration:NativeEmbeddedConfiguration;context:NativeEmbeddedSelection;
   onReady:(read:typeof fetch,instanceId:string,parentOrigin:string)=>void;onUnavailable:()=>void}) {
   validateConfiguration(options.configuration)
-  const configuration=Object.freeze({...options.configuration,parentOrigins:Object.freeze([...options.configuration.parentOrigins])})
+  const configuration=Object.freeze({...options.configuration,parentOrigins:Object.freeze([...options.configuration.parentOrigins]),
+    readOnlyParentOrigins:Object.freeze([...options.configuration.readOnlyParentOrigins])})
+  const readParents=nativeEmbeddedReadParents(configuration,options.context.seriesId)
   const view=options.hostWindow, context=selectNativeEmbedPage(view.location.href)
   if(view.location.origin!==configuration.childOrigin||view.parent===view||!context
     ||context.locale!==options.context.locale||context.seriesId!==options.context.seriesId||context.organisationId!==options.context.organisationId)throw new EmbeddedReadUnavailable()
@@ -75,7 +86,7 @@ export function connectNativeEmbeddedRead(options:{hostWindow:Window;configurati
   const fail=()=>{if(closed)return;close();options.onUnavailable()}
   const onMessage=(event:MessageEvent)=>{
     if(closed)return
-    if(event.source!==view.parent||!configuration.parentOrigins.includes(event.origin))return
+    if(event.source!==view.parent||!readParents.includes(event.origin))return
     const value=event.data
     // The separately validated command controller owns this other fixed protocol.
     if(exact(value,['type','version','instanceId','documentId'])&&value.type==='profitia.dashboard-command.init')return
@@ -93,7 +104,7 @@ export function connectNativeEmbeddedRead(options:{hostWindow:Window;configurati
   }
   const ready=()=>{
     if(closed||client)return
-    try{for(const origin of configuration.parentOrigins)view.parent.postMessage({type:'profitia.dashboard-read.ready',version:EMBEDDED_READ_CONTRACT.version,documentId},origin)}catch{fail()}
+    try{for(const origin of readParents)view.parent.postMessage({type:'profitia.dashboard-read.ready',version:EMBEDDED_READ_CONTRACT.version,documentId},origin)}catch{fail()}
   }
   function close(){
     if(closed)return
