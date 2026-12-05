@@ -49,6 +49,8 @@ test('actual two window controllers and real ports keep read fetch read-only and
     onReady:value=>{submitter=value;commandReady()},onUnavailable:()=>{fail=true}})
   t.after(()=>{commands.close();reads.close();host.close()});await Promise.all([r,c])
   assert.equal(calls.length,0,'Connection and ordinary presentation never auto-submit')
+  assert.equal((await read('/api/benchmark-forecast/verification?seriesId=shared_series&model=naive&verificationScope=FULL')).status,400)
+  assert.equal(calls.length,0,'The shared parent cannot select an explicit Verification scope')
   const refused=await read('/api/internal/forecast/prepare/current',{method:'POST',body:'{}'})
   assert.equal(refused.status,405);assert.equal(calls.length,0,'The original read fetch cannot mutate')
   assert.equal(await submitter.submit(command),'UNKNOWN');assert.equal(calls.length,1)
@@ -68,6 +70,7 @@ test('private 3671 completes the native read handshake without a command channel
   const parentListeners = new Set<EventListener>(), childListeners = new Set<EventListener>()
   const posted: Array<{ type: string; target: string }> = []
   const calls: Array<{ method?: string; url: string }> = []
+  let mismatchedScopeReceipt = false
   const dispatch = (listeners: Set<EventListener>, data: unknown, origin: string, source: unknown, ports: MessagePort[] = []) => {
     const event = Object.assign(new Event('message'), { data, origin, source, ports })
     for (const listener of [...listeners]) listener(event)
@@ -93,7 +96,19 @@ test('private 3671 completes the native read handshake without a command channel
   const host = attachNativeDashboardEmbed({ iframe: { contentWindow: child as unknown as Window },
     hostWindow: parent as unknown as Window, analyticsUrl: brentUrl,
     getToken: async () => 'fixture_header.fixture_payload.fixture_signature',
-    fetch: async (input, init) => { calls.push({ method: init?.method, url: String(input) }); return new Response(null, { status: 403 }) },
+    fetch: async (input, init) => {
+      const request = new URL(String(input))
+      calls.push({ method: init?.method, url: request.href })
+      if (request.pathname !== '/api/benchmark/forecast/verification') return new Response(null, { status: 403 })
+      const scope = request.searchParams.get('verificationScope')
+      const receiptScope = mismatchedScopeReceipt ? 'FAST' : scope
+      return Response.json({ status: 'AVAILABLE', seriesId: 'b_c1_cl', modelId: 'naive', targetBasis: 'MONTHLY_AVERAGE',
+        verification: { '3M': { origins: scope === 'FULL' ? 50 : 2 } } }, { headers: {
+        'x-profitia-operation-contract': placement.operationContract, 'x-profitia-application': 'spendguru',
+        'x-profitia-environment': 'development', 'x-profitia-forecast-projection': placement.projections.verification,
+        'x-profitia-forecast-resource': `forecast-verification:b_c1_cl:naive:MONTHLY_AVERAGE:${receiptScope}:DAILY:MONTHLY`,
+      } })
+    },
   })
   let notifyRead!: (value: typeof fetch) => void
   const connected = new Promise<typeof fetch>(resolve => { notifyRead = resolve })
@@ -105,15 +120,35 @@ test('private 3671 completes the native read handshake without a command channel
   const forged = new MessageChannel()
   t.after(() => { host.close(); read.close(); commandChannel.close(); forged.port1.close(); forged.port2.close() })
   const readFetch = await connected
-  assert.equal((await readFetch('/api/series?seriesId=b_c1_cl&range=1Y')).status, 403)
+  const verification = '/api/benchmark-forecast/verification?seriesId=b_c1_cl&model=naive&targetBasis=MONTHLY_AVERAGE&sourceFrequency=DAILY&targetCadence=MONTHLY'
+  const full = await readFetch(`${verification}&verificationScope=FULL`)
+  assert.equal(full.status, 200, JSON.stringify(calls))
+  assert.equal((await full.json()).verification['3M'].origins, 50)
+  for (const suffix of ['', '&verificationScope=FAST']) {
+    const fast = await readFetch(`${verification}${suffix}`)
+    assert.equal(fast.status, 200)
+    assert.equal((await fast.json()).verification['3M'].origins, 2)
+  }
+  for (const invalid of [
+    `${verification}&verificationScope=RECENT`,
+    `${verification}&verificationScope=FULL&verificationScope=FAST`,
+    `${verification.replace('b_c1_cl', 'foreign_series')}&verificationScope=FULL`,
+    `${verification}&verificationScope=FULL&organisationId=22222222-2222-4222-8222-222222222222`,
+    `${verification.replace('/verification?', '/current?')}&verificationScope=FULL`,
+  ]) assert.equal((await readFetch(invalid)).status, 400, invalid)
   assert.equal((await readFetch('/api/benchmark/forecast/requests', { method: 'POST' })).status, 405)
   dispatch(parentListeners, { type: 'profitia.dashboard-command.ready', version: '1.0.0', documentId: read.documentId }, binding.childOrigin, child)
   dispatch(childListeners, { type: 'profitia.dashboard-command.init', version: '1.0.0', documentId: read.documentId, instanceId: A }, parentOrigin, parent, [forged.port1])
   assert.equal(commandReady, false)
   assert(!posted.some(item => item.type === 'profitia.dashboard-command.ready' && item.target === parentOrigin))
   assert(!posted.some(item => item.type === 'profitia.dashboard-command.init'))
-  assert.equal(calls.length, 1)
-  assert.equal(calls[0].method, 'GET')
-  assert.equal(new URL(calls[0].url).origin, parentOrigin)
-  assert.equal(new URL(calls[0].url).searchParams.get('organisationId'), A)
+  mismatchedScopeReceipt = true
+  assert.equal((await readFetch(`${verification}&verificationScope=FULL`)).status, 503)
+  assert.equal((await readFetch('/api/series?seriesId=b_c1_cl&range=1Y')).status, 403)
+  assert.deepEqual(calls.map(call => new URL(call.url).searchParams.get('verificationScope')), ['FULL', 'FAST', 'FAST', 'FULL', null])
+  for (const { method, url } of calls) {
+    assert.equal(method, 'GET')
+    assert.equal(new URL(url).origin, parentOrigin)
+    assert.equal(new URL(url).searchParams.get('organisationId'), A)
+  }
 })

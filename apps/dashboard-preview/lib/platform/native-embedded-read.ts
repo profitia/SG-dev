@@ -36,8 +36,10 @@ function validateConfiguration(value:NativeEmbeddedConfiguration) {
 }
 
 export function createEmbeddedChartFetch(client:Pick<ReturnType<typeof openEmbeddedReadClient>,'read'>,
-  configuration:NativeEmbeddedConfiguration, context:NativeEmbeddedSelection, onUnavailable:()=>void=()=>{}):typeof fetch {
+  configuration:NativeEmbeddedConfiguration, context:NativeEmbeddedSelection, onUnavailable:()=>void=()=>{}, parentOrigin?:string):typeof fetch {
   validateConfiguration(configuration)
+  const canSelectVerificationScope=context.seriesId==='b_c1_cl'&&parentOrigin!==undefined
+    &&configuration.readOnlyParentOrigins.includes(parentOrigin)
   configuration=Object.freeze({...configuration,parentOrigins:Object.freeze([...configuration.parentOrigins])})
   context=Object.freeze({...context})
   return async(input,init)=>{
@@ -48,12 +50,22 @@ export function createEmbeddedChartFetch(client:Pick<ReturnType<typeof openEmbed
     if(request.method!=='GET')return refuse(405)
     if(request.headers.has('authorization')||request.headers.has('cookie'))return refuse(400)
     const kind=(Object.keys(NATIVE_FORECAST_API_PATHS)as NativeForecastReadKind[]).find(key=>NATIVE_FORECAST_API_PATHS[key]===url.pathname)
+    const requestedScope=url.searchParams.get('verificationScope')
+    let forecastRequest=request
+    if(requestedScope!==null){
+      if(!canSelectVerificationScope||kind!=='verification'||url.searchParams.getAll('verificationScope').length!==1
+        ||(requestedScope!=='FAST'&&requestedScope!=='FULL'))return refuse(400)
+      // Scope belongs to the private embed. The shared selector still validates every other parameter.
+      url.searchParams.delete('verificationScope')
+      forecastRequest=new Request(url,{headers:request.headers})
+    }
     const market=url.pathname==='/api/series'?selectNativeMarketRead(request):null
-    const forecast=kind?selectNativeForecastRead(kind,request):null
+    const forecast=kind?selectNativeForecastRead(kind,forecastRequest):null
     const selected=market??forecast
     if(!selected||selected.seriesId!==context.seriesId||selected.parameters.has('organisationId')
       &&selected.parameters.get('organisationId')!==context.organisationId)return refuse(400)
     const parameters=Object.fromEntries([...selected.parameters].filter(([key])=>!['seriesId','organisationId','verificationScope'].includes(key)))
+    if(requestedScope!==null)parameters.verificationScope=requestedScope
     const selection:EmbeddedSelection={kind:market?'history':kind!,parameters}
     try {
       const result=await client.read(selection,{signal:request.signal})
@@ -99,7 +111,7 @@ export function connectNativeEmbeddedRead(options:{hostWindow:Window;configurati
     try{
       client=openEmbeddedReadClient({port:event.ports[0],instanceId:value.instanceId,onClose:()=>{if(!closed)fail()}})
       clearInterval(readyTimer);clearTimeout(deadline)
-      options.onReady(createEmbeddedChartFetch(client,configuration,context,fail),value.instanceId,event.origin)
+      options.onReady(createEmbeddedChartFetch(client,configuration,context,fail,event.origin),value.instanceId,event.origin)
     }catch{fail()}
   }
   const ready=()=>{
