@@ -32,6 +32,40 @@ export function isPhysicalTaskView(current, snapshot) {
   }
 }
 
+// A shared test clone can reuse the same pinned reader only when its objects
+// come from the already bound checkout and both checkout identities match.
+export function isSharedProductSdkReader(parentUrl, loaderUrl, {root, objectDirectory, snapshot}) {
+  if (!parentUrl?.startsWith('file:') || !loaderUrl.startsWith('file:')) return false
+  try {
+    const loader = fileURLToPath(loaderUrl)
+    const suffix = path.sep + sdkPath
+    if (!loader.endsWith(suffix)) return false
+    const checkout = loader.slice(0, -suffix.length)
+    const parent = fileURLToPath(parentUrl)
+    const reader = path.relative(checkout, parent).split(path.sep).join('/')
+    if (checkout === root || !productSdkReaders.includes(reader)) return false
+
+    const alternates = path.join(checkout, '.git/objects/info/alternates')
+    if (realpathSync(alternates) !== alternates || !lstatSync(alternates).isFile()) return false
+    const entries = readFileSync(alternates, 'utf8').split('\n')
+    if (entries.length !== 2 || entries[1] !== '' || !path.isAbsolute(entries[0])
+      || realpathSync(entries[0]) !== objectDirectory) return false
+
+    const identity = execFileSync('git', ['--no-replace-objects', 'rev-parse', '--show-toplevel', 'HEAD', 'HEAD^{tree}'], {
+      cwd: checkout, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 5000,
+    }).trimEnd().split('\n')
+    if (identity.length !== 3 || identity[0] !== checkout
+      || identity[1] !== snapshot.candidate || identity[2] !== snapshot.tree) return false
+    if (realpathSync(parent) !== parent || realpathSync(loader) !== loader) return false
+
+    return !snapshot.changes.some(change => change.path === sdkPath)
+      && digest(readFileSync(loader)) === snapshot.record.inputs[sdkPath]
+      && isBoundProductSdkReader(reader, snapshot, name => readFileSync(path.join(checkout, name)))
+  } catch {
+    return false
+  }
+}
+
 function bindRuntimeInput(env) {
   assert(env.GITHUB_ACTIONS === 'true' && env.GITHUB_REF === 'refs/heads/main', 'TASK_SDK_RUNTIME_CONTROL_REQUIRED')
   const root = realpathSync(env.CANDIDATE_ROOT)
@@ -48,7 +82,8 @@ function bindRuntimeInput(env) {
     maxBuffer: 24 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']})
   assert.equal(git('rev-parse', 'HEAD').toString().trim(), snapshot.candidate, 'TASK_SDK_RUNTIME_HEAD_MISMATCH')
   assert.equal(git('rev-parse', 'HEAD^{tree}').toString().trim(), snapshot.tree, 'TASK_SDK_RUNTIME_TREE_MISMATCH')
-  return {root, snapshot, readCurrent: name => readFileSync(path.join(root, name)),
+  const objectDirectory = realpathSync(git('rev-parse', '--path-format=absolute', '--git-path', 'objects').toString().trim())
+  return {root, objectDirectory, snapshot, readCurrent: name => readFileSync(path.join(root, name)),
     readHistorical: (revision, name) => git('show', revision + ':' + name)}
 }
 
@@ -69,7 +104,8 @@ if (binding) {
   createRequire(import.meta.url)(fileURLToPath(adapterUrl)).bindReader({sdkSourceContext, currentSdkSourceContext})
   registerHooks({resolve(specifier, context, nextResolve) {
     const resolved = nextResolve(specifier, context)
-    if (readerUrls.has(context.parentURL) && resolved.url === loaderUrl) {
+    if ((readerUrls.has(context.parentURL) && resolved.url === loaderUrl)
+      || isSharedProductSdkReader(context.parentURL, resolved.url, binding)) {
       return {url: adapterUrl.href, format: 'commonjs', shortCircuit: true}
     }
     return resolved
