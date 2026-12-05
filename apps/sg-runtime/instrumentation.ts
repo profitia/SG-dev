@@ -7,6 +7,10 @@ export async function register() {
       const {startFinderSourceContinuity}=await import('./lib/benchmark/discovery-continuity')
       await startFinderSourceContinuity()
     }
+    if (process.env.NEXT_PHASE !== 'phase-production-build' && process.env.PROFITIA_MARKET_HISTORY_ENABLED === 'true') {
+      const {startMarketHistoryContinuity} = await import('./lib/market-data/history-runtime')
+      startMarketHistoryContinuity()
+    }
     // The admitted product retention policy must resume after a server restart,
     // even if no one opens a conversation. This never calls the model.
     if(process.env.PROFITIA_ASSISTANT_ENABLED==='true'){
