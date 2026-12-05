@@ -871,7 +871,9 @@ jobs:
             policyDigest:snapshot.policyDigest,inputs:Object.keys(snapshot.record.inputs).length,
           })+'\n',{flag:'wx',mode:0o400});
           JS
-            NODE_OPTIONS="$task_sdk_loader" npm run test:operation-context
+            worker_coverage="$RUNNER_TEMP/task-sdk-worker-coverage"
+            mkdir -m 700 "$worker_coverage"
+            NODE_OPTIONS="$task_sdk_loader" NODE_V8_COVERAGE="$worker_coverage" npm run test:operation-context
           else
             npm run test:operation-context
           fi
@@ -881,6 +883,7 @@ jobs:
         if: steps.task_sdk_product.outputs.input_digest != '' && success()
         env:
           GH_TOKEN: ${{ github.token }}
+          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
           CANDIDATE_PR: ${{ inputs.candidate_pr }}
           SOURCE_ADMISSION_ID: ${{ inputs.source_admission_id }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
@@ -904,6 +907,13 @@ jobs:
         with:
           name: task-sdk-product-consumption
           path: ${{ runner.temp }}/task-sdk-product-use.json
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.task_sdk_product.outputs.input_digest != '' && success()
+        with:
+          name: task-sdk-product-worker-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/task-sdk-product-worker-evidence.json
           retention-days: 30
           if-no-files-found: error
       - name: Record independent test-only execution receipt

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {appendFileSync, readFileSync, realpathSync, writeFileSync} from 'node:fs'
+import {appendFileSync, closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readdirSync,
+  realpathSync, writeFileSync} from 'node:fs'
 import path from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {fileURLToPath, pathToFileURL} from 'node:url'
 import {assertTrustedContext, REPOSITORY, WORKFLOW} from './controlled-package-ci.mjs'
 import {verifyProductTaskSdkInput} from './task-sdk-product-proof.mjs'
 import {trustedAdmissionById} from './development-execution.mjs'
@@ -12,6 +13,100 @@ import {assertLiveSdkAdmission} from './task-sdk-snapshot-qualification.mjs'
 const numeric = /^[1-9][0-9]*$/
 const repo = `repos/${REPOSITORY}`
 const authority = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+
+function portableRanges({ranges}) {
+  return ranges.map(({startOffset, endOffset, count}) => {
+    assert([startOffset, endOffset, count].every(Number.isSafeInteger) && startOffset >= 0
+      && endOffset > startOffset && count >= 0, 'SDK_PRODUCT_COVERAGE_RANGE_REJECTED')
+    return {startOffset, endOffset, count}
+  })
+}
+
+function portableSourceMap(entry, url) {
+  if (!entry) return undefined
+  const {data, lineLengths} = entry
+  if (!(data?.version === 3 && !data.sourceRoot && data.sources?.length === 1 && data.sources[0] === url
+    && typeof data.mappings === 'string' && /^[A-Za-z0-9+/,;]*$/.test(data.mappings)
+    && Array.isArray(lineLengths) && lineLengths.every(value => Number.isSafeInteger(value) && value >= 0))) return null
+  return {version: 3, mappings: data.mappings, lineLengths}
+}
+
+export function collectProductWorkerCoverage(directory, testUrls, resolverUrl) {
+  assert(realpathSync(directory) === directory && lstatSync(directory).isDirectory(), 'SDK_PRODUCT_COVERAGE_DIRECTORY_REJECTED')
+  const entries = readdirSync(directory).sort()
+  assert(entries.length > 0 && entries.length <= 2048, 'SDK_PRODUCT_COVERAGE_COUNT_REJECTED')
+  const workers = []
+  for (const name of entries) {
+    assert(/^coverage-\d+-\d+-\d+\.json$/.test(name), 'SDK_PRODUCT_COVERAGE_FILE_REJECTED')
+    const file = path.join(directory, name)
+    const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    let raw
+    try {
+      const stat = fstatSync(fd)
+      assert(stat.isFile() && stat.size <= 32 * 1024 * 1024, 'SDK_PRODUCT_COVERAGE_FILE_REJECTED')
+      raw = readFileSync(fd)
+    } finally { closeSync(fd) }
+    const {result, 'source-map-cache': sourceMaps} = JSON.parse(raw)
+    assert(Array.isArray(result), 'SDK_PRODUCT_COVERAGE_FORMAT_REJECTED')
+    const executedTestScripts = result.filter(script => testUrls.has(script.url)
+      && script.functions.slice(1).some(fn => fn.ranges[0]?.count > 0))
+    if (executedTestScripts.length === 0) continue
+    const resolver = result.filter(script => script.url === resolverUrl)
+    if (resolver.length === 0) continue
+    assert.equal(resolver.length, 1, 'SDK_PRODUCT_COVERAGE_RESOLVER_REJECTED')
+    const resolverFunction = resolver[0].functions.find(fn => fn.functionName === 'readVerifiedTaskSdkContext')
+    const counter = resolverFunction?.ranges[0]?.count
+    if (counter === undefined || counter === 0) continue
+    assert(Number.isSafeInteger(counter) && counter > 0, 'SDK_PRODUCT_COVERAGE_COUNTER_REJECTED')
+    // Keep source offsets and mapping coordinates for independent review. Do
+    // not publish the rest of the worker's modules, paths or source contents.
+    const testTraces = executedTestScripts.map(script => ({path: testUrls.get(script.url),
+      functions: script.functions.map(portableRanges),
+      sourceMap: portableSourceMap(sourceMaps?.[script.url], script.url)})).filter(test => test.sourceMap !== null)
+    if (testTraces.length === 0) continue
+    const trace = {
+      resolver: portableRanges(resolverFunction),
+      tests: testTraces,
+    }
+    const tests = [...new Set(trace.tests.map(test => test.path))].sort()
+    workers.push({file: name, coverageSha256: createHash('sha256').update(raw).digest('hex'), tests,
+      verifiedResolverInvocations: counter, traceSha256: createHash('sha256').update(JSON.stringify(trace)).digest('hex'), trace})
+  }
+  assert(workers.length > 0, 'SDK_PRODUCT_WORKER_COVERAGE_REQUIRED')
+  return workers
+}
+
+function saveProductWorkerEvidence(env, runnerTemp, snapshot, runId) {
+  const execution = realpathSync(env.EXECUTION_ROOT)
+  assert(path.dirname(execution) === runnerTemp && env.GITHUB_JOB === 'controlled-sg2'
+    && numeric.test(env.GITHUB_RUN_ID ?? '') && numeric.test(env.GITHUB_RUN_ATTEMPT ?? ''), 'SDK_PRODUCT_WORKER_CONTEXT_REJECTED')
+  const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], {cwd: execution, encoding: 'utf8'})
+  assert.equal(git('rev-parse', 'HEAD').trim(), snapshot.candidate, 'SDK_PRODUCT_EXACT_INPUTS_REQUIRED')
+  assert.equal(git('rev-parse', 'HEAD^{tree}').trim(), snapshot.tree, 'SDK_PRODUCT_EXACT_INPUTS_REQUIRED')
+  const tests = git('ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', 'apps/sg-runtime/tests').split('\0')
+    .filter(name => /\.test\.(?:[cm]?js|tsx?)$/.test(name))
+  const testUrls = new Map(tests.map(name => [pathToFileURL(path.join(execution, name)).href, name]))
+  const resolverPath = 'scripts/governance/task-sdk-product-proof.mjs'
+  const resolverUrl = pathToFileURL(path.join(authority, resolverPath)).href
+  const authorityGit = (...args) => execFileSync('git', ['--no-replace-objects', ...args], {cwd: authority, encoding: 'utf8'}).trim()
+  const resolverBlob = authorityGit('rev-parse', `${env.GITHUB_WORKFLOW_SHA}:${resolverPath}`)
+  assert.equal(authorityGit('hash-object', '--no-filters', '--', resolverPath), resolverBlob, 'SDK_PRODUCT_WORKER_RESOLVER_CHANGED')
+  const workers = collectProductWorkerCoverage(path.join(runnerTemp, 'task-sdk-worker-coverage'), testUrls, resolverUrl)
+  const testBlobs = Object.fromEntries([...new Set(workers.flatMap(worker => worker.tests))].sort().map(name => {
+    const file = path.join(execution, name)
+    const blob = git('rev-parse', `HEAD:${name}`).trim()
+    assert(realpathSync(file) === file && lstatSync(file).isFile(), 'SDK_PRODUCT_WORKER_TEST_PATH_REJECTED')
+    assert.equal(git('hash-object', '--no-filters', '--', name).trim(), blob, 'SDK_PRODUCT_WORKER_TEST_CHANGED')
+    return [name, blob]
+  }))
+  const evidence = {schemaVersion: '1.1', scope: 'EXACT_TASK_SDK_PRODUCT_WORKER_OBSERVATION',
+    repository: env.GITHUB_REPOSITORY, workflow: WORKFLOW, workflowSha: env.GITHUB_WORKFLOW_SHA, runId: env.GITHUB_RUN_ID,
+    runAttempt: env.GITHUB_RUN_ATTEMPT, job: env.GITHUB_JOB, qualificationRunId: runId,
+    candidatePr: env.CANDIDATE_PR, candidate: snapshot.candidate, tree: snapshot.tree,
+    sourceAdmissionId: env.SOURCE_ADMISSION_ID, inputSha256: env.TASK_SDK_RUNTIME_INPUT_DIGEST,
+    recordSha256: snapshot.recordSha256, policyDigest: snapshot.policyDigest, resolverBlob, testBlobs, workers}
+  writeFileSync(path.join(runnerTemp, 'task-sdk-product-worker-evidence.json'), JSON.stringify(evidence) + '\n', {flag: 'wx', mode: 0o400})
+}
 
 async function productInput(mode, env) {
   assertTrustedContext({repository: env.GITHUB_REPOSITORY, ref: env.GITHUB_REF, workflowRef: env.GITHUB_WORKFLOW_REF,
@@ -40,6 +135,7 @@ async function productInput(mode, env) {
     assert.deepEqual(result, {candidate:snapshot.candidate, tree:snapshot.tree, recordSha256:snapshot.recordSha256,
       policyDigest:snapshot.policyDigest, inputs:Object.keys(snapshot.record.inputs).length})
     await assertLiveSdkAdmission(trustedAdmissionById(env.SOURCE_ADMISSION_ID, authority), read)
+    saveProductWorkerEvidence(env, runnerTemp, snapshot, runId)
     return
   }
   assert.equal(mode, 'prepare', 'SDK_PRODUCT_COMMAND_REJECTED')
