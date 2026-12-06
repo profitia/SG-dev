@@ -16144,11 +16144,11 @@
       "taskId": "SG2-BSDC-PRECOMPUTED-FORECASTS-E1-T04-3671",
       "targetEnvironment": "development",
       "scope": "SOURCE_VALIDATION_ONLY",
-      "approvalRef": "owner:chat:01a1fe1a-1ec8-7fc3-adf2-8a9db538f31b:01a2465c-02c3-7f70-9a32-b6f7c8e4eaf3:packet-sha256:03029b0d88d6f8d79efe1a13112129f25769551687b0f7c5c6f9acedd4b15625",
+      "approvalRef": "owner:chat:01a1fe1a-1ec8-7fc3-adf2-8a9db538f31b:01a24bd4-b0d1-7a72-a637-e15b7d77866c:packet-sha256:e84f9460fd5283ac4551e89548f2ff5b4e28f84f982252d148fc380bf0767c5d",
       "sourceSha": "a991f5349daa7b811fbac8df6b22b560aac6bfe5",
       "baseSha": "cbdbb47a0809b6933e9cfd241b0b0255829603ce",
-      "validFrom": "2026-12-05T13:25:13Z",
-      "validUntil": "2026-12-06T13:25:13Z",
+      "validFrom": "2026-12-06T14:53:24Z",
+      "validUntil": "2026-12-09T21:00:00Z",
       "files": [
         {
           "path": "apps/dashboard-preview/deployment/native-forecast-targets.json",
