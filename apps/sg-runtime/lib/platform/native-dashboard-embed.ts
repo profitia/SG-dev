@@ -11,6 +11,8 @@ import {readChartReference,type ChartReference} from '../../../../packages/assis
 const embed = placement.environments.development.embedding
 const target = { ...embed, origin: embed.childOrigin, operationContract: placement.operationContract,
   projections: { history: embed.historyProjection, ...placement.projections } }
+// Keep writes on the existing parent allowlist, independent of private reads.
+const readParents = [...target.parentOrigins, ...target.readOnlyParentOrigins]
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const exact = (value: unknown, keys: string[]) => record(value) && Object.keys(value).sort().join(',') === keys.sort().join(',')
@@ -24,16 +26,18 @@ export type NativeDashboardContext = Readonly<{ parentOrigin: string; childOrigi
 export function nativeDashboardContext(analyticsUrl: string, parentOrigin: string): NativeDashboardContext {
   try {
     const url = new URL(analyticsUrl), selected = selectNativeEmbedPage(analyticsUrl)
-    if (!selected || !target.parentOrigins.includes(parentOrigin) || url.origin !== target.origin) throw new Error('Binding unavailable')
+    if (!selected || !readParents.includes(parentOrigin) || url.origin !== target.origin
+      || target.readOnlyParentOrigins.includes(parentOrigin) && selected.seriesId !== 'b_c1_cl') throw new Error('Binding unavailable')
     return Object.freeze({ parentOrigin, childOrigin: url.origin, seriesId: selected.seriesId, organisationId: selected.organisationId })
   } catch { throw new EmbeddedReadUnavailable() }
 }
 
-function select(value: EmbeddedSelection): Selection | null {
+function select(value: EmbeddedSelection, allowVerificationScope: boolean): Selection | null {
   if (!exact(value, ['kind','parameters']) || typeof value.kind !== 'string' || !Object.hasOwn(kindPaths, value.kind) || !record(value.parameters)) return null
   const kind = value.kind as Kind, parameters = value.parameters
   const keys = kind === 'history' ? ['range'] : kind === 'capabilities' ? []
-    : kind === 'capability' ? ['modelId','targetSemantics'] : ['model','targetBasis','sourceFrequency','targetCadence']
+    : kind === 'capability' ? ['modelId','targetSemantics'] : ['model','targetBasis','sourceFrequency','targetCadence',
+      ...(kind === 'verification' && allowVerificationScope ? ['verificationScope'] : [])]
   if (Object.keys(parameters).some(key => !keys.includes(key))
     || Object.values(parameters).some(item => typeof item !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(item))) return null
   if (kind === 'history' && !['1M','3M','6M','1Y','3Y','5Y','ALL'].includes(String(parameters.range))) return null
@@ -44,16 +48,19 @@ function select(value: EmbeddedSelection): Selection | null {
       || Object.hasOwn(parameters,'sourceFrequency') !== Object.hasOwn(parameters,'targetCadence')
       || parameters.sourceFrequency !== undefined && (!/^[A-Z]{5,12}$/.test(String(parameters.sourceFrequency)) || !/^[A-Z]{5,12}$/.test(String(parameters.targetCadence)))) return null
   }
+  if (Object.hasOwn(parameters, 'verificationScope')
+    && parameters.verificationScope !== 'FAST' && parameters.verificationScope !== 'FULL') return null
   return { kind, parameters: parameters as Record<string,string> }
 }
 
 function publication(context: NativeDashboardContext, selection: Selection) {
   const { kind, parameters: p } = selection, seriesId = context.seriesId
   const parameters = new URLSearchParams({ seriesId, organisationId: context.organisationId, ...p })
-  if (kind === 'verification') parameters.set('verificationScope','FAST')
+  const scope = kind === 'verification' ? p.verificationScope ?? 'FAST' : null
+  if (scope !== null) parameters.set('verificationScope', scope)
   const resource = kind === 'history' ? `market-analytics:${seriesId}` : kind === 'capabilities' ? `forecast-readiness:${seriesId}`
     : kind === 'capability' ? `forecast-capability:${seriesId}:${p.modelId}:${p.targetSemantics}`
-      : `forecast-${kind}:${seriesId}:${p.model}:${p.targetBasis}` + (kind === 'verification' ? ':FAST' : '')
+      : `forecast-${kind}:${seriesId}:${p.model}:${p.targetBasis}` + (scope === null ? '' : `:${scope}`)
         + (p.sourceFrequency ? `:${p.sourceFrequency}:${p.targetCadence}` : '')
   return { path: kindPaths[kind], parameters, resource, feature: kind === 'history' ? 'market' : 'forecast',
     projection: target.projections[kind], maximumBytes: kind === 'capability' || kind === 'capabilities' ? 65536 : kind === 'verification' ? 8388608 : 4194304 }
@@ -63,10 +70,14 @@ export function openNativeDashboardReadHost(options: { port: EmbeddedReadPort; i
   getToken: () => Promise<string | null>; fetch?: typeof fetch }) {
   const context = Object.freeze({ ...options.context })
   // Do not let a different caller substitute a new origin or widen this binding.
-  if (!target.parentOrigins.includes(context.parentOrigin) || context.childOrigin !== target.origin
+  if (!readParents.includes(context.parentOrigin) || context.childOrigin !== target.origin
+    || target.readOnlyParentOrigins.includes(context.parentOrigin) && context.seriesId !== 'b_c1_cl'
     || !/^[a-z0-9_./-]{1,256}$/i.test(context.seriesId) || !uuid.test(context.organisationId)) throw new EmbeddedReadUnavailable()
   const fetchRead = options.fetch ?? ((input, init) => fetch(input, init))
-  return openEmbeddedReadHost({ port: options.port, instanceId: options.instanceId, parseSelection: select,
+  const allowVerificationScope = target.readOnlyParentOrigins.length === 1
+    && target.readOnlyParentOrigins[0] === context.parentOrigin && context.seriesId === 'b_c1_cl'
+  return openEmbeddedReadHost({ port: options.port, instanceId: options.instanceId,
+    parseSelection: selection => select(selection, allowVerificationScope),
     read: async (selected, { signal }) => {
       const unavailable = (status: number) => ({ status, body: { error: 'Read unavailable.' } })
       if (signal.aborted) return unavailable(503)
@@ -108,7 +119,7 @@ export function attachNativeDashboardEmbed(options: { iframe: Pick<HTMLIFrameEle
       return
     }
     if(exact(data,['type','version','documentId'])&&data.type==='profitia.dashboard-command.ready'){
-      if(data.version!==EMBEDDED_COMMAND_CONTRACT.version||typeof data.documentId!=='string'||data.documentId!==currentDocument
+      if(!target.parentOrigins.includes(context.parentOrigin)||data.version!==EMBEDDED_COMMAND_CONTRACT.version||typeof data.documentId!=='string'||data.documentId!==currentDocument
         ||!uuid.test(data.documentId)||data.documentId===commandDocument)return
       const channel=options.channelFactory?.()??new MessageChannel(),instanceId=crypto.randomUUID()
       try{
