@@ -2,9 +2,14 @@ import type { AccessQuery } from '@profitia/platform-contracts/access-store'
 import { z } from 'zod'
 import type { FinderDiscoveryAdmission } from './discovery-host'
 import { discoveryUuid } from './discovery-operation'
-import { FINDER_PEER_ORIGIN, FINDER_PEER_TARGET, isVerifiedFinderDiscoveryRequest } from './finder-peer-operation'
+import { createFinderNativeDiscoveryExecution, type createSg2DiscoveryApi } from './discovery-api'
+import {
+  createFinderPeerReceiver, FINDER_PEER_ORIGIN, FINDER_PEER_TARGET, isVerifiedFinderDiscoveryRequest,
+  readFinderDiscoveryTransportKey,
+} from './finder-peer-operation'
 
 type DiscoveryOperation = Parameters<FinderDiscoveryAdmission['readCurrent']>[0]['operation']
+type FinderDiscoveryEnrollment = FinderDiscoveryAdmission & Readonly<{ bindingId: string; expiresAt: string }>
 
 const bindingReference = z.string().min(1).max(128).regex(/^[a-zA-Z0-9._:-]+$/)
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
@@ -87,13 +92,15 @@ export function createFinderDiscoveryAdmissionReader(
     return current
   }
 
-  return async (query: AccessQuery, request: Request, operation: DiscoveryOperation): Promise<FinderDiscoveryAdmission | null> => {
+  return async (query: AccessQuery, request: Request, operation: DiscoveryOperation): Promise<FinderDiscoveryEnrollment | null> => {
     const initial = await read(query, request, operation)
     if (!initial) return null
     return Object.freeze({
       request,
       organisationId: initial.organisationId,
       version: initial.binding.version,
+      bindingId: initial.binding.id,
+      expiresAt: initial.expiresAt,
       async readCurrent({ query: currentQuery, request: original, operation: currentOperation, organisationId }) {
         if (original !== request || organisationId !== initial.organisationId) return null
         const current = await read(currentQuery, original, currentOperation)
@@ -101,6 +108,42 @@ export function createFinderDiscoveryAdmissionReader(
           || current.binding.sourceRef !== initial.binding.sourceRef || current.binding.version !== initial.binding.version) return null
         return { organisationId, version: current.binding.version, expiresAt: current.expiresAt }
       },
-    } satisfies FinderDiscoveryAdmission)
+    } satisfies FinderDiscoveryEnrollment)
   }
+}
+
+const schemaDigest = '347e4951ae89faf8ccbbdf47cfaeba12479039896cba2752196e5cd1578b6aef'
+
+export function readFinderDiscoveryReceiverConfiguration(
+  env: Readonly<Record<string, string | undefined>>,
+  receiver: Readonly<{ deploymentId: string; configurationVersion: string }>,
+) {
+  const transport = readFinderDiscoveryTransportKey(env)
+  if (!transport) return undefined
+  const policy = policySchema.parse({
+    schemaDigest,
+    callerComponentKeyId: env.PROFITIA_FINDER_DISCOVERY_PEER_COMPONENT_KEY_ID,
+    callerDeploymentId: env.PROFITIA_FINDER_DISCOVERY_PEER_CALLER_DEPLOYMENT_ID,
+    callerConfigurationVersion: env.PROFITIA_FINDER_DISCOVERY_PEER_CALLER_CONFIGURATION_VERSION,
+    receiverDeploymentId: receiver.deploymentId,
+    receiverConfigurationVersion: receiver.configurationVersion,
+    transportKeyId: transport.keyId,
+  })
+  return { transport, policy }
+}
+
+export function createFinderDiscoveryReceiver(
+  config: NonNullable<ReturnType<typeof readFinderDiscoveryReceiverConfiguration>>,
+  transact: (read: (query: AccessQuery) => Promise<FinderDiscoveryEnrollment | null>) => Promise<FinderDiscoveryEnrollment | null>,
+  buildDiscovery: (admission: FinderDiscoveryAdmission) => Promise<ReturnType<typeof createSg2DiscoveryApi>>,
+) {
+  const readAdmission = createFinderDiscoveryAdmissionReader(config.policy)
+  return createFinderPeerReceiver({
+    ...config.transport,
+    discoveryOnly: true,
+    readEnrollment: (_origin, request, route) => transact(query => readAdmission(query, request,
+      route === 'discovery-result' ? 'benchmark.discovery.read' : 'benchmark.discovery.request')),
+    sameEnrollment: (initial, latest) => initial.bindingId === latest.bindingId && initial.version === latest.version,
+    execute: async (input, enrollment) => createFinderNativeDiscoveryExecution(await buildDiscovery(enrollment))(input),
+  })
 }

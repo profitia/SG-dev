@@ -31,6 +31,9 @@ const routes = Object.freeze({
 } as const)
 
 type Route = keyof typeof routes
+function isDiscoveryRoute(route: Route) {
+  return route === 'discovery-request' || route === 'discovery-recovery' || route === 'discovery-result'
+}
 const keyedRoutes: ReadonlySet<Route> = new Set(['discovery-request', 'discovery-recovery', 'selection-write'])
 const parseRoute = {
   'discovery-request': readDiscoveryCommand,
@@ -54,7 +57,7 @@ type DiscoveryRoute = 'discovery-request' | 'discovery-recovery'
 type OtherRoute = Exclude<Route, DiscoveryRoute>
 type Command = Parsed<DiscoveryRoute> | { [T in OtherRoute]: Parsed<T> }[OtherRoute]
 
-export function finderPeerOperationPolicy(keyId: string, key: Uint8Array): PeerOperationConfiguration {
+export function finderPeerOperationPolicy(keyId: string, key: Uint8Array, discoveryOnly = false): PeerOperationConfiguration {
   return {
     environment: 'development',
     callerApplicationId: 'sg2-finder-private-preview',
@@ -62,12 +65,24 @@ export function finderPeerOperationPolicy(keyId: string, key: Uint8Array): PeerO
     sourceOrigin: FINDER_PEER_ORIGIN,
     targetOrigin: FINDER_PEER_TARGET,
     keyId, key,
-    routes: (Object.keys(routes) as Route[]).map(operation => ({
+    routes: (Object.keys(routes) as Route[]).filter(operation => !discoveryOnly || isDiscoveryRoute(operation)).map(operation => ({
       method: 'POST', path: routes[operation], maximumRequestBytes, requireIdempotencyKey: keyedRoutes.has(operation),
     })),
     // The existing Render receiver may represent its reverse proxy as a local URL.
     internalOrigins: [...finderPeerInternalOrigins],
   }
+}
+
+export function readFinderDiscoveryTransportKey(env: Readonly<Record<string, string | undefined>>) {
+  const enabled = env.PROFITIA_FINDER_DISCOVERY_PEER_ENABLED
+  if (enabled === undefined || enabled === 'false') return undefined
+  const keyId = env.PROFITIA_FINDER_DISCOVERY_PEER_KEY_ID
+  const encoded = env.PROFITIA_FINDER_DISCOVERY_PEER_HMAC_KEY
+  if (enabled !== 'true' || env.TARGET_ENVIRONMENT !== 'development' || !keyId || !/^[a-z][a-z0-9-]{1,63}$/.test(keyId)
+    || !encoded || !/^[A-Za-z0-9_-]{43}$/.test(encoded)) throw TypeError('Invalid Development Finder peer configuration')
+  const key = Buffer.from(encoded, 'base64url')
+  if (key.length !== 32 || key.toString('base64url') !== encoded) throw TypeError('Invalid Development Finder peer configuration')
+  return { keyId, key: new Uint8Array(key) }
 }
 
 export type FinderPeerInvocation = Readonly<Command & {
@@ -123,15 +138,18 @@ export function createFinderPeerAuthenticator(options: ClerkAuthenticatorOptions
   }
 }
 
-type ReceiverOptions = Readonly<{
+type Enrollment = Readonly<{ organisationId: string; expiresAt: string }>
+type ReceiverOptions<T extends Enrollment> = Readonly<{
   keyId: string
   key: Uint8Array
-  readEnrollment: (origin: string) => Promise<Readonly<{ organisationId: string; expiresAt: string }> | null>
+  discoveryOnly?: boolean
+  readEnrollment: (origin: string, request: Request, operation: Route) => Promise<T | null>
+  sameEnrollment?: (initial: T, latest: T) => boolean
   /**
    * SG2 native host owns current Clerk/E1 scope, the business effect, and
    * response projection. It uses this same receiver Request for authority.
    */
-  execute: (input: FinderPeerInvocation) => Promise<Response>
+  execute: (input: FinderPeerInvocation, enrollment: T) => Promise<Response>
   now?: () => number
 }>
 
@@ -169,11 +187,11 @@ function readCommand(operation: Route, value: unknown, key: string | null): Comm
 
 /** Reuses the producer verifier. This adapter does not grant HUMAN identity
  * or convert an existing read into a write because its transport is POST. */
-export function createFinderPeerReceiver({ keyId, key, readEnrollment, execute, now = Date.now }: ReceiverOptions) {
-  const verify = createPeerOperationVerifier(finderPeerOperationPolicy(keyId, key), { now })
+export function createFinderPeerReceiver<T extends Enrollment>({ keyId, key, discoveryOnly, readEnrollment, sameEnrollment, execute, now = Date.now }: ReceiverOptions<T>) {
+  const verify = createPeerOperationVerifier(finderPeerOperationPolicy(keyId, key, discoveryOnly), { now })
   return async (request: Request): Promise<Response> => {
     const operation = byPath.get(new URL(request.url).pathname)
-    if (!operation) return deny(404)
+    if (!operation || discoveryOnly && !isDiscoveryRoute(operation)) return deny(404)
     if (request.method !== 'POST') return deny(405)
     if (!await verify(request)) return deny(403)
     const proof = peerOperationAttribution(request)
@@ -186,13 +204,13 @@ export function createFinderPeerReceiver({ keyId, key, readEnrollment, execute, 
     } catch { return deny(400) }
 
     try {
-      const enrollment = await readEnrollment(FINDER_PEER_ORIGIN)
+      const enrollment = await readEnrollment(FINDER_PEER_ORIGIN, request, operation)
       const expiry = Date.parse(enrollment?.expiresAt ?? '')
       const currentTransport = () => hasVerifiedPeerOperation(request) && Number.isFinite(expiry) && expiry > now()
       if (!enrollment || !discoveryUuid.test(enrollment.organisationId) || !currentTransport()) return deny(403)
       const response = await execute(Object.freeze({
         ...command, request, organisationId: enrollment.organisationId, transportRequestId: proof.requestId,
-      }))
+      }), enrollment)
       if (!currentTransport()) {
         await response.body?.cancel()
         return deny(403)
@@ -200,8 +218,9 @@ export function createFinderPeerReceiver({ keyId, key, readEnrollment, execute, 
       // A revoked component or a changed organisation must not receive the
       // protected result, even if its native work completed before revocation.
       if (response.ok) {
-        const latest = await readEnrollment(FINDER_PEER_ORIGIN).catch(() => null)
+        const latest = await readEnrollment(FINDER_PEER_ORIGIN, request, operation).catch(() => null)
         if (!latest || latest.organisationId !== enrollment.organisationId
+          || sameEnrollment && !sameEnrollment(enrollment, latest)
           || !(Date.parse(latest.expiresAt) > now()) || !currentTransport()) {
           await response.body?.cancel()
           return deny(403)
