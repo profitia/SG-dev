@@ -27,6 +27,14 @@
 
 **Nie rozwiązujemy w tym projekcie:** funkcjonalności produktowych, bieżących awarii SG2/SRM, przeniesienia repozytoriów na organizację GitHub ani organizacji migracyjnego freeze. Po **formalnym zamknięciu obecnego projektu** planowana jest **oddzielna inicjatywa migracji SpendGuru na konto organizacji GitHub**. Obecne usprawnienia muszą być przenośne i możliwe do wykorzystania także po tej migracji; migracja **nie jest zadaniem obecnego backlogu**.
 
+### 1.1. Nadrzędne ograniczenie · Existing Infrastructure First
+
+**Decyzja Ownera z 06.12.2026.** Wszystkie obecne i przyszłe etapy ARCH-DEV-RELEASE-OPT-20261121 opierają się na istniejącej infrastrukturze i przyjętym ekosystemie SpendGuru: GitHub.com, GitHub Actions, Codespaces, Render, Neon oraz istniejących komponentach Architecture Platform i Governance Source Layer.
+
+Zakres wyklucza GitHub Enterprise Server, równoległą infrastrukturę governance, dodatkowe serwery i usługi infrastrukturalne, dodatkowe platformy CI/CD, nowe płatne komponenty infrastrukturalne oraz zmianę providera na potrzeby pojedynczego problemu. Planowana migracja konta do GitHub Organization jest odrębną inicjatywą i ma własne dopuszczenia.
+
+Optymalizacja zmniejsza złożoność i koszty utrzymania przez ponowne wykorzystanie istniejących komponentów oraz eliminowanie zbędnych operacji. Jeżeli dana gwarancja bezpieczeństwa jest niedostępna w istniejącym środowisku, właściciel odpowiedniej powierzchni dokumentuje dokładne ograniczenie, stosowalne rozwiązania i ich granice. Ograniczenie wykonania obejmuje wyłącznie zależny zakres, z zachowaniem obowiązujących kontroli. P2 utrzymuje HOLD do natywnego dowodu odmowy zapisu przy wygasłej atestacji.
+
 ## 2. Zamrożony AS-IS — fakty i ograniczenia
 
 **Źródło:** [SpendGuru-audyt-AS-IS-2026-11-21.md](https://github.com/profitia/spendguru/blob/7d10fec73cd69194523b320faf397982d9a8fd04/docs/audits/2026/11/21/SpendGuru-audyt-AS-IS-2026-11-21.md) (`ASIS-REF-01`, SHA-256 `5ee32757fe85896ab14089bd936f41a8c0fd283db67b672a60d8427a49e40683`). czterotygodniowy pomiar od 24 października do 21 listopada 2026. Punkt startowy to najpóźniejszy z dostępnych sygnałów otwarcia PR-u, zapisu końcowego commitu i przejścia do `Ready for review`. Punkt końcowy to pierwsze udane wdrożenie na właściwej usłudze Render, które potwierdziło oczekiwaną zawartość badanych plików. Odbiór funkcjonalny mierzy się osobno. Późniejsze ustalenia zapisuje się jako datowane uzupełnienia migawki.
