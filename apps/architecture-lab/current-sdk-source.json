@@ -2247,5 +2247,13 @@
         "afterBlob": "ba219d23b6f5cd9c59d98de79c71ce0a4e34bdbf"
       }
     }
+  },
+  "applicationInputContinuation": {
+    "sourceSnapshotSha": "d5ace59ee9db22a228390ed547fd8594efa9a5c3",
+    "inputs": {
+      "apps/platform-source-hub/test/publication-schedule-integration.test.mjs": "8f2bc3a3997ec9487119e73a78f9a430b65b8ec08c78c038d6f7fbef50d3ce32",
+      "apps/economic-calendar-runtime/test/source-service.test.mjs": "b40390541de2ce1aa31d778fa696237b1294070d90aafae4f210b7a5c9917307"
+    },
+    "baseAbsences": []
   }
 }
