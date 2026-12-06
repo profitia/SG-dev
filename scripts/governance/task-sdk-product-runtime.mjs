@@ -6,19 +6,17 @@ import {createRequire, registerHooks} from 'node:module'
 import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {SDK_SOURCE_RECORD} from './task-sdk-snapshot.mjs'
+import {taskSdkCurrentReaders} from './task-sdk-reader-coverage.mjs'
 import {readVerifiedTaskSdkContext} from './task-sdk-product-proof.mjs'
 
 const digest = value => createHash('sha256').update(value).digest('hex')
 const sdkPath = 'packages/platform-contracts/test/sdk-source-context.mjs'
-const productSdkReaders = [
-  'packages/platform-contracts/test/organisation-sdk-compatibility.mjs',
-  'apps/architecture-lab/private-recurring-source.mjs',
-  'apps/architecture-lab/knowledge-source.mjs',
-]
+const productSdkReaders = new Set(taskSdkCurrentReaders)
 
 export function isBoundProductSdkReader(name, snapshot, readCurrent) {
-  return productSdkReaders.includes(name)
+  return productSdkReaders.has(name)
     && !snapshot.changes.some(change => change.path === name)
+    && typeof snapshot.record.inputs[name] === 'string'
     && digest(readCurrent(name)) === snapshot.record.inputs[name]
 }
 
@@ -43,7 +41,7 @@ export function isSharedProductSdkReader(parentUrl, loaderUrl, {root, objectDire
     const checkout = loader.slice(0, -suffix.length)
     const parent = fileURLToPath(parentUrl)
     const reader = path.relative(checkout, parent).split(path.sep).join('/')
-    if (checkout === root || !productSdkReaders.includes(reader)) return false
+    if (checkout === root || !productSdkReaders.has(reader)) return false
 
     const alternates = path.join(checkout, '.git/objects/info/alternates')
     if (realpathSync(alternates) !== alternates || !lstatSync(alternates).isFile()) return false
@@ -96,12 +94,14 @@ if (binding) {
   if (process.env.NODE_TEST_CONTEXT === 'child-v8') delete process.env.NODE_V8_COVERAGE
 
   const loaderUrl = pathToFileURL(path.join(binding.root, sdkPath)).href
-  const readerUrls = new Set(productSdkReaders.filter(name => isBoundProductSdkReader(name, binding.snapshot, binding.readCurrent))
+  const readerUrls = new Set(taskSdkCurrentReaders.filter(name => isBoundProductSdkReader(name, binding.snapshot, binding.readCurrent))
     .map(name => pathToFileURL(path.join(binding.root, name)).href))
   const adapterUrl = new URL('./task-sdk-product-runtime-reader.cjs', import.meta.url)
   // Use one prebound CommonJS adapter for both module formats. TS workers
   // never recompile this trusted runtime or load a second copy of the resolver.
-  createRequire(import.meta.url)(fileURLToPath(adapterUrl)).bindReader({sdkSourceContext, currentSdkSourceContext})
+  createRequire(import.meta.url)(fileURLToPath(adapterUrl)).bindReader({sdkSourceContext, currentSdkSourceContext,
+    CURRENT_SDK_SOURCE_RECORD: original.CURRENT_SDK_SOURCE_RECORD, sdkSourcePathAbsent: original.sdkSourcePathAbsent,
+    sourceDigestPaths: original.sourceDigestPaths})
   registerHooks({resolve(specifier, context, nextResolve) {
     const resolved = nextResolve(specifier, context)
     if ((readerUrls.has(context.parentURL) && resolved.url === loaderUrl)
