@@ -9,6 +9,7 @@ import {assertArchitectureCheckout, assertPristineSourceInput, assertTrustedCont
 import {sourceAdmissionDigest, trustedAdmissionById} from './development-execution.mjs'
 import {normalizeRepositorySlug, resolveProjectProfile} from './project-profile.mjs'
 import {materializeTaskSdkSnapshot, verifyTaskSdkSnapshot} from './task-sdk-snapshot.mjs'
+import {assertTaskSdkReaderCoverage} from './task-sdk-reader-coverage.mjs'
 
 const REPOSITORY = 'profitia/SG-dev'
 const authority = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -18,7 +19,7 @@ export {SNAPSHOT_WORKFLOW}
 const DIGEST_INPUTS = ['scripts/governance/task-sdk-snapshot.mjs',
   'scripts/governance/task-sdk-snapshot-qualification.mjs', 'scripts/governance/task-sdk-product-proof.mjs',
   'scripts/governance/task-sdk-product-run-input.mjs', 'scripts/governance/task-sdk-product-runtime.mjs',
-  'scripts/governance/task-sdk-product-runtime-reader.cjs']
+  'scripts/governance/task-sdk-product-runtime-reader.cjs', 'scripts/governance/task-sdk-reader-coverage.mjs']
 const sha = /^[a-f0-9]{40}$/
 const natural = /^[1-9][0-9]*$/
 
@@ -163,6 +164,7 @@ async function main(mode, env) {
     const snapshot = materializeTaskSdkSnapshot(request)
     assert(!snapshot.changes.some(change => change.path.startsWith('packages/platform-contracts/')),
       'TASK_SDK_CORE_CHANGE_REQUIRES_CANONICAL_ADOPTION')
+    if (proof.scope === SNAPSHOT_SCOPE) assertTaskSdkReaderCoverage(env.CANDIDATE_ROOT, snapshot)
     await assertLiveSdkAdmission(admission, read)
     writeFileSync(artifact, JSON.stringify({...proof, snapshot}) + '\n', {flag: 'wx', mode: 0o600})
     console.log(`${proof.scope} for ${expected} (${Object.keys(snapshot.record.inputs).length} physical paths)`)
@@ -176,6 +178,7 @@ async function main(mode, env) {
   const verified = verifyTaskSdkSnapshot(snapshot, request)
   assert(!verified.changes.some(change => change.path.startsWith('packages/platform-contracts/')),
     'TASK_SDK_CORE_CHANGE_REQUIRES_CANONICAL_ADOPTION')
+  if (proof.scope === SNAPSHOT_SCOPE) assertTaskSdkReaderCoverage(env.CANDIDATE_ROOT, verified)
   await assertLiveSdkAdmission(admission, read)
   console.log(`Independently verified task SDK inputs for ${expected}. Existing product and merge controls apply.`)
 }

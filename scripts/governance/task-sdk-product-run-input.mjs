@@ -22,9 +22,27 @@ function portableRanges({ranges}) {
   })
 }
 
+function inlineSourceMap(value, url) {
+  const prefix = 'data:application/json;base64,'
+  if (typeof value !== 'string' || value.length > 2 * 1024 * 1024 || !value.startsWith(prefix)) return null
+  const encoded = value.slice(prefix.length)
+  const bytes = Buffer.from(encoded, 'base64')
+  if (bytes.toString('base64') !== encoded) return null
+  try {
+    const data = JSON.parse(bytes.toString('utf8'))
+    if (!Array.isArray(data?.sources) || data.sources.length !== 1) return null
+    if (data.sources[0] !== url && data.sources[0] !== fileURLToPath(url)) return null
+    return {...data, sources: [url]}
+  } catch {
+    return null
+  }
+}
+
 function portableSourceMap(entry, url) {
   if (!entry) return undefined
-  const {data, lineLengths} = entry
+  const {lineLengths} = entry
+  // Some Node workers retain an inline map URL while leaving parsed data null.
+  const data = entry.data === null ? inlineSourceMap(entry.url, url) : entry.data
   if (!(data?.version === 3 && !data.sourceRoot && data.sources?.length === 1 && data.sources[0] === url
     && typeof data.mappings === 'string' && /^[A-Za-z0-9+/,;]*$/.test(data.mappings)
     && Array.isArray(lineLengths) && lineLengths.every(value => Number.isSafeInteger(value) && value >= 0))) return null

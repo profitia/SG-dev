@@ -7,6 +7,7 @@ import path from 'node:path'
 import {pathToFileURL} from 'node:url'
 import test from 'node:test'
 import {isBoundProductSdkReader, isSharedProductSdkReader} from './task-sdk-product-runtime.mjs'
+import {assertTaskSdkReaderCoverage} from './task-sdk-reader-coverage.mjs'
 
 const digest = value => createHash('sha256').update(value).digest('hex')
 const reader = 'apps/architecture-lab/private-recurring-source.mjs'
@@ -22,6 +23,32 @@ test('canonical source readers use the task view only with unchanged, verified b
   assert(!isBoundProductSdkReader(reader, frozen, () => 'different working-tree bytes'))
   assert(!isBoundProductSdkReader(reader, {...frozen, changes: [{path: reader}]}, () => source))
   assert(!isBoundProductSdkReader(untrusted, frozen, () => source))
+})
+
+test('inventory checks Git bytes and refuses an unclassified reader before product execution', t => {
+  const root = mkdtempSync(path.join(realpathSync(tmpdir()), 'task-sdk-reader-inventory-'))
+  t.after(() => rmSync(root, {recursive: true, force: true}))
+  const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8'}).trim()
+  git('init', '--quiet')
+  mkdirSync(path.dirname(path.join(root, reader)), {recursive: true})
+  writeFileSync(path.join(root, reader), "export {sdkSourceContext as readSdk} from './sdk-source-context.mjs'\n")
+  const commit = () => {
+    git('add', '.')
+    git('-c', 'user.name=SDK fixture', '-c', 'user.email=sdk-fixture@example.invalid', 'commit', '--quiet', '-m', 'fixture')
+    return git('rev-parse', 'HEAD')
+  }
+  const candidate = commit()
+  const state = {candidate, changes: [], record: {inputs}}
+  assert.deepEqual(assertTaskSdkReaderCoverage(root, state), [reader])
+  assert.throws(() => assertTaskSdkReaderCoverage(root, {...state, record: {inputs: {}}}),
+    /TASK_SDK_UNPINNED_READERS/)
+  assert.throws(() => assertTaskSdkReaderCoverage(root, {...state, changes: [{path: reader}]}),
+    /TASK_SDK_CURRENT_READERS_CHANGED/)
+  writeFileSync(path.join(root, 'unclassified.ts'), "export const descriptor = 'apps/architecture-lab/current-sdk-source.json'\n")
+  const next = commit()
+  assert.throws(() => assertTaskSdkReaderCoverage(root, {...state, candidate: next}),
+    /TASK_SDK_UNCLASSIFIED_READERS: .*unclassified[.]ts/)
+  assert.deepEqual(assertTaskSdkReaderCoverage(root, state), [reader])
 })
 
 test('a shared exact Git test checkout may reuse only unchanged declared reader and resolver bytes', t => {
