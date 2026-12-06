@@ -18,14 +18,14 @@ const queryFor=(client:PrismaClient|Prisma.TransactionClient):AccessQuery=>async
  if(/^\s*SELECT\b/i.test(sql)&&sql!=='SELECT profitia_access.append_audit($1::jsonb)')return {rows:await client.$queryRawUnsafe<Record<string,unknown>[]>(sql,...values)}
  await client.$executeRawUnsafe(sql,...values);return {rows:[]}
 }
-export function createSg2OrganisationContextReader(options:{prisma:PrismaClient;auditPrisma:PrismaClient;clerk:ClerkIdentityClient;application:Application;identity:PublicIdentityApplication;binding:AccessStoreBinding;schemaDigest:string;selectionSchemaDigest?:string;previewReadPeers?:readonly PreviewReadPeer[];resolveRegisteredPeer?:PreviewReadPeerResolver}){
+export function createSg2OrganisationContextReader(options:{prisma:PrismaClient;auditPrisma:PrismaClient;clerk:ClerkIdentityClient;application:Application;identity:PublicIdentityApplication;binding:AccessStoreBinding;schemaDigest:string;selectionSchemaDigest?:string;previewReadPeers?:readonly PreviewReadPeer[];resolveRegisteredPeer?:PreviewReadPeerResolver;allowForecastFinderPreview?:true}){
  const identity=structuredClone(options.identity)
  return createOrganisationContextReader<Prisma.TransactionClient>({binding:options.binding,schemaDigest:options.schemaDigest,...(options.selectionSchemaDigest?{selectionSchemaDigest:options.selectionSchemaDigest}:{}),
   application:{...options.application,organisationId:null,profileId:'SPENDGURU_SAAS',features:['account'],operations:options.selectionSchemaDigest?['account.settings.read','account.settings.write']:['account.settings.read']},
   independentQuery:queryFor(options.auditPrisma),
   transact:(run,limits)=>options.prisma.$transaction(transaction=>run({transaction,query:queryFor(transaction)}),{timeout:limits.timeoutMs,maxWait:limits.maxWaitMs}),
   createAuthenticator:({resolveBinding})=>createSg2ReadAuthenticator(
-   {client:options.clerk,application:identity,resolveBinding},options.previewReadPeers,options.resolveRegisteredPeer)})
+   {client:options.clerk,application:identity,resolveBinding},options.previewReadPeers,options.resolveRegisteredPeer,options.allowForecastFinderPreview)})
 }
 /** A request-local selector only. Every downstream Root still independently
  * checks current user, membership, products, permissions and SQL scope. */

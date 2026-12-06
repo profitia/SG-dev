@@ -1,3 +1,4 @@
+import { readForecastFinderPreview } from '@/lib/platform/forecast-finder-preview-transport'
 import { createRuntimeAnalyticsEligibilityHandler } from '@/lib/benchmark/analytics-eligibility-handlers'
 import { type NextRequest } from 'next/server'
 import { z } from 'zod'
@@ -42,4 +43,4 @@ function createAnalyticsEligibilityRouteHandler(
 
 const legacyGET = withCognitionAuth(async (_auth, request: NextRequest) => createAnalyticsEligibilityRouteHandler()(request))
 const nativeGET = createRuntimeAnalyticsEligibilityHandler()
-export const GET = (request: NextRequest) => (process.env.PROFITIA_AUTH_PROVIDER ?? 'legacy_demo') === 'legacy_demo' ? legacyGET(request) : nativeGET(request)
+export const GET = (request: NextRequest) => readForecastFinderPreview(request) ?? ((process.env.PROFITIA_AUTH_PROVIDER ?? 'legacy_demo') === 'legacy_demo' ? legacyGET(request) : nativeGET(request))

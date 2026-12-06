@@ -16,6 +16,7 @@
           "https://sg2-development-runtime.onrender.com",
           "https://dev-sg2.spendguru.app"
         ],
+        "readOnlyParentOrigins": ["https://improved-zebra-r4jj9q55w56jcx9wx-3671.app.github.dev"],
         "activationVariable": "PROFITIA_NATIVE_EMBED_ENABLED",
         "defaultEnabled": false,
         "observedState": "SOURCE_ONLY_NOT_ACTIVATED",
