@@ -112,7 +112,7 @@ export function createFinderDiscoveryAdmissionReader(
   }
 }
 
-const schemaDigest = '347e4951ae89faf8ccbbdf47cfaeba12479039896cba2752196e5cd1578b6aef'
+const schemaDigest = 'a367bf58ca2cf744be051bea65d0722a6d9277b7ee06dd6d5210f280f4d32c45'
 
 export function readFinderDiscoveryReceiverConfiguration(
   env: Readonly<Record<string, string | undefined>>,
