@@ -47,6 +47,18 @@ test('only coverage that places the exact product test and trusted resolver in o
   assert.deepEqual(worker.trace, {resolver: resolverRanges, tests: [{path: [...testUrls.values()][0],
     functions: [[moduleRange], [callbackRange]], sourceMap: {version: 3, mappings: 'AAAA', lineLengths: [50]}}]})
   assert.equal(worker.traceSha256, createHash('sha256').update(JSON.stringify(worker.trace)).digest('hex'))
+
+  const inlineMap = (source) => 'data:application/json;base64,' + Buffer.from(JSON.stringify({
+    version: 3, sources: [source], mappings: 'AAAA', sourcesContent: ['excluded'],
+  })).toString('base64')
+  const cache = (url) => ({[testUrl]: {lineLengths: [50], data: null, url}})
+  save(8, [product, resolver], cache(inlineMap('/execution/apps/sg-runtime/tests/private-host.integration.test.mjs')))
+  save(9, [product, resolver], cache(inlineMap('/foreign/apps/sg-runtime/tests/private-host.integration.test.mjs')))
+  save(10, [product, resolver], cache('https://unrelated.example/test.map'))
+  save(11, [product, resolver], cache('data:application/json;base64,not-valid-base64'))
+  const mappedWorkers = collectProductWorkerCoverage(directory, testUrls, resolverUrl)
+  assert.deepEqual(mappedWorkers.map(entry => entry.file), ['coverage-5-1000-0.json', 'coverage-8-1000-0.json'])
+  assert.deepEqual(mappedWorkers[1].trace, worker.trace)
 })
 
 test('reads native V8 coverage from a Node test subprocess', t => {
