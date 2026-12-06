@@ -47,11 +47,17 @@ test('ECR SERVICE admits thirteen distinct Calendar intents, preserves audit and
   } finally {if (ecr) await ecr.close(); await hub.close()}
 })
 
-test('owner enrollment SQL applies exactly one Calendar grant in a disposable synthetic transaction and refuses numeric quota drift/replay', async () => {
+test('owner enrollment SQL applies exactly one Calendar grant in a disposable synthetic transaction and refuses numeric quota/expiry drift/replay', async () => {
   const hub = await consumerFixture(), root = hub.e1.databases[0]
   try {
-    const p = JSON.parse(readFileSync(new URL('../operations/source-service-profile.json', import.meta.url), 'utf8'))
-    const sql = readFileSync(new URL('../operations/enroll-source-service.sql', import.meta.url), 'utf8')
+    const approvedProfile = JSON.parse(readFileSync(new URL('../operations/source-service-profile.json', import.meta.url), 'utf8'))
+    const p = {...approvedProfile, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()}
+    const sourceSql = readFileSync(new URL('../operations/enroll-source-service.sql', import.meta.url), 'utf8')
+    const expectedProfile = /(?<=expected jsonb := \$profile\$)[\s\S]*?(?=\$profile\$::jsonb)/
+    assert.deepEqual(JSON.parse(sourceSql.match(expectedProfile)[0]), approvedProfile)
+    // Substitute expiry only in this synthetic SQL; retain the historical files and every guard.
+    const fixtureSql = expiresAt => sourceSql.replace(expectedProfile, JSON.stringify({...approvedProfile, expiresAt}))
+    const sql = fixtureSql(p.expiresAt)
     const role = await root.query('SELECT 1 FROM pg_roles WHERE rolname=$1', [p.role])
     if (!role.rowCount) await root.query('CREATE ROLE economic_calendar_development_ingest LOGIN PASSWORD NULL NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION')
     await root.query('BEGIN')
@@ -69,6 +75,13 @@ test('owner enrollment SQL applies exactly one Calendar grant in a disposable sy
       p.ownerDecisionRef = 'owner-decision:sha256:' + createHash('sha256').update('SYNTHETIC_ONLY_OWNER_GO').digest('hex')
       p.publicKey = generateKeyPairSync('ed25519').publicKey.export({type: 'spki', format: 'pem'})
       p.publicKeySha256 = createHash('sha256').update(p.publicKey).digest('hex')
+      // Expected and submitted profiles agree: only the production validity guard can reject these.
+      for (const expiresAt of [new Date(Date.now() - 60 * 1000).toISOString(), new Date(Date.now() + 5 * 60 * 1000).toISOString()]) {
+        await root.query('SAVEPOINT expiry')
+        await root.query("SELECT set_config('ecr.source_service_spec',$1,true)", [JSON.stringify({...p, expiresAt})])
+        await assert.rejects(root.query(fixtureSql(expiresAt)), /EXACT_APPROVED_ECR_CALENDAR_PROFILE_REQUIRED/)
+        await root.query('ROLLBACK TO SAVEPOINT expiry')
+      }
       await root.query('SAVEPOINT drift')
       await root.query("SELECT set_config('ecr.source_service_spec',$1,true)", [JSON.stringify({...p, maximumHubRequests: 100})])
       await assert.rejects(root.query(sql), /EXACT_APPROVED_ECR_CALENDAR_PROFILE_REQUIRED/)

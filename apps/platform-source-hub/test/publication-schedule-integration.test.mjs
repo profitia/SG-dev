@@ -83,26 +83,28 @@ test('new owner packet and Identity SQL are exact; malformed approval cannot iss
 test('real PostgreSQL enrollment adds only one exact finite grant to an existing component and rejects changed approval, revocation and duplicate',async t=>{
  const {firstPartyFixture}=await import('../../../packages/platform-contracts/test/fixtures/first-party-source-postgres.mjs'),f=await firstPartyFixture();t.after(()=>f.close())
  const plan=JSON.parse(load('../operations/publication-schedule-owner-plan.json')),originalSql=load('../operations/enroll-publication-schedule-service.sql'),component=f.components.report
- // Only physical fixture identities in the embedded packet are substituted.
+ // Only physical fixture identities and one captured finite expiry are substituted.
  // The executable SQL and every production guard are otherwise unchanged;
  // the separate exact-packet test above pins the complete production packet.
- const synthetic={...plan,applicationId:f.apps[1],identity:{...plan.identity,componentId:component.id,applicationId:component.app,role:component.role,serviceId:f.serviceId,organisationId:A,publicKeySha256:hash(component.key.publicKey.export({type:'spki',format:'pem'}))}}
- const sql=originalSql.replace(/(?<=\$plan\$)[\s\S]*?(?=\$plan\$::jsonb)/,JSON.stringify(synthetic)),decision='owner-decision:sha256:'+'1'.repeat(64)
+ const fixtureNow=Date.now(),synthetic={...plan,expiresAt:new Date(fixtureNow+3600000).toISOString(),applicationId:f.apps[1],identity:{...plan.identity,componentId:component.id,applicationId:component.app,role:component.role,serviceId:f.serviceId,organisationId:A,publicKeySha256:hash(component.key.publicKey.export({type:'spki',format:'pem'}))}}
+ const sqlFor=expected=>originalSql.replace(/(?<=\$plan\$)[\s\S]*?(?=\$plan\$::jsonb)/,()=>JSON.stringify(expected)),sql=sqlFor(synthetic),decision='owner-decision:sha256:'+'1'.repeat(64)
  await f.asOwner(0,async c=>{
   await c.query("UPDATE profitia_access.installation SET project_id='spring-bread-28217539',branch_id='br-sparkling-term-b99l107x',database_name=current_database() WHERE singleton")
   await c.query('UPDATE profitia_access.applications SET fixed_organisation_id=$2 WHERE application_id=$1',[component.app,A])
-  await c.query('UPDATE profitia_services.runtime_bindings SET expires_at=$2 WHERE login_role=$1',[component.role,plan.expiresAt])
-  await c.query('UPDATE profitia_e1_authority.source_components SET expires_at=$2 WHERE component_id=$1',[component.id,plan.expiresAt])
-  await c.query("UPDATE profitia_access.product_grants SET expires_at=$1 WHERE application_id='spendguru'",[plan.expiresAt])
+  await c.query('UPDATE profitia_services.runtime_bindings SET expires_at=$2 WHERE login_role=$1',[component.role,synthetic.expiresAt])
+  await c.query('UPDATE profitia_e1_authority.source_components SET expires_at=$2 WHERE component_id=$1',[component.id,synthetic.expiresAt])
+  await c.query("UPDATE profitia_access.product_grants SET expires_at=$1 WHERE application_id='spendguru'",[synthetic.expiresAt])
  })
  const before=await f.asOwner(0,c=>c.query('SELECT to_jsonb(g) AS value FROM profitia_services.read_grants g ORDER BY grant_id'))
- const enroll=p=>f.asOwner(0,async c=>{await c.query("SELECT set_config('source_hub.publication_schedule_plan',$1,true),set_config('source_hub.publication_schedule_owner_ref',$2,true)",[JSON.stringify(p),decision]);await c.query(sql)})
+ const enroll=(p,statement=sql)=>f.asOwner(0,async c=>{await c.query("SELECT set_config('source_hub.publication_schedule_plan',$1,true),set_config('source_hub.publication_schedule_owner_ref',$2,true)",[JSON.stringify(p),decision]);await c.query(statement)})
  await assert.rejects(enroll({...synthetic,retentionSeconds:1}),/EXACT_PUBLICATION_SCHEDULE_APPROVAL_REQUIRED/)
+ const expired={...synthetic,expiresAt:new Date(fixtureNow-3600000).toISOString()}
+ await assert.rejects(enroll(expired,sqlFor(expired)),/EXACT_PUBLICATION_SCHEDULE_APPROVAL_REQUIRED/)
  await f.asOwner(0,c=>c.query("UPDATE profitia_e1_authority.source_components SET status='REVOKED' WHERE component_id=$1",[component.id]));await assert.rejects(enroll(synthetic),/CURRENT_APPROVED_EXISTING_COMPONENT_REQUIRED/)
  await f.asOwner(0,c=>c.query("UPDATE profitia_e1_authority.source_components SET status='ACTIVE' WHERE component_id=$1",[component.id]))
  await enroll(synthetic)
  const rows=await f.asOwner(0,c=>c.query('SELECT * FROM profitia_services.read_grants WHERE grant_id=$1',[plan.identity.grantId]));assert.equal(rows.rowCount,1);const g=rows.rows[0]
- assert.equal(g.login_role,component.role);assert.equal(g.organisation_id,A);assert.equal(g.resource_id,'api.eia.publication-calendar');assert.equal(g.operation,'knowledge.read');assert.equal(g.feature,'market');assert.equal(g.expires_at.toISOString(),plan.expiresAt);assert.equal(g.source_ref,decision)
+ assert.equal(g.login_role,component.role);assert.equal(g.organisation_id,A);assert.equal(g.resource_id,'api.eia.publication-calendar');assert.equal(g.operation,'knowledge.read');assert.equal(g.feature,'market');assert.equal(g.expires_at.toISOString(),synthetic.expiresAt);assert.equal(g.source_ref,decision)
  const preserved=await f.asOwner(0,c=>c.query('SELECT to_jsonb(g) AS value FROM profitia_services.read_grants g WHERE grant_id<>$1 ORDER BY grant_id',[plan.identity.grantId]));assert.deepEqual(preserved.rows,before.rows)
  await assert.rejects(enroll(synthetic),/GRANT_EXISTS_RECONCILE_WITHOUT_OVERWRITE/)
 })
