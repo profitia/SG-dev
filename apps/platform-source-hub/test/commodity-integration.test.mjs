@@ -73,7 +73,12 @@ test('Identity enrollment executes canonical SQL with the real profile and rejec
  const {firstPartyFixture}=await import('../../../packages/platform-contracts/test/fixtures/first-party-source-postgres.mjs')
  const {generateKeyPairSync}=await import('node:crypto')
  const f=await firstPartyFixture();t.after(()=>f.close())
- const profile=JSON.parse(load('../operations/commodity-service-profile.json')),sql=load('../operations/enroll-commodity-service.sql')
+ const originalProfile=JSON.parse(load('../operations/commodity-service-profile.json')),originalSql=load('../operations/enroll-commodity-service.sql')
+ assert.deepEqual(JSON.parse(originalSql.match(/\$profile\$([\s\S]*?)\$profile\$::jsonb/)[1]),originalProfile)
+ const fixtureNow=Date.now(),profile={...originalProfile,expiresAt:new Date(fixtureNow+3600000).toISOString()}
+ // Substitute only the captured fixture expiry, never the canonical packet or
+ // its real clock guard. Seed, input and expected embed share this one value.
+ const sqlFor=expected=>originalSql.replace(/(?<=\$profile\$)[\s\S]*?(?=\$profile\$::jsonb)/,()=>JSON.stringify(expected)),sql=sqlFor(profile)
  // Disposable loopback fixture only. Match the canonical physical guard and
  // existing receiver/organisation prerequisites; no live directory is touched.
  await f.databases[0].query('CREATE ROLE '+profile.role+" LOGIN PASSWORD NULL NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION VALID UNTIL '"+profile.expiresAt+"'")
@@ -84,8 +89,10 @@ test('Identity enrollment executes canonical SQL with the real profile and rejec
   await q.query("INSERT INTO profitia_access.product_grants(application_id,organisation_id,product,features,status,source,source_ref,expires_at) VALUES('spendguru',$1,'SPENDGURU',ARRAY['market'],'ACTIVE','EXPLICIT_OFFER','SYNTHETIC_ONLY',$2)",[profile.organisationId,profile.expiresAt])
  })
  const publicKey=generateKeyPairSync('ed25519').publicKey.export({type:'spki',format:'pem'}),approved={...profile,status:'ENROLLED',ownerDecisionRef:'owner-decision:sha256:'+'1'.repeat(64),deploymentId:'a'.repeat(40),publicKey,publicKeySha256:hash(publicKey)}
- const enroll=p=>f.asOwner(0,async q=>{await q.query("SELECT set_config('source_hub.catalogue_service_spec',$1,true)",[JSON.stringify(p)]);await q.query(sql)})
+ const enroll=(p,statement=sql)=>f.asOwner(0,async q=>{await q.query("SELECT set_config('source_hub.catalogue_service_spec',$1,true)",[JSON.stringify(p)]);await q.query(statement)})
  await assert.rejects(enroll({...approved,privateKeyPersistence:'OWNER_APPROVED_SSourceHub catalogueET_STORE'}),/EXACT_APPROVED_SOURCEHUB_CATALOGUE_PROFILE_REQUIRED/)
+ const expired={...profile,expiresAt:new Date(fixtureNow-3600000).toISOString()}
+ await assert.rejects(enroll({...approved,expiresAt:expired.expiresAt},sqlFor(expired)),/EXACT_APPROVED_SOURCEHUB_CATALOGUE_PROFILE_REQUIRED/)
  const absent=await f.asOwner(0,q=>q.query('SELECT application_id FROM profitia_access.applications WHERE application_id=$1',[profile.applicationId]));assert.equal(absent.rowCount,0)
  await enroll(approved)
  const readback=await f.asOwner(0,async q=>({grants:(await q.query('SELECT grant_id,organisation_id,resource_id,operation,feature,expires_at FROM profitia_services.read_grants WHERE login_role=$1 ORDER BY resource_id',[profile.role])).rows,component:(await q.query('SELECT public_key,application_id,source_origin FROM profitia_e1_authority.source_components WHERE component_id=$1',[profile.componentId])).rows}))
