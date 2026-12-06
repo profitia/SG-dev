@@ -1,13 +1,10 @@
 import { getSg2SelectionRuntime } from '@/lib/platform/private-runtime'
 
-export const dynamic = 'force-dynamic'
-export const runtime = 'nodejs'
-
 const unavailable = (status: number) => Response.json({ error: 'Finder operation unavailable.' }, {
   status, headers: { 'Cache-Control': 'private, no-store', Vary: 'Authorization' },
 })
 
-export async function POST(request: Request) {
+export async function receiveFinderDiscovery(request: Request) {
   try {
     const runtime = getSg2SelectionRuntime()
     if (runtime.provider !== 'clerk' || !runtime.finderDiscoveryPeer) return unavailable(404)
