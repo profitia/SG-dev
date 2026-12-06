@@ -41,6 +41,7 @@ export type Sg2SelectionRuntime = Readonly<{ provider: 'legacy_demo' } | {
   currentOrganisation?:(request:Request)=>Promise<Readonly<{userId:string;organisationId:string|null;expiresAt:string}>>
   organisationEntry?:Readonly<{choices(request:Request):Promise<import('@profitia/platform-contracts/organisation-context').OwnOrganisationChoices>;select(request:Request,organisationId:string):Promise<import('@profitia/platform-contracts/organisation-context').OwnOrganisationContext>}>
   benchmarkDiscovery?:()=>Promise<DiscoveryApi>
+  finderDiscoveryPeer?: (request: Request) => Promise<Response>
   assistantReady?:()=>Promise<void>
   assistant?:()=>Promise<AssistantRuntime>
   assistantForOrganisation?:(organisationId:string)=>Promise<AssistantRuntime>
@@ -281,7 +282,7 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
         read:async(selection:ForecastVerificationSelectionValue)=>(await loadReaders()).verification(selection)}),
     })
   })() : undefined
-  let discoveryPromise:Promise<DiscoveryApi>|undefined
+  let discoveryPromise:ReturnType<typeof import('@/lib/benchmark/discovery-runtime')['createDiscoveryRuntime']>|undefined
   // Restart retention/readiness without selecting a tenant or creating a business host.
   // Cache technical resources only; each authorised request still binds its own organisation.
   let assistantResourcesPromise:Promise<import('@/lib/assistant/runtime').AssistantResources>|undefined
@@ -297,6 +298,19 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
     return runtime
   }):undefined
   const benchmarkDiscovery=config.discovery?()=>discoveryPromise??=import('@/lib/benchmark/discovery-runtime').then(({createDiscoveryRuntime})=>createDiscoveryRuntime(config.discovery!,{prisma,auditPrisma,clerk,application:config.application,identity:config.identity,binding:config.binding,module:config.module})):undefined
+  let peerReceiverPromise: Promise<(request: Request) => Promise<Response>> | undefined
+  const finderDiscoveryPeer = benchmarkDiscovery && env.PROFITIA_FINDER_DISCOVERY_PEER_ENABLED !== undefined
+    && env.PROFITIA_FINDER_DISCOVERY_PEER_ENABLED !== 'false' ? async (request: Request) => {
+    const receiver = await (peerReceiverPromise ??= Promise.all([
+      import('@/lib/benchmark/finder-discovery-peer'), import('@/lib/benchmark/discovery-host'),
+    ]).then(([{ createFinderDiscoveryReceiver, readFinderDiscoveryReceiverConfiguration }, { discoveryQuery }]) => {
+      const peer = readFinderDiscoveryReceiverConfiguration(env, config.application)
+      if (!peer || !config.organisationContext) return unavailable()
+      return createFinderDiscoveryReceiver(peer, read => prisma.$transaction(tx => read(discoveryQuery(tx))),
+        async admission => (await benchmarkDiscovery()).forFinderPeer(admission))
+    }))
+    return receiver(request)
+  } : undefined
   const assistantForOrganisation=config.organisationContext&&config.assistant?async(organisationId:string)=>{
     if(!uuid.test(organisationId))unavailable()
     const {createSg2AssistantRuntime}=await import('@/lib/assistant/runtime')
@@ -310,7 +324,7 @@ export function getSg2SelectionRuntime(env: EnvironmentInput = process.env): Sg2
     get defaultOrganisationId(){if(organisationReader)unavailable();return config.application.organisationId!},
     ...(organisationReader?{currentOrganisation:(request:Request)=>organisationReader.read(request),...(config.organisationContext?.selectionSchemaDigest?{organisationEntry:{choices:organisationReader.choices,select:organisationReader.select}}:{})}:{}),
     ...(assistantReady?{assistantReady}:{}),...(assistantForOrganisation?{assistantForOrganisation}:{}),
-    ...(benchmarkDiscovery?{benchmarkDiscovery}:{}),...(assistant?{assistant}:{}),
+    ...(benchmarkDiscovery?{benchmarkDiscovery}:{}),...(finderDiscoveryPeer?{finderDiscoveryPeer}:{}),...(assistant?{assistant}:{}),
     ...(forecastRequest ? { forecastRequest } : {}), ...(supplierSummary ? { supplierSummary } : {}), ...(category ? { category } : {}),...(marketRead?{marketRead}:{}), ...(forecastRead ? { forecastRead } : {}), ...(config.dashboardEmbed ? { dashboardEmbed: config.dashboardEmbed } : {}) })
   globalThis.__sg2PrivateSelectionRuntime__ = { key, runtime }
   return runtime

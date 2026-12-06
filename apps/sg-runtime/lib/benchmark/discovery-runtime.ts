@@ -1,7 +1,7 @@
 import {PrismaClient} from '@prisma/client'
 import type {Application} from '@profitia/platform-contracts/operation-context'
 import type {AccessStoreBinding} from '@profitia/platform-contracts/access-store'
-import type {DiscoveryHostOptions} from './discovery-host'
+import type {DiscoveryHostOptions,FinderDiscoveryAdmission} from './discovery-host'
 import {createSg2DiscoveryRequestHost,createSg2DiscoveryReadHost} from './discovery-host'
 import {createDiscoveryRequestPersister,createSg2DiscoveryNativeStore} from './discovery-native'
 import {createFinderSourceTransport} from './discovery-source'
@@ -60,11 +60,6 @@ export async function createDiscoveryRuntime(config:NonNullable<ReturnType<typeo
  const job={schemaDigest:sql['007-delegated-jobs.sql'],targetOperation:'benchmark.discovery.request' as const,
   supplierSchemaDigest:sql['013-supplier-delegation.sql'],operationSchemaDigest:sql['017-additional-request-operations.sql']}
  const foreground={...human,boundaryDigest:targets.nativeWork.boundaryDigest}
- const requestHost=createSg2DiscoveryRequestHost({...foreground,
-  application:{...human.application,configurationVersion:config.configurationVersion,operations:['benchmark.discovery.request'],features:['benchmark']},
-  requestLedger:{schemaDigest:sql['006-request-reservation.sql'],externalSchemaDigest:sql['010-external-request-admission.sql'],operationSchemaDigest:sql['017-additional-request-operations.sql'],benchmarkQuotaSchemaDigest:sql['034-unmetered-benchmark-requests.sql']}})
- const readHost=createSg2DiscoveryReadHost({...foreground,
-  application:{...human.application,configurationVersion:config.configurationVersion,operations:['benchmark.discovery.read'],features:['benchmark']}})
  const service=(appId:string,configurationVersion:string,operations:Application['operations'],features:string[]):Application=>({appId,profileId:'PLATFORM_INTERNAL',environment:'development',
   deploymentId:human.application.deploymentId,configurationVersion,identityIssuer:S,organisationId:null,operations,features})
  const workApp=service(targets.nativeWork.applicationId,targets.nativeWork.configurationVersion,['job.execute'],['job_execution'])
@@ -78,8 +73,18 @@ export async function createDiscoveryRuntime(config:NonNullable<ReturnType<typeo
   databaseName:targets.source.databaseName,role:targets.source.runtimeRole,schemaDigest:targets.source.sourceSqlDigest,unmeteredSchemaDigest:targets.source.unmeteredSqlDigest,requiredQuotaMode:'UNMETERED' as const,
   deploymentId:sourceApp.deploymentId,configurationVersion:sourceApp.configurationVersion}
  const loadMetadataClient=createDiscoveryMetadataLoader(metadataPrisma,{...targets.metadataRead,role:targets.metadataRead.runtimeRole})
- return createSg2DiscoveryApi({requestHost,readHost,persist:createDiscoveryRequestPersister(human.binding,job),work,
-  providerPorts:operationKey=>({...createFinderSourceTransport({prisma:sourcePrisma,auditPrisma:sourceAudit,application:sourceApp,binding:sourceBinding,
-   external:{configurationVersion:targets.source.externalConfigurationVersion,schemaDigest:targets.source.externalSqlDigest,nativeSchemaDigest:targets.source.nativeSqlDigest},
-   operationKey,credentials:config.credentials}),loadMetadataClient})})
+ const persist=createDiscoveryRequestPersister(human.binding,job)
+ function build(finderPeer?: FinderDiscoveryAdmission) {
+  const options={...foreground,finderPeer}
+  const requestHost=createSg2DiscoveryRequestHost({...options,
+   application:{...human.application,configurationVersion:config.configurationVersion,operations:['benchmark.discovery.request'],features:['benchmark']},
+   requestLedger:{schemaDigest:sql['006-request-reservation.sql'],externalSchemaDigest:sql['010-external-request-admission.sql'],operationSchemaDigest:sql['017-additional-request-operations.sql'],benchmarkQuotaSchemaDigest:sql['034-unmetered-benchmark-requests.sql']}})
+  const readHost=createSg2DiscoveryReadHost({...options,
+   application:{...human.application,configurationVersion:config.configurationVersion,operations:['benchmark.discovery.read'],features:['benchmark']}})
+  return createSg2DiscoveryApi({requestHost,readHost,persist,work,
+   providerPorts:operationKey=>({...createFinderSourceTransport({prisma:sourcePrisma,auditPrisma:sourceAudit,application:sourceApp,binding:sourceBinding,
+    external:{configurationVersion:targets.source.externalConfigurationVersion,schemaDigest:targets.source.externalSqlDigest,nativeSchemaDigest:targets.source.nativeSqlDigest},
+    operationKey,credentials:config.credentials}),loadMetadataClient})})
+ }
+ return Object.freeze({...build(),forFinderPeer:(admission:FinderDiscoveryAdmission)=>build(admission)})
 }
