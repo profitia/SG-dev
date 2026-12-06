@@ -51,7 +51,7 @@ async function fixture(){
    const entries=[[F,'spendguru','receiver-code','receiver-v1'],[C,'sg2-finder-private-preview','caller-code','sg2-codespace-development-v1'],['peer_forecast_fixture','peer-forecasts','forecast-code','sg2-codespace-development-v1'],['peer_pci_fixture','peer-pci','pci-code','sg2-codespace-development-v1']]
    for(const[role,app,deployment,configuration]of entries){
     await c.query("INSERT INTO profitia_access.runtime_bindings VALUES($1,$2,'ACTIVE')",[role,app])
-    await c.query("INSERT INTO profitia_services.runtime_bindings(login_role,binding_id,service_id,profile_id,deployment_id,configuration_version,status,source_ref,expires_at) VALUES($1,$2,$3,'SPENDGURU_SAAS',$4,$5,'ACTIVE','SYNTHETIC_ONLY',clock_timestamp()+interval '1 hour')",[role,randomUUID(),randomUUID(),deployment,configuration])
+    if(role!==F)await c.query("INSERT INTO profitia_services.runtime_bindings(login_role,binding_id,service_id,profile_id,deployment_id,configuration_version,status,source_ref,expires_at) VALUES($1,$2,$3,'SPENDGURU_SAAS',$4,$5,'ACTIVE','SYNTHETIC_ONLY',clock_timestamp()+interval '1 hour')",[role,randomUUID(),randomUUID(),deployment,configuration])
    }
    for(const org of[A,B])await c.query("INSERT INTO profitia_access.product_grants VALUES('spendguru',$1,'SPENDGURU',ARRAY['benchmark','market','forecast'],'ACTIVE',1,'EXPLICIT_OFFER','SYNTHETIC_ONLY',clock_timestamp()+interval '1 hour')",[org])
    const origins=[source,'https://forecasts-fixture-3671.app.github.dev','https://pci-fixture-3672.app.github.dev']
@@ -69,11 +69,11 @@ async function fixture(){
   const args=(changes={})=>Object.values({source,target,method:'POST',path:prefix+'discovery-request',operation:'benchmark.discovery.request',key:'finder-transport-fixture',deployment:'receiver-code',configuration:'receiver-v1',...changes})
   const query=(client=ordinary,changes={})=>client.query('SELECT '+signature.replace('(text,text,text,text,text,text,text,text)','($1,$2,$3,$4,$5,$6,$7,$8)')+' AS descriptor',args(changes)).then(r=>r.rows[0].descriptor)
   const install=()=>controlled(async c=>{await c.query("SELECT set_config('profitia.install.codespace_discovery_peer_digest',$1,true)",[schemaDigest]);await c.query(sql)})
-  const enroll=()=>controlled(c=>c.query(`INSERT INTO profitia_e1_authority.codespace_discovery_peer_bindings(
+  const enroll=(id=bindingId)=>controlled(c=>c.query(`INSERT INTO profitia_e1_authority.codespace_discovery_peer_bindings(
    binding_id,component_id,component_key_id,caller_application_id,caller_login_role,caller_deployment_id,caller_configuration_version,
    organisation_id,receiver_application_id,receiver_login_role,receiver_deployment_id,receiver_configuration_version,source_origin,target_origin,transport_key_id,status,source_ref,expires_at)
    VALUES($1,'sg2-finder-private-preview','fixture-source-key','sg2-finder-private-preview',$2,'caller-code','sg2-codespace-development-v1',
-   $3,'spendguru',$4,'receiver-code','receiver-v1',$5,$6,'finder-transport-fixture','ACTIVE','SYNTHETIC_ONLY',clock_timestamp()+interval '45 minutes')`,[bindingId,C,A,F,source,target]))
+   $3,'spendguru',$4,'receiver-code','receiver-v1',$5,$6,'finder-transport-fixture','ACTIVE','SYNTHETIC_ONLY',clock_timestamp()+interval '45 minutes')`,[id,C,A,F,source,target]))
   return{admin,ordinary,foreign,connect,controlled,args,query,install,enroll,close}
  }catch(e){await close();throw e}
 }
@@ -103,6 +103,10 @@ test('SQL017 is a bounded current metadata projection over the existing Root fen
    assert.equal((await f.admin.query('SELECT count(*)::int n FROM profitia_e1_authority.codespace_discovery_peer_bindings')).rows[0].n,0)
   })
   await t.test('actual ordinary role receives only the closed current descriptor and transaction id',async()=>{
+   assert.equal((await f.admin.query("SELECT count(*)::int AS n FROM profitia_services.runtime_bindings WHERE login_role=$1",[F])).rows[0].n,0)
+   assert.equal((await f.admin.query("SELECT has_schema_privilege($1,'profitia_services','USAGE') AS allowed",[F])).rows[0].allowed,false)
+   const serviceFunctions=(await f.admin.query("SELECT count(*)::int AS n,bool_or(has_function_privilege($1,p.oid,'EXECUTE')) AS allowed FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='profitia_services' AND p.proname IN('runtime_descriptor','read_allowed','lock_read','scope_allows','append_audit')",[F])).rows[0]
+   assert.equal(serviceFunctions.n,5);assert.equal(serviceFunctions.allowed,false)
    await f.enroll();await f.ordinary.query('BEGIN')
    const d=await f.query(),tx=(await f.ordinary.query('SELECT txid_current()::text AS id')).rows[0].id
    assert.deepEqual(Object.keys(d).sort(),expectedKeys);assert.deepEqual(Object.keys(d.contract).sort(),['id','schemaDigest','version'])
@@ -139,9 +143,12 @@ test('SQL017 is a bounded current metadata projection over the existing Root fen
   const withRollback=async action=>{await f.admin.query('BEGIN');try{await f.admin.query('SET LOCAL ROLE '+OWNER);await action(f.admin)}finally{await f.admin.query('ROLLBACK')}}
   await t.test('caller, receiver, fixed organisation and product drift fail closed',async()=>{
    const changes=["UPDATE profitia_e1_authority.source_components SET status='REVOKED' WHERE component_id='sg2-finder-private-preview'",
+    "INSERT INTO profitia_services.runtime_bindings(login_role,binding_id,service_id,profile_id,deployment_id,configuration_version,status,source_ref,expires_at) VALUES('"+F+"',gen_random_uuid(),gen_random_uuid(),'SPENDGURU_SAAS','receiver-code','receiver-v1','ACTIVE','SYNTHETIC_ONLY',clock_timestamp()+interval '1 hour')",
+    "GRANT USAGE ON SCHEMA profitia_services TO "+F,
+    "GRANT EXECUTE ON FUNCTION profitia_services.runtime_descriptor() TO "+F,
     "UPDATE profitia_e1_authority.source_components SET deployment_id='changed' WHERE component_id='sg2-finder-private-preview'",
     "UPDATE profitia_services.runtime_bindings SET expires_at=clock_timestamp()-interval '1 second' WHERE login_role='"+C+"'",
-    "UPDATE profitia_services.runtime_bindings SET configuration_version='changed' WHERE login_role='"+F+"'",
+    "UPDATE profitia_e1_authority.codespace_discovery_peer_bindings SET receiver_configuration_version='changed'",
     "UPDATE profitia_access.applications SET fixed_organisation_id='"+B+"' WHERE application_id='sg2-finder-private-preview'",
     "UPDATE profitia_access.organisations SET status='SUSPENDED' WHERE organisation_id='"+A+"'",
     "UPDATE profitia_access.product_grants SET features=ARRAY['market','forecast'] WHERE organisation_id='"+A+"'",
@@ -177,7 +184,7 @@ test('SQL017 is a bounded current metadata projection over the existing Root fen
   })
   await t.test('source references and duplicate active associations cannot widen enrollment',async()=>{
    for(const sourceRef of['x'.repeat(257),' bad ','line\nfeed'])await assert.rejects(f.controlled(c=>c.query('UPDATE profitia_e1_authority.codespace_discovery_peer_bindings SET source_ref=$1',[sourceRef])),e=>e.code==='23514')
-   await assert.rejects(f.enroll(),e=>e.code==='23505')
+   await assert.rejects(f.enroll(randomUUID()),e=>e.code==='23505')
    assert.equal((await f.admin.query('SELECT count(*)::int n FROM profitia_e1_authority.codespace_discovery_peer_bindings')).rows[0].n,1)
    assert(await f.query())
   })
@@ -196,6 +203,14 @@ test('SQL017 is a bounded current metadata projection over the existing Root fen
    await writer.query('COMMIT');assert.equal(await pending,null)
    await f.controlled(c=>c.query("UPDATE profitia_e1_authority.codespace_discovery_peer_bindings SET status='ACTIVE'"))
   })
+  await t.test('receiver SERVICE classification is checked after waiting for the fence',async()=>{
+   const writer=await f.connect('peer_fixture_operator'),reader=await f.connect(F)
+   await writer.query('BEGIN');await writer.query('SET LOCAL ROLE '+OWNER)
+   await writer.query("INSERT INTO profitia_services.runtime_bindings(login_role,binding_id,service_id,profile_id,deployment_id,configuration_version,status,source_ref,expires_at) VALUES($1,gen_random_uuid(),gen_random_uuid(),'SPENDGURU_SAAS','receiver-code','receiver-v1','ACTIVE','SYNTHETIC_ONLY',clock_timestamp()+interval '1 hour')",[F])
+   let completed=false;const pending=f.query(reader).then(v=>{completed=true;return v});await new Promise(r=>setTimeout(r,40));assert.equal(completed,false)
+   await writer.query('COMMIT');assert.equal(await pending,null)
+   await f.controlled(c=>c.query('DELETE FROM profitia_services.runtime_bindings WHERE login_role=$1',[F]));assert(await f.query())
+  })
   await t.test('expiry is evaluated after waiting for the authority fence',async()=>{
    const writer=await f.connect('peer_fixture_operator'),reader=await f.connect(F)
    await writer.query('BEGIN');await writer.query('SET LOCAL ROLE '+OWNER)
@@ -211,6 +226,7 @@ test('SQL017 is a bounded current metadata projection over the existing Root fen
    await Promise.all([left.query('COMMIT'),right.query('COMMIT')])
   })
   await t.test('SourceHub/SQL013 and Forecasts/PCI behavior remains independent',async()=>{
+   assert.deepEqual(await snapshot(),before)
    assert.equal((await snapshot()).sql013,before.sql013)
    for(const origin of[source,'https://forecasts-fixture-3671.app.github.dev','https://pci-fixture-3672.app.github.dev'])assert.equal((await f.ordinary.query('SELECT profitia_profile.codespace_stored_market_peer($1) AS peer',[origin])).rows[0].peer.organisationId,A)
    assert.equal((await f.ordinary.query('SELECT profitia_profile.codespace_stored_market_peer($1) AS peer',[source.replace('-3001.','-3002.')])).rows[0].peer,null)

@@ -130,6 +130,15 @@ BEGIN
  -- Same first lock as native Root; revocation/version updates take its write
  -- lock. A lookup inside the native transaction retains it through outcome.
  PERFORM 1 FROM profitia_access.installation WHERE singleton FOR SHARE;
+ -- This is a native HUMAN receiver, never a database SERVICE identity. Check
+ -- classification after the common fence, so SERVICE enrollment cannot race it.
+ IF EXISTS(SELECT 1 FROM profitia_services.runtime_bindings WHERE login_role=session_user)
+  OR has_schema_privilege(session_user,'profitia_services','USAGE')
+  OR EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='profitia_services'
+    AND p.proname IN('runtime_descriptor','read_allowed','lock_read','scope_allows','append_audit')
+    AND has_function_privilege(session_user,p.oid,'EXECUTE'))
+ THEN RETURN NULL; END IF;
  d:=profitia_access.runtime_descriptor();
  IF d->>'applicationId' IS DISTINCT FROM 'spendguru' OR d->>'environment' IS DISTINCT FROM 'development'
   OR d->>'projectId' IS DISTINCT FROM 'spring-bread-28217539' OR d->>'branchId' IS DISTINCT FROM 'br-sparkling-term-b99l107x'
@@ -150,7 +159,7 @@ BEGIN
   AND receiver_configuration_version=p_receiver_configuration_version AND expires_at>clock_timestamp();
  IF NOT FOUND THEN RETURN NULL; END IF;
 
- SELECT least(b.expires_at,c.expires_at,cs.expires_at,rs.expires_at,p.expires_at) INTO expiry
+ SELECT least(b.expires_at,c.expires_at,cs.expires_at,p.expires_at) INTO expiry
  FROM profitia_e1_authority.source_components c
  JOIN profitia_access.runtime_bindings cb ON cb.login_role=c.login_role AND cb.application_id=c.application_id AND cb.status='ACTIVE'
  JOIN profitia_access.applications ca ON ca.application_id=cb.application_id AND ca.status='ACTIVE' AND ca.fixed_organisation_id=b.organisation_id
@@ -159,8 +168,8 @@ BEGIN
  JOIN profitia_access.runtime_bindings rb ON rb.login_role=session_user AND rb.application_id=b.receiver_application_id AND rb.status='ACTIVE'
  JOIN profitia_access.applications ra ON ra.application_id=rb.application_id AND ra.status='ACTIVE'
   AND (ra.fixed_organisation_id IS NULL OR ra.fixed_organisation_id=b.organisation_id)
- JOIN profitia_services.runtime_bindings rs ON rs.login_role=rb.login_role AND rs.status='ACTIVE' AND rs.profile_id='SPENDGURU_SAAS'
-  AND rs.deployment_id=b.receiver_deployment_id AND rs.configuration_version=b.receiver_configuration_version
+ -- Receiver deployment/configuration is admitted by this current, fenced
+ -- Discovery transport binding. It must not manufacture a SERVICE actor.
  JOIN profitia_access.organisations o ON o.organisation_id=b.organisation_id AND o.status='ACTIVE'
  JOIN profitia_access.product_grants p ON p.organisation_id=o.organisation_id AND p.application_id='spendguru'
   AND p.product='SPENDGURU' AND p.status='ACTIVE' AND 'benchmark'=ANY(p.features)
