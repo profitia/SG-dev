@@ -138,7 +138,11 @@ test('payload is canonically bound and snapshotted before asynchronous authentic
 })
 test('candidate rules match exact normative rows and never imply the whole catalogue is implemented', async () => {
   const matrix = JSON.parse(fs.readFileSync(new URL('../../../Canon/registries/operation-access-matrix-v1.json', import.meta.url)))
-  assert.equal(IMPLEMENTED_OPERATIONS.length, 36); assert.equal(matrix.rules.length, 47)
+  assert.equal(IMPLEMENTED_OPERATIONS.length, 36); assert.equal(matrix.rules.length, 48)
+  const opening=matrix.rules.find(r=>r.id==='AM-48')
+  assert.equal(opening.operation,'benchmark.history.open');assert.equal(opening.permissionSource,'CURRENT_FINDER_MODULE_PRESENCE')
+  assert.equal(opening.effect,'WRITE');assert.deepEqual(opening.actorKinds,['HUMAN']);assert.equal(opening.runtimeAdoption,'SOURCE_CANDIDATE_NOT_ADOPTED_BY_APPLICATIONS')
+  assert(!IMPLEMENTED_OPERATIONS.includes(opening.operation))
   for (const operation of IMPLEMENTED_OPERATIONS) assert.equal(matrix.rules.filter(r => r.operation === operation && r.usagePolicy === (['assistant.converse','forecast.request','supplier.report.refresh','supplier.private.refresh','benchmark.discovery.request','supplier.location.write','supplier.location.sync','supplier.location.geocode'].includes(operation) ? 'PRODUCT_POLICY' : operation==='knowledge.ingest'?'PLATFORM_BUDGET':'NOT_APPLICABLE')).length, 1)
   assert.match(await operationSourceDigest(), /^[a-f0-9]{64}$/)
 })

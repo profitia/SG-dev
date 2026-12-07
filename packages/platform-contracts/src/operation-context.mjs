@@ -5,8 +5,11 @@ import {admittedReportObservation} from './report-admission.mjs'
 import {assistantInputBound,assertAssistantUsageReservation} from './assistant-usage.mjs'
 import {recurringOperationPolicy,validateRecurringDelegation} from './recurring-job.mjs'
 import {KNOWLEDGE_OPERATION_RULES,knowledgeOperationPolicy,knowledgeOperationEvidence,validateKnowledgeAdoption} from './knowledge-operations.mjs'
+import {BENCHMARK_OPENING_OPERATION,BENCHMARK_OPENING_RULE,benchmarkOpeningAdoption,readBenchmarkOpeningRequest,assertBenchmarkOpeningRequest,assertBenchmarkOpeningScope,assertBenchmarkOpeningReceipt,benchmarkOpeningSourceDigest} from './benchmark-opening.mjs'
+export {BENCHMARK_OPENING_CONTRACT,BENCHMARK_OPENING_OPERATION,BENCHMARK_OPENING_PROJECTION,readBenchmarkOpening,benchmarkOpeningResourceId,assertBenchmarkOpeningReceipt,assertBenchmarkOpeningPublication,benchmarkOpeningSourceDigest} from './benchmark-opening.mjs'
 
 export const OPERATION_CONTRACT = Object.freeze({ id: 'profitia.operation-context', version: '1.0.0', implementation: '1.0.0-candidate.16' })
+export const BENCHMARK_OPENING_ROOT_CONTRACT=Object.freeze({...OPERATION_CONTRACT,implementation:'1.0.0-candidate.26'})
 export const SUPPLIER_LOCATION_ROOT_CONTRACT=Object.freeze({...OPERATION_CONTRACT,implementation:'1.0.0-candidate.17'})
 export const REPORT_ADMISSION_ROOT_CONTRACT=Object.freeze({...OPERATION_CONTRACT,implementation:'1.0.0-candidate.18'})
 export const REQUEST_QUOTA_ROOT_CONTRACT=Object.freeze({...OPERATION_CONTRACT,implementation:'1.0.0-candidate.19'})
@@ -372,6 +375,7 @@ function validateOrganisationLifecycle(state,request,identity,config,digest,time
 
 /** All authority callbacks are server-owned. No context/role/ALLOW from HTTP is accepted. */
 export function createOperationExecutor(options) {
+  const openingAdopted=benchmarkOpeningAdoption(options)
   if(options.requestBenchmarkQuotaSchemaDigest!==undefined&&(typeof options.requestBenchmarkQuotaSchemaDigest!=='string'||['knowledgeSchemaDigest','organisationBootstrapSchemaDigest','organisationLifecycleSchemaDigest','recurringSchemaDigest','assistantSchemaDigest','requestQuotaSchemaDigest','locationAdmissionSchemaDigest','reportAdmissionSchemaDigest'].some(k=>options[k]!==undefined)||options.application?.operations?.join(',')!=='benchmark.discovery.request'))throw TypeError('Explicit isolated Benchmark request quota adoption required')
   if(options.knowledgeSchemaDigest!==undefined&&['organisationBootstrapSchemaDigest','organisationLifecycleSchemaDigest'].some(k=>options[k]!==undefined))throw TypeError('Optional Knowledge and organisation authorities must remain isolated')
   const knowledgeAdopted=validateKnowledgeAdoption(options)
@@ -388,14 +392,14 @@ export function createOperationExecutor(options) {
   if(options.application?.operations?.some(op=>recurringOperationPolicy(op))&&options.recurringSchemaDigest===undefined)throw TypeError('Private recurring operations require explicit schema adoption')
   const bootstrapDigest=options.organisationBootstrapSchemaDigest
   if(bootstrapDigest!==undefined&&(!/^[a-f0-9]{64}$/.test(bootstrapDigest)||['recurringSchemaDigest','assistantSchemaDigest','requestQuotaSchemaDigest','locationAdmissionSchemaDigest','reportAdmissionSchemaDigest'].some(k=>options[k]!==undefined)))throw TypeError('Explicit isolated organisation bootstrap adoption required')
-  const availableRules=lifecycleDigest!==undefined?organisationLifecycleRules:bootstrapDigest===undefined?rules:{...rules,...organisationBootstrapRules}
+  const availableRules=openingAdopted?{[BENCHMARK_OPENING_OPERATION]:BENCHMARK_OPENING_RULE}:lifecycleDigest!==undefined?organisationLifecycleRules:bootstrapDigest===undefined?rules:{...rules,...organisationBootstrapRules}
   if(options.assistantSchemaDigest!==undefined&&(!/^[a-f0-9]{64}$/.test(options.assistantSchemaDigest)
     ||['requestQuotaSchemaDigest','requestBenchmarkQuotaSchemaDigest','locationAdmissionSchemaDigest','reportAdmissionSchemaDigest'].some(k=>options[k]!==undefined)))throw TypeError('Explicit isolated Assistant schema adoption required')
   if(options.requestQuotaSchemaDigest!==undefined&&!/^[a-f0-9]{64}$/.test(options.requestQuotaSchemaDigest))throw TypeError('Explicit accepted SQL027 digest required')
   if(options.locationAdmissionSchemaDigest!==undefined&&!/^[a-f0-9]{64}$/.test(options.locationAdmissionSchemaDigest))throw TypeError('Explicit accepted SQL020 digest required')
   if(options.reportAdmissionSchemaDigest!==undefined&&(!/^[a-f0-9]{64}$/.test(options.reportAdmissionSchemaDigest)||options.locationAdmissionSchemaDigest!==undefined))throw TypeError('Explicit accepted SQL025 digest required')
   if(options.requestBenchmarkQuotaSchemaDigest!==undefined&&!/^[a-f0-9]{64}$/.test(options.requestBenchmarkQuotaSchemaDigest))throw TypeError('Explicit accepted SQL034 digest required')
-  const executionContract=lifecycleDigest!==undefined?ORGANISATION_LIFECYCLE_ROOT_CONTRACT:bootstrapDigest!==undefined?ORGANISATION_BOOTSTRAP_ROOT_CONTRACT:knowledgeAdopted?KNOWLEDGE_ROOT_CONTRACT:options.recurringSchemaDigest!==undefined?RECURRING_ROOT_CONTRACT:options.assistantSchemaDigest!==undefined?ASSISTANT_ROOT_CONTRACT:options.requestBenchmarkQuotaSchemaDigest!==undefined?BENCHMARK_QUOTA_ROOT_CONTRACT:options.requestQuotaSchemaDigest!==undefined?REQUEST_QUOTA_ROOT_CONTRACT:options.reportAdmissionSchemaDigest!==undefined?REPORT_ADMISSION_ROOT_CONTRACT:options.locationAdmissionSchemaDigest===undefined?OPERATION_CONTRACT:SUPPLIER_LOCATION_ROOT_CONTRACT
+  const executionContract=openingAdopted?BENCHMARK_OPENING_ROOT_CONTRACT:lifecycleDigest!==undefined?ORGANISATION_LIFECYCLE_ROOT_CONTRACT:bootstrapDigest!==undefined?ORGANISATION_BOOTSTRAP_ROOT_CONTRACT:knowledgeAdopted?KNOWLEDGE_ROOT_CONTRACT:options.recurringSchemaDigest!==undefined?RECURRING_ROOT_CONTRACT:options.assistantSchemaDigest!==undefined?ASSISTANT_ROOT_CONTRACT:options.requestBenchmarkQuotaSchemaDigest!==undefined?BENCHMARK_QUOTA_ROOT_CONTRACT:options.requestQuotaSchemaDigest!==undefined?REQUEST_QUOTA_ROOT_CONTRACT:options.reportAdmissionSchemaDigest!==undefined?REPORT_ADMISSION_ROOT_CONTRACT:options.locationAdmissionSchemaDigest===undefined?OPERATION_CONTRACT:SUPPLIER_LOCATION_ROOT_CONTRACT
   const { authenticate, withTransaction, recordAudit, now = Date.now } = options
   const config = freeze(structuredClone(options.application))
   const baseCeiling = Object.hasOwn(profiles, config.profileId) ? profiles[config.profileId] : null
@@ -420,6 +424,8 @@ export function createOperationExecutor(options) {
         if (!config.features.includes(selected.feature)) deny('APPLICATION_FEATURE_UNAVAILABLE')
         if (typeof action !== 'function' || !nonempty(input.resourceId) || !(input.organisationId === null || nonempty(input.organisationId))) deny('CONTEXT_INVALID')
         const payload = freeze(JSON.parse(canonical(input.payload)))
+        const openingRequest=openingAdopted?input.request:null
+        let openingFingerprint
         // Manual WRITE uses the same atomic private request ledger for replay, never external permission.
         const compute = ['REQUEST_COMPUTE','REQUEST_EXTERNAL'].includes(selected.effect)||input.operation==='supplier.location.write'
         const assistant=input.operation==='assistant.converse'
@@ -439,12 +445,13 @@ export function createOperationExecutor(options) {
           : input.idempotencyKey != null) deny('CONTEXT_INVALID')
         const request = freeze({ operation: input.operation, resourceId: input.resourceId, organisationId: input.organisationId, payload,
           payloadDigest: operationPayloadDigest(payload), ...(compute||platform||bootstrap ? { idempotencyKey: input.idempotencyKey } : {}) })
+        if(openingAdopted){try{openingFingerprint=await readBenchmarkOpeningRequest(openingRequest,payload)}catch{deny('CONTEXT_INVALID')}}
         audit = { ...audit, resourceId: request.resourceId, payloadDigest: request.payloadDigest }
-        const actor = await authenticate(input.request)
+        const actor = await authenticate(openingAdopted?openingRequest:input.request)
         const time = now()
         if (!actor || !['HUMAN', 'SERVICE'].includes(actor.kind) || !nonempty(actor.actorId) || !nonempty(actor.proofRef) || actor.issuer !== config.identityIssuer || actor.audience !== config.appId || !validUntil(actor.expiresAt, time) || (actor.kind === 'HUMAN' && actor.userId !== actor.actorId) || (actor.kind === 'SERVICE' && (actor.serviceId !== actor.actorId || actor.userId != null))) deny('UNVERIFIED_IDENTITY')
         if (actor.environment !== config.environment) deny('ENVIRONMENT_MISMATCH')
-        if (actor.onBehalfOf != null || compute && actor.kind !== 'HUMAN' || platform&&actor.kind!=='SERVICE') deny('DELEGATION_INVALID')
+        if (actor.onBehalfOf != null || (compute||openingAdopted) && actor.kind !== 'HUMAN' || platform&&actor.kind!=='SERVICE') deny('DELEGATION_INVALID')
         const identity = freeze({ kind: actor.kind, actorId: actor.actorId, ...(actor.kind === 'HUMAN' ? { userId: actor.userId } : { serviceId: actor.serviceId }), proofRef: actor.proofRef, issuer: actor.issuer, audience: actor.audience, environment: actor.environment, expiresAt: actor.expiresAt })
         audit = { ...audit, actorId: identity.actorId, actorKind: identity.kind, subjectUserId: identity.kind === 'HUMAN' ? identity.userId : null, identityProofRef: identity.proofRef, identityIssuer: identity.issuer, identityAudience: identity.audience }
         return await withTransaction({ actor: identity, request }, async session => {
@@ -474,6 +481,7 @@ export function createOperationExecutor(options) {
           }
           if(lifecycleDigest!==undefined)validateOrganisationLifecycle(state,request,identity,config,lifecycleDigest,now())
           const moduleEvidence = session.moduleEvidence === undefined ? undefined : normalizeModuleEvidence(session.moduleEvidence, { now })
+          if(openingAdopted){try{assertBenchmarkOpeningRequest(openingRequest,openingFingerprint)}catch{deny('CONTEXT_INVALID')}}
           if (moduleEvidence && selected.mode !== 'ORGANISATION') deny('CONTEXT_INVALID')
           if (compute && moduleEvidence?.moduleId !== requestOperationPolicy(request.operation)?.module) deny('APPLICATION_FEATURE_UNAVAILABLE')
           let context = { ...audit, ...(delegated ? {subjectUserId:delegated.subjectUserId} : {}),...(knowledgeService?{subjectUserId:knowledgeEvidence.ownerUserId}:{}),
@@ -490,7 +498,10 @@ export function createOperationExecutor(options) {
               ||admission.payloadDigest!==request.payloadDigest||admission.operation!==request.operation||admission.action!==payload.action
               ||admission.transactionId!==moduleEvidence?.transactionId)deny('RESOURCE_SCOPE_MISMATCH')
           }
-          if(admission?.action==='CREATE'){
+          if(openingAdopted){
+            let allowed;try{allowed=assertBenchmarkOpeningScope({request,state,identity,moduleEvidence})}catch{deny('RESOURCE_SCOPE_MISMATCH')}
+            if(!allowed)deny('EXPLICIT_DENY')
+          }else if(admission?.action==='CREATE'){
             if(!access.permissions?.some(p=>p.operation===request.operation&&p.feature===selected.feature&&p.resourceId===admission.parent.collectionId)
               ||access.denies?.some(p=>p.operation===request.operation&&p.feature===selected.feature&&(p.resourceId===null||[request.resourceId,admission.parent.collectionId].includes(p.resourceId))))deny('PERMISSION_DENIED')
           }else if (!permission(access, request.operation, selected.feature, request.resourceId)) deny('PERMISSION_DENIED')
@@ -665,6 +676,7 @@ export function createOperationExecutor(options) {
             bound=freeze({...bound,assistantReservation:admitted})
           }
           if(knowledgeRule?.boundedExecution)await session.assertKnowledgeBudget(bound)
+          if(openingAdopted){try{assertBenchmarkOpeningRequest(openingRequest,openingFingerprint)}catch{deny('CONTEXT_INVALID')}}
           const value = privateReservation?.status==='REPLAY'?privateReservation.value:reservation?.status === 'REPLAY' ? reservation.value : sourceReservation?.status==='REPLAY'?sourceReservation.receipt:await action(bound, session.transaction)
           if(working){if(!computeReceipt(value,request.resourceId))deny('POLICY_UNAVAILABLE');await session.verifyWork(bound)}
           if(inspecting){if(!computeReceipt(value,request.resourceId))deny('POLICY_UNAVAILABLE');await session.verifyInspection(bound)}
@@ -682,7 +694,10 @@ export function createOperationExecutor(options) {
             if (reservation.status === 'NEW') await session.completeRequest(bound, value)
             computePolicy(requestPolicy, context, now(), options.requestQuotaSchemaDigest, options.requestBenchmarkQuotaSchemaDigest)
           }
+          let openingReceipt
+          if(openingAdopted){try{openingReceipt=freeze(structuredClone(assertBenchmarkOpeningReceipt(value,bound)))}catch{deny('RESOURCE_SCOPE_MISMATCH')}}
           const output = await session.projectOutput(value, bound)
+          if(openingAdopted){try{assertBenchmarkOpeningRequest(openingRequest,openingFingerprint);assertBenchmarkOpeningReceipt(output,bound);if(canonical(openingReceipt)!==canonical(output))throw Error();freeze(output)}catch{deny('RESOURCE_SCOPE_MISMATCH')}}
           if (privateSupplierOperations.has(request.operation)) {
             privateSupplierDescriptor(bound.resource, now())
             if (privateSupplierInput) privateSupplierDescriptor(privateSupplierInput, now())
@@ -741,7 +756,7 @@ export function operationSourceDigest() {
     const hash=createHash('sha256')
     // The optional assistant imports real usage receipt verification. Include
     // that transitive implementation and its types in the closed Root closure.
-    for(const file of ['./operation-context.mjs','./operation-context.d.mts','./request-operations.mjs','./request-operations.d.mts','../migrations/access/017-additional-request-operations.sql','./supplier-location.mjs','./supplier-location.d.mts','../migrations/access/019-supplier-location-operations.sql','./assistant-usage.mjs','./assistant-usage.d.mts','./recurring-job.mjs','./recurring-job.d.mts','./knowledge-operations.mjs','./knowledge-operations.d.mts'])hash.update(fs.readFileSync(new URL(file,import.meta.url)))
+    for(const file of ['./operation-context.mjs','./operation-context.d.mts','./request-operations.mjs','./request-operations.d.mts','../migrations/access/017-additional-request-operations.sql','./supplier-location.mjs','./supplier-location.d.mts','../migrations/access/019-supplier-location-operations.sql','./assistant-usage.mjs','./assistant-usage.d.mts','./recurring-job.mjs','./recurring-job.d.mts','./knowledge-operations.mjs','./knowledge-operations.d.mts','./benchmark-opening.mjs','./benchmark-opening.d.mts'])hash.update(fs.readFileSync(new URL(file,import.meta.url)))
     return hash.digest('hex')
   })
 }

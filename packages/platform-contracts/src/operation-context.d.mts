@@ -1,6 +1,8 @@
 import type { RequestPolicy, RequestReservation, RequestReceipt } from './request-ledger.mjs'
+export {BENCHMARK_OPENING_CONTRACT,BENCHMARK_OPENING_OPERATION,BENCHMARK_OPENING_PROJECTION,readBenchmarkOpening,benchmarkOpeningResourceId,assertBenchmarkOpeningReceipt,assertBenchmarkOpeningPublication,benchmarkOpeningSourceDigest} from './benchmark-opening.mjs'
+export type {BenchmarkOpening,BenchmarkOpeningReceipt,BenchmarkOpeningAdoption} from './benchmark-opening.mjs'
 export type OrganisationLifecycleOperation = 'organisation.onboarding.read'|'organisation.company.lookup'|'organisation.slug.check'|'organisation.procurement.write'|'organisation.invitation.create'|'organisation.invitation.accept'|'organisation.activation.read'|'organisation.access.synchronise'
-export type OperationId = import('./knowledge-operations.mjs').KnowledgeOperation | OrganisationLifecycleOperation | 'organisation.create' | import('./recurring-job.mjs').RecurringJobOperation | 'insights.report.start' | 'insights.report.status' | 'insights.report.list' | 'insights.report.download' | import('./supplier-location.mjs').SupplierLocationOperation | 'assistant.converse' | 'assistant.history.read' | 'assistant.history.write' | 'account.settings.read' | 'account.settings.write' | 'knowledge.read' | 'benchmark.selection.read' | 'benchmark.selection.write' | 'category.read' | 'category.write' | 'supplier.assignment.read' | 'supplier.assignment.write' | 'forecast.read' | 'forecast.request' | 'supplier.report.refresh' | 'job.execute' | 'knowledge.ingest' | 'personal.list.read' | 'personal.list.write' | 'supplier.report.read' | 'supplier.report.project' | 'supplier.report.export' | 'supplier.private.read' | 'supplier.private.reveal' | 'supplier.private.export' | 'supplier.private.refresh' | 'benchmark.discovery.request' | 'benchmark.discovery.read'
+export type OperationId = import('./knowledge-operations.mjs').KnowledgeOperation | OrganisationLifecycleOperation | 'benchmark.history.open' | 'organisation.create' | import('./recurring-job.mjs').RecurringJobOperation | 'insights.report.start' | 'insights.report.status' | 'insights.report.list' | 'insights.report.download' | import('./supplier-location.mjs').SupplierLocationOperation | 'assistant.converse' | 'assistant.history.read' | 'assistant.history.write' | 'account.settings.read' | 'account.settings.write' | 'knowledge.read' | 'benchmark.selection.read' | 'benchmark.selection.write' | 'category.read' | 'category.write' | 'supplier.assignment.read' | 'supplier.assignment.write' | 'forecast.read' | 'forecast.request' | 'supplier.report.refresh' | 'job.execute' | 'knowledge.ingest' | 'personal.list.read' | 'personal.list.write' | 'supplier.report.read' | 'supplier.report.project' | 'supplier.report.export' | 'supplier.private.read' | 'supplier.private.reveal' | 'supplier.private.export' | 'supplier.private.refresh' | 'benchmark.discovery.request' | 'benchmark.discovery.read'
 export type OperationOutcome = 'SUCCEEDED' | 'NO_DATA' | 'SELECTION_UNAVAILABLE'
 export type Environment = 'development' | 'staging' | 'production'
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
@@ -145,6 +147,7 @@ export interface OperationExecutor<Transaction = unknown> {
   contract: Readonly<{ id: string; version: string; implementation: string }>
   execute<T>(input: OperationInput, action: (context: Readonly<OperationContext>, transaction: Transaction) => T | Promise<T>): Promise<Readonly<{ decision: 'ALLOW'; decisionId: string; contractId: string; contractVersion: string; value: T }>>
 }
+export declare const BENCHMARK_OPENING_ROOT_CONTRACT:Readonly<{id:'profitia.operation-context';version:'1.0.0';implementation:'1.0.0-candidate.26'}>
 export declare const OPERATION_CONTRACT: Readonly<{ id: 'profitia.operation-context'; version: '1.0.0'; implementation: '1.0.0-candidate.16' }>
 export declare const IMPLEMENTED_OPERATIONS: readonly OperationId[]
 export declare const RECURRING_ROOT_CONTRACT:Readonly<{id:'profitia.operation-context';version:'1.0.0';implementation:'1.0.0-candidate.22'}>
@@ -155,6 +158,7 @@ export declare function operationPayloadDigest(payload: Json): string
 export declare function operationSourceDigest(): Promise<string>
 export declare function normalizeModuleEvidence(value: unknown, options?: { now?: () => number; allowExpired?: boolean }): Readonly<ModuleEvidence>
 export declare function createOperationExecutor<Transaction>(options: {
+  benchmarkOpening?:import('./benchmark-opening.mjs').BenchmarkOpeningAdoption
   application: Application; now?: () => number; knowledgeSchemaDigest?:string; organisationLifecycleSchemaDigest?:string
   organisationBootstrapSchemaDigest?:string; recurringSchemaDigest?:string; locationAdmissionSchemaDigest?:string; reportAdmissionSchemaDigest?:string; requestQuotaSchemaDigest?:string; requestBenchmarkQuotaSchemaDigest?:string; assistantSchemaDigest?:string
   authenticate(request: unknown): Promise<Actor | null>

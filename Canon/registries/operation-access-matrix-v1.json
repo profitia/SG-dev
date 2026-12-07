@@ -77,7 +77,7 @@
     "G03_APPLICATION": "Serwer rozpoznaje aktywną aplikację i jej profil; funkcjonalność jest włączona w tym profilu. AppShell ani App ID przesłane przez klienta nie nadają praw.",
     "G04_CONTEXT_MODE": "Tryb ORGANISATION/ACCOUNT/BOOTSTRAP/PLATFORM jest jawny, dopuszczony przez konkretny wiersz i spełnia wymagania identyfikatorów z kontraktu.",
     "G05_ACCESS_BASIS": "Dla ORGANISATION: aktualne członkostwo człowieka albo ograniczony SERVICE_GRANT/delegacja/SUPPORT_GRANT. Dla pozostałych trybów wyłącznie podstawa wskazana w kontrakcie i wierszu.",
-    "G06_PERMISSION": "Efektywne uprawnienie obejmuje dokładną operację, funkcję i zasób. Role administracyjne nie oznaczają wildcardu praw biznesowych.",
+    "G06_PERMISSION": "Efektywne uprawnienie obejmuje dokładną operację, funkcję i zasób. Role administracyjne nie oznaczają wildcardu praw biznesowych. Zamknięty wyjątek AM-48 wyprowadza wyłącznie benchmark.history.open z aktualnego członkostwa HUMAN, wiązania modułu benchmark i prawa SPENDGURU/benchmark; nie wymaga osobnego grantu tej operacji. Jawna odmowa nadal dominuje. Wyjątek nie rozszerza żadnej innej operacji.",
     "G07_PRODUCT": "Jeżeli wiersz wskazuje produkt lub productRequirementSource, organizacja ma aktualne prawo do funkcji i wszystkich wymaganych produktów wynikających z jawnej oferty. CORE bez takiego wskazania nie wymaga produktu. Zakup nie zastępuje G06; powrót ze Stripe nie jest dowodem.",
     "G08_DATA_SCOPE": "Klasyfikację i właścicieli zasobu rozstrzyga serwer. Prywatny zasób organizacji należy do organizacji kontekstu; osobisty również do efektywnego użytkownika. Dopuszczone wyjątki bootstrap są ograniczone do własnego wiersza.",
     "G09_FAIL_CLOSED": "Brak dokładnego wiersza, dowodu, znanej wersji, właściciela lub rozstrzygnięcia; błąd; konflikt albo jawna odmowa skutkuje DENY. Żaden ALLOW nie znosi odmowy.",
@@ -115,7 +115,8 @@
     "SUPPLIER_LOCATION_MANUAL_WRITE": "Wyłącznie ręczny CREATE/UPDATE/DEACTIVATE. Tożsamość nowego zasobu nadaje serwer. Istniejący rejestr żądań rezerwuje skończoną lokalną politykę liczby poleceń; klucz i digest zapobiegają duplikacji. NEW wymaga właściwej wersji, REPLAY nadal aktualnego dostępu. Zapis i OUTCOME atomowo; brak prawa do zmiany źródła, delegacji lub geokodowania.",
     "SUPPLIER_LOCATION_SOURCE_SYNC": "Intencja HUMAN dotyczy dokładnych zaakceptowanych wersji MGBI/KYS. Ograniczona delegacja zachowuje SERVICE oraz inicjatora. Wersje, aktualne prawa i retencja są sprawdzane ponownie przed pracą. Operacja nie zamawia nowych raportów i nie nadaje prawa do sieci.",
     "SUPPLIER_LOCATION_GEOCODING": "Dokładna lokalizacja, wersja adresu i jawny executor. Skończona rezerwacja Root poprzedza intencję. Niezależna, aktualna polityka Source/dostawcy i atomowy budżet poprzedzają rzeczywistą sieć. Domyślnie zero płatnych wywołań; brak polityki, audytu lub praw odmawia. Niepewne dostarczenie nie jest automatycznie powtarzane. Wynik wymaga ponownej kontroli adresu/źródła u konsumenta.",
-    "ASSISTANT_M1_SCOPE": "Development/spendguru only; retain the existing PORR_SUITE fixed-organisation host or explicit SPENDGURU_SAAS profile, SQL030 pilot and explicit Root candidate20. ACCOUNT_SELF history belongs only to the authenticated user; organisational context is separately reauthorised before read/reuse. Converse AUTHORIZE performs a current no-cost permission check; GENERATE requires a genuine Package & Limits reservation bound to actor/org/command/input and durable single dispatch before OpenAI. 5 USD/200000 tokens/7 days pilot, real usage settlement; disconnected usage remains pending with its upper bound. No new grant for other accounts."
+    "ASSISTANT_M1_SCOPE": "Development/spendguru only; retain the existing PORR_SUITE fixed-organisation host or explicit SPENDGURU_SAAS profile, SQL030 pilot and explicit Root candidate20. ACCOUNT_SELF history belongs only to the authenticated user; organisational context is separately reauthorised before read/reuse. Converse AUTHORIZE performs a current no-cost permission check; GENERATE requires a genuine Package & Limits reservation bound to actor/org/command/input and durable single dispatch before OpenAI. 5 USD/200000 tokens/7 days pilot, real usage settlement; disconnected usage remains pending with its upper bound. No new grant for other accounts.",
+    "FINDER_HISTORY_OPENING_INTENT": "Wyłącznie świadomy POST JSON bez prefetch i obcego Origin. Serwer wiąże aktualnego HUMAN, organizację, moduł benchmark oraz SPENDGURU/benchmark; z tego wynika dokładne prawo benchmark.history.open bez dodatkowego grantu biznesowego. Lokalny WRITE dotyczy tylko prywatnego receiptu cyklu SG Runtime, bez Source/Writer/wywołania dostawcy. openingId i seriesId nie nadają tożsamości. Wszystkie jawne odmowy, wygaśnięcie i odwołanie pozostają skuteczne. Brak licznika, capacity, okna i odnawianego biznesowego dopuszczenia: UNMETERED. Po odrębnym SERVICE przed ujawnieniem obowiązuje świeży natywny knowledge.read oraz sprawdzenie tego samego aktora, organizacji, serii, trwałego cyklu i potwierdzonej wersji."
   },
   "dataClasses": [
     {
@@ -1530,6 +1531,30 @@
       "effect": "EXPORT",
       "audit": "SECURITY_REQUIRED",
       "runtimeAdoption": "SOURCE_CANDIDATE_NOT_INSTALLED"
+    },
+    {
+      "id": "AM-48",
+      "operation": "benchmark.history.open",
+      "feature": "benchmark",
+      "requiredProduct": "SPENDGURU",
+      "contextMode": "ORGANISATION",
+      "actorKinds": [
+        "HUMAN"
+      ],
+      "requiredPermission": "benchmark.history.open",
+      "permissionSource": "CURRENT_FINDER_MODULE_PRESENCE",
+      "resourceType": "benchmark_history_opening",
+      "dataClasses": [
+        "OPERATION_AUDIT"
+      ],
+      "conditionIds": [
+        "ORG_RESOURCE",
+        "FINDER_HISTORY_OPENING_INTENT"
+      ],
+      "usagePolicy": "NOT_APPLICABLE",
+      "effect": "WRITE",
+      "audit": "SECURITY_REQUIRED",
+      "runtimeAdoption": "SOURCE_CANDIDATE_NOT_ADOPTED_BY_APPLICATIONS"
     }
   ],
   "acceptanceCases": [
@@ -2308,6 +2333,118 @@
       "expectedDecision": "DENY",
       "expectedReason": "RESOURCE_SCOPE_MISMATCH",
       "executionStatus": "SPECIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-98",
+      "ruleId": "AM-48",
+      "scenario": "Bieżący HUMAN/członkostwo/moduł benchmark i SPENDGURU/benchmark, brak osobnego grantu operacji i quota: lokalny receipt jest dozwolony.",
+      "expectedDecision": "ALLOW",
+      "expectedReason": null,
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-99",
+      "ruleId": "AM-48",
+      "scenario": "GET lub prefetch nie tworzą intencji ani cyklu.",
+      "expectedDecision": "DENY",
+      "expectedReason": "CONTEXT_INVALID",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-100",
+      "ruleId": "AM-48",
+      "scenario": "SERVICE nie może wejść w transakcję świadomego otwarcia HUMAN.",
+      "expectedDecision": "DENY",
+      "expectedReason": "DELEGATION_INVALID",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-101",
+      "ruleId": "AM-48",
+      "scenario": "actorId, organisationId lub runId w body nie mogą podawać uprawnienia.",
+      "expectedDecision": "DENY",
+      "expectedReason": "CONTEXT_INVALID",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-102",
+      "ruleId": "AM-48",
+      "scenario": "Właściciel receiptu albo organizacja zasobu różnią się od bieżącego kontekstu.",
+      "expectedDecision": "DENY",
+      "expectedReason": "RESOURCE_SCOPE_MISMATCH",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-103",
+      "ruleId": "AM-48",
+      "scenario": "Aktualne prawo SPENDGURU/benchmark jest cofnięte albo nieobecne.",
+      "expectedDecision": "DENY",
+      "expectedReason": "PRODUCT_UNAVAILABLE",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-104",
+      "ruleId": "AM-48",
+      "scenario": "Jawny DENY tej operacji lub zasobu dominuje nad Access by Presence.",
+      "expectedDecision": "DENY",
+      "expectedReason": "EXPLICIT_DENY",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-105",
+      "ruleId": "AM-48",
+      "scenario": "Brak trwałego OUTCOME audytu wycofuje zapis lokalnego cyklu.",
+      "expectedDecision": "DENY",
+      "expectedReason": "AUDIT_UNAVAILABLE",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-106",
+      "ruleId": "AM-48",
+      "scenario": "Receipt podmienia użytkownika, organizację, serię lub openingId.",
+      "expectedDecision": "DENY",
+      "expectedReason": "RESOURCE_SCOPE_MISMATCH",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-107",
+      "ruleId": "AM-48",
+      "scenario": "Zmiana nagłówków pierwotnego żądania podczas await albo po INTENT nie pozwala zapisać cyklu.",
+      "expectedDecision": "DENY",
+      "expectedReason": "CONTEXT_INVALID",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-108",
+      "ruleId": "AM-48",
+      "scenario": "Dowód tożsamości lub członkostwa wygasa po callbacku i przed OUTCOME.",
+      "expectedDecision": "DENY",
+      "expectedReason": "ACCESS_BASIS_INVALID",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-109",
+      "ruleId": "AM-48",
+      "scenario": "Projektor próbuje zastąpić trwały runId innym poprawnym UUID.",
+      "expectedDecision": "DENY",
+      "expectedReason": "RESOURCE_SCOPE_MISMATCH",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-110",
+      "ruleId": "AM-48",
+      "scenario": "Brak aktualnej tożsamości HUMAN.",
+      "expectedDecision": "DENY",
+      "expectedReason": "UNVERIFIED_IDENTITY",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
+    },
+    {
+      "id": "OC-111",
+      "ruleId": "AM-48",
+      "scenario": "Nieznana wersja lub projekcja zasobu otwarcia.",
+      "expectedDecision": "DENY",
+      "expectedReason": "RESOURCE_SCOPE_MISMATCH",
+      "executionStatus": "SPECIFIED_SOURCE_QUALIFIED_NOT_PRODUCT_RUNTIME_TESTED"
     }
   ],
   "openCommercialParameters": {
@@ -2317,7 +2454,7 @@
     "unknownPolicyDecision": "DENY"
   },
   "caseInterpretation": "Każdy przypadek zakłada wszystkie warunki niewymienione jako spełnione. Dla odmowy wskazano pojedynczą istotną przyczynę; to specyfikacja scenariusza, nie wykonany test zabezpieczeń.",
-  "catalogueRevision": "1.4.0",
+  "catalogueRevision": "1.5.0",
   "boundedServiceProtocols": [
     {
       "id": "IDENTITY-EMAIL-1",
