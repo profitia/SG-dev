@@ -16340,6 +16340,40 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-DISCOVERY-SQL017-SOURCE-PROMOTION-20261206",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-DISCOVERY-SQL017-SOURCE-PROMOTION-20261206",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a241f5-aec6-7281-905b-c907ec6a63f2:01a24ecb-30a1-7693-8ff2-a227421c6eb9:DEC1",
+      "sourceSha": "67be2b110a101b0561fe9872f81887ed0e61c71e",
+      "baseSha": "f5a4652d920ffc62cbc0423b2ee67a647dfb4dda",
+      "validFrom": "2026-12-07T04:41:33Z",
+      "validUntil": "2026-12-09T21:00:00Z",
+      "files": [
+        {
+          "path": "packages/platform-contracts/migrations/profile/017-codespace-discovery-peer.sql",
+          "blob": "c3b72e2ce3e4ce4037d8624bec012d8fd849fa02",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/test/codespace-discovery-peer.integration.test.mjs",
+          "blob": "abfedfcd57e7a4f116e2a1b40a4bc33278a50bc1",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
