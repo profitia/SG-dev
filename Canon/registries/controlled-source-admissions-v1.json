@@ -16420,8 +16420,8 @@
       "approvalRef": "owner:chat:01a1fe1a-1ec8-7fc3-adf2-8a9db538f31b:01a2523a-fd0e-7e82-bbc4-e4f1b8e1f105:WRITER004-V2-SDK01-SOURCE",
       "sourceSha": "b66526e19f8dcf0b4ab4d0a85ccf139bbaf8021c",
       "baseSha": "0f4844b9fb4b6f23780c5c35f7e7636655e96d2c",
-      "validFrom": "2026-12-08T00:00:00Z",
-      "validUntil": "2026-12-09T00:00:00Z",
+      "validFrom": "2026-12-08T13:00:00Z",
+      "validUntil": "2026-12-09T13:00:00Z",
       "files": [
         {
           "path": "apps/sg-runtime/components/benchmark-finder/benchmark-finder-client.tsx",
