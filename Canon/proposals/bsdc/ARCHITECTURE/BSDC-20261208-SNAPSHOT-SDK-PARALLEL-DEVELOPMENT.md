@@ -8,7 +8,7 @@
 | Kanoniczna ścieżka | Canon/proposals/bsdc/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT.md. Routing RESOLVED / ALLOWED, SG2-BASE-019. |
 | Owner biznesowy | Owner SpendGuru / Profitia. Właściciele produktu odpowiadają za swoje dane, release i odbiór. |
 | Status projektu / etap BSDC | **OWNER_ACCEPTED** · zaakceptowana roadmapa i DoD, etapy wykonawcze nieuruchomione. Decyzja Ownera 08.12.2026, wiadomość 01a25719-c311-7d53-a7a6-fbd99c2e7d1d. Dokładną rewizję publikacji przypina potwierdzony wpis w PHR według §6.3. |
-| Cykl i mandat | C01 planowany, E1–E5 NIE_ROZPOCZĘTY. C02 planowany, E6–E9 NIE_ROZPOCZĘTY. Mandaty wykonawcze: BRAK. |
+| Cykl i mandat przy akceptacji Karty | C01 planowany, E1–E5 NIE_ROZPOCZĘTY. C02 planowany, E6–E9 NIE_ROZPOCZĘTY. Mandaty wykonawcze: BRAK. |
 | Kanon rozwiązania | Projekt w tej Karcie. Obowiązujące BSDC v1.3, Launcher v1.3 i aktualne execution/governance. Przyszłe dopiski normatywne po właściwym przyjęciu. |
 | Poprzednik i freeze | ARCH-DEV-RELEASE-OPT-20261121, rezultat PARTIAL. [Karta poprzednika](spendguru-development-release-optimization.md) · [Punkt zatrzymania](https://github.com/profitia/project-history-repository/commit/7717e7864dba5406d631ee97559665e334659e93). |
 | Referencyjny AS-BUILT poprzednika | [FINAL AS-BUILT v1.4](https://github.com/profitia/SG-dev/blob/2f7fe87aaf8dbaa7dc628b1322d0bbb7e6948ae0/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md), freeze 2f7fe87aaf8dbaa7dc628b1322d0bbb7e6948ae0, SHA-256 abd262f752af7d41742cc5618376e6bf75a5237338a23cf83494463466ff004a. [Governance](https://github.com/profitia/SG-dev/actions/runs/48142560285). |
@@ -79,7 +79,7 @@ Kontrakty wiążą dokładne dane z namespace repo/env/projektu i ważnym zakres
 
 ## Roadmapa END-TO-END i rejestr wykonania · E
 
-Wszystkie taski i etapy mają status **NIE_ROZPOCZĘTY**. Każdy etap ma osobny mandat Ownera, właściwy profil, potwierdzony zakres i limit kosztu oraz rozliczenie ze STOP. Odczyt roadmapy i akceptacja projektu nie uruchamiają wykonania. Równoległość możliwa w obrębie jednego umocowanego etapu, jeśli scope i współdzielone wejścia na to pozwalają. Obowiązuje reuse wyłącznie przy niezmienionych, stosowalnych dowodach. Rejestr w tej Karcie przechowuje później exact taskId, zakres, środowisko, daty, decyzję, PR/SHA/TREE, run/attempt, wyniki, PHR/PMOS, release i następny krok.
+Przy akceptacji Karty wszystkie taski i etapy miały status **NIE_ROZPOCZĘTY**. Bieżący stan wykonania znajduje się w rejestrze poniżej. Każdy etap ma osobny mandat Ownera, właściwy profil, potwierdzony zakres i limit kosztu oraz rozliczenie ze STOP. Odczyt roadmapy i akceptacja projektu nie uruchamiają wykonania. Równoległość możliwa w obrębie jednego umocowanego etapu, jeśli scope i współdzielone wejścia na to pozwalają. Obowiązuje reuse wyłącznie przy niezmienionych, stosowalnych dowodach. Rejestr w tej Karcie przechowuje później exact taskId, zakres, środowisko, daty, decyzję, PR/SHA/TREE, run/attempt, wyniki, PHR/PMOS, release i następny krok.
 
 ### Faza A — IN VITRO · C01
 
@@ -133,6 +133,25 @@ Wszystkie taski i etapy mają status **NIE_ROZPOCZĘTY**. Każdy etap ma osobny 
 | BR-10 | E9-T02. Odtwarzalny runbook, Karta, kumulatywny FINAL-AS-BUILT oraz PMOS/PHR i MEMOROS wg profilu odczytane po publikacji. |
 
 **Koszt i pomiar.** Korzystać z istniejących zasobów. Przed każdym etapem potwierdzić jego limit, płatnika, warunki Source, granty i rzeczywisty dostęp. Pułapy poprzednika pozostają przy poprzedniku. Powtórne pełne CI tylko po materialnej zmianie. Rozdzielić active technical time, owner wait, provider wait, runner-min, koszt cash/compute/storage i liczbę interwencji. Populacja i porównywalność prób mają być jawne. Brak podstawy do obietnicy kwot lub czasu przed pierwszym pomiarem clean lifecycle.
+
+
+### Rejestr wykonania C01/E1 · 08.12.2026
+
+Mandat Ownera `URUCHOM ETAP E1` obejmuje E1-T01 i E1-T02 w ARCHITECTURE Development. Wspólny `taskId` to `BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E1`. `SCOPE_MATCH = PASS`. Rewizja zaakceptowanego planu `ef988d47e23cf45901c6d91663cece6f014183bd`.
+
+| Etap / task | Stan | Wynik i pozostałe warunki |
+| --- | --- | --- |
+| C01/E1 | **CZĘŚCIOWY** | Baseline odczytany, PMOS zarejestrowany, R0 utrwalony. Otwarte potwierdzenie limitu dalszych kwalifikacji oraz uzgodnienie planu dowodów z PMOS i GSL. Ślad wykonania i readback według taskId w [prywatnym PHR](https://github.com/profitia/project-history-repository/tree/main/history/2026/12/08). |
+| E1-T01 | **ZAKOŃCZONY** | Przypięty AS-BUILT v1.4 i 93 dokładne wejścia. Preflight ARCHITECTURE, `pmos:begin`, odczyt rejestracji i `--require-begin` przeszły. Bootstrap wykonano w odrębnym lokalnym checkoutcie ARCHITECTURE z własnym klonem PHR i zwykłą rolą PMOS. Dedykowany Codespace i Preview nie były potrzebne do tego bootstrapu bez workloadu. |
+| E1-T02 | **CZĘŚCIOWY** | Własny R0, routing, granice grantów, procedura recovery i plan dowodów są zapisane. Limit dodatkowych wydatków na dalszą kwalifikację w tym mandacie wynosi 0 USD. Właściciele PMOS/GSL mają odrębne punkty potwierdzenia, a płatnik i pułap wydatków przyszłego wykonania wymagają decyzji przed kwalifikacją. |
+
+**R0-C01-E1.** Authority `profitia/SG-dev/main` na `ef988d47e23cf45901c6d91663cece6f014183bd`, TREE `910761ea6a1eec198708c969f4fad475a8f6b57c`. Manifest `3.56.0`. SHA-256 manifestu 93 wejść `b569c61a05f49dc52ee74d4bf05e84011f63c84004262f1e25e96e8aaf52e946`. Kanoniczny PMOS potwierdził logiczną rezerwację taska. Automatyczny odczyt rezerwacji z samej ścieżki Karty nie zwrócił wpisu. E1 nie nadawał Source Admission i nie materializował snapshotu.
+
+**Reuse i recovery.** E8-T01 PASS, E8-T02 2/2 w granicach [Forecasts](https://github.com/profitia/SG-dev/actions/runs/47646666565) i [Findera](https://github.com/profitia/SG-dev/actions/runs/48073554070) oraz chroniona [integracja #1512](https://github.com/profitia/SG-dev/pull/1512). Lokalny recovery i starszy model task-only pozostają dowodami w pierwotnych kontekstach. SDK CORE GAP zapisano w §B. W recovery zachować R0, cudzy i własny dorobek oraz ślad odmowy. Odtworzyć osobny checkout i konfigurację z runbooka, sprawdzić aktualną authority i ten sam task przy wznowieniu niedomkniętego zapisu, potwierdzić ważność późniejszych dopuszczeń u ich właścicieli.
+
+**Plan dowodów i koszt.** ARCHITECTURE utrzymuje R0 i manifest, SG2-BASE-006 potwierdza PMOS i PHR, SG2-BASE-019 odpowiada za chronioną Kartę, SG2-BASE-020 za dowody zaufanej kwalifikacji, a ARCH-BASE-002 za deskryptor i zgodność zakresu reuse. Późniejsze dowody hosted wymagają właściwego niezależnego weryfikatora i rzeczywistego konsumenta produktowego. E1 zużywa wyłącznie istniejący PMOS i publikację dokumentacyjną z obowiązkowymi kontrolami. Kwalifikacje pilotażowe, dodatkowy Codespace, prywatne Preview i release mają zero uruchomień w E1. Historyczny punkt odniesienia to 90,18 oraz 97,20 runner-min na pilota, z kosztami storage i compute rozliczanymi osobno.
+
+**STOP E1.** E2 pozostaje `NIE_ROZPOCZĘTY` i wymaga odrębnej dyspozycji Ownera.
 
 ## Bootstrap tej inicjatywy i przekazanie · F
 
