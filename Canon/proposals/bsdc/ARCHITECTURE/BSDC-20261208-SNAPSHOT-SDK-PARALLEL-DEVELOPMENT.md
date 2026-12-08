@@ -1,0 +1,152 @@
+# Karta Projektu BSDC — Snapshot SDK & Parallel Development — Operational Finalization
+
+| Pole | Wartość |
+| --- | --- |
+| initiativeId | BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT |
+| projectKey / profil | ARCHITECTURE. Współpraca GSL, PMOS, SDK Core, właściwych producentów SG2/SRM i niezależnych weryfikatorów. |
+| Repozytorium i authority | profitia/SG-dev/main. Podstawa publikacji po FINAL AS-BUILT 2f7fe87aaf8dbaa7dc628b1322d0bbb7e6948ae0, TREE 3a72737b3d053fdcc3d86b2e9c59fa8e852f4fb9. |
+| Kanoniczna ścieżka | Canon/proposals/bsdc/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT.md. Routing RESOLVED / ALLOWED, SG2-BASE-019. |
+| Owner biznesowy | Owner SpendGuru / Profitia. Właściciele produktu odpowiadają za swoje dane, release i odbiór. |
+| Status projektu / etap BSDC | **OWNER_ACCEPTED** · zaakceptowana roadmapa i DoD, etapy wykonawcze nieuruchomione. Decyzja Ownera 08.12.2026, wiadomość 01a25719-c311-7d53-a7a6-fbd99c2e7d1d. Dokładną rewizję publikacji przypina potwierdzony wpis w PHR według §6.3. |
+| Cykl i mandat | C01 planowany, E1–E5 NIE_ROZPOCZĘTY. C02 planowany, E6–E9 NIE_ROZPOCZĘTY. Mandaty wykonawcze: BRAK. |
+| Kanon rozwiązania | Projekt w tej Karcie. Obowiązujące BSDC v1.3, Launcher v1.3 i aktualne execution/governance. Przyszłe dopiski normatywne po właściwym przyjęciu. |
+| Poprzednik i freeze | ARCH-DEV-RELEASE-OPT-20261121, rezultat PARTIAL. [Karta poprzednika](spendguru-development-release-optimization.md) · [Punkt zatrzymania](https://github.com/profitia/project-history-repository/commit/7717e7864dba5406d631ee97559665e334659e93). |
+| Referencyjny AS-BUILT poprzednika | [FINAL AS-BUILT v1.4](https://github.com/profitia/SG-dev/blob/2f7fe87aaf8dbaa7dc628b1322d0bbb7e6948ae0/Canon/proposals/bsdc/ARCHITECTURE/spendguru-development-release-optimization-as-built-v1.0-2026-11-28.md), freeze 2f7fe87aaf8dbaa7dc628b1322d0bbb7e6948ae0, SHA-256 abd262f752af7d41742cc5618376e6bf75a5237338a23cf83494463466ff004a. [Governance](https://github.com/profitia/SG-dev/actions/runs/48142560285). |
+| Dedykowany Codespace / lokalizacja wykonania | DO_USTALENIA przy E1 według obowiązującego modelu. Istniejący profil architecture i .devcontainer/architecture/devcontainer.json. Weryfikacja rzeczywistego przydziału, kosztu i stanu przed operacją. Tożsamość poprzedniego workspace nie przechodzi automatycznie. |
+| Punkt wznowienia / odtworzenie | Karta przyjęta merytorycznie, potwierdzony FINAL AS-BUILT poprzednika i pakiet przejścia. Odtwarzalne środowisko, wejścia i dostęp według Canon/runbooks/parallel-development-workspaces-v1.md. |
+| Prywatne Preview | DO_USTALENIA dla rzeczywistych projektów w C02. Każdy projekt ma potwierdzony prywatny endpoint, port, wersję, sesję i właściwe prawa. |
+| Własny AS-BUILT | PLANNED. Jeden docelowy plik Canon/proposals/bsdc/ARCHITECTURE/bsdc-20261208-snapshot-sdk-parallel-development-as-built.md, ścieżka do potwierdzenia routingiem przed publikacją. Własny freeze: BRAK. |
+
+## Cel biznesowy i decyzja o odrębnej inicjatywie · A
+
+Developer nowego projektu SpendGuru ma móc rozpocząć niezależną iterację na własnej podstawie, kwalifikować dokładne wejścia i dostarczyć sprawdzoną zmianę na Development z minimalną liczbą interwencji Ownera. Obecne piloty dowodzą wartości części mechanizmu. Brak odpornego lifecycle od definicji Karty do konsumpcji hosted ogranicza jego normalne użycie. Odbiorcy to prowadzący projekty, wykonawcy i operatorzy Development, GSL/PMOS oraz niezależni weryfikatorzy.
+
+Nowa Karta wynika z odrębnej decyzji biznesowej zgodnej z §6.6. Szeroki program Development & Release Optimization ma zachować i rozliczyć wyniki wieloprofilowych usprawnień, natomiast następca odpowiada za ukończenie i praktyczną walidację jednej uniwersalnej zdolności rozwojowej. Odrębny cel, własny zakres i odrębny mandat uzasadniają nowe initiativeId. Zmiana czatów zapewnia ciągłość przez wersjonowane źródła.
+
+**Rezultat** ma dwa odrębne punkty odbioru. OPERATIONALLY READY oznacza bezpieczny lifecycle dowiedziony IN VITRO. BUSINESS VALIDATED oznacza pełne BR-01–BR-10 na pięciu rzeczywistych projektach IN VIVO oraz odebrany FINAL-AS-BUILT. Rozliczenie czasu, kosztu, konfliktów, powtórzeń i zaangażowania Ownera ma pokazać wartość w rzeczywistych odcinkach pracy.
+
+## Przyjęty AS-BUILT, luki i wybór · B
+
+**Użyteczna podstawa.** E8-T01 PASS, E8-T02 2/2 w zakresie chronionych kwalifikacji, przyjęta integracja #1512, istniejące worktrees/Codespaces, niezależne kwalifikatory, dowody provisioning, materializacji, konsumpcji, technicznego R0 i istniejący koordynator. Oryginalna kwalifikacja Forecasts odtwarza 1724 wejścia, Finder 1727. Zachowuje się exact Source, policy, run/attempt, proof i zakres pierwotnego odbioru. Lokalny odzysk Forecasts i dokumentacyjny closeout poprzednika nie potwierdzają nowego hosted lifecycle ani reprezentatywnego BR.
+
+**SDK CORE GAP.** PDR i lokalny PMOS potrafią związać Kartę z lokalnym taskiem. Zaufany Source i obie bramki hosted egzekwują task i jego widok. Między tymi odcinkami brakuje egzekwowanego autorytatywnego linku przyjęty PDR–rejestracja PMOS–Source–hosted. Identyczność reservationId i różnica profileId są faktami o obecnych zakresach tożsamości. Weryfikować zaufaną relację i akceptowalność ścieżki, zachowując istniejące algorytmy i historyczne task-only w ich dowiedzionym zakresie. [Potwierdzenie ARCH-BASE-002](https://github.com/profitia/project-history-repository/commit/9aa773a00ecb78c04a231af9c0e64396fc9e96df)
+
+**Pozostałe materialne braki.** Pełne automatyczne wyprowadzenie rezerwacji już od definicji Karty, odrębna rejestracja i idempotentne rozpoczęcie zadania, źródłowo potwierdzona materializacja rzeczywistych wejść, odzysk całej kwalifikacji na właściwej aktualnej authority z obustronnym wiązaniem, odmowy i kompatybilność w obu bramkach, synchronizacja gotowych kandydatów, rzeczywiste private Preview, kwalifikowany batch, wydanie z LKG i odbiór piątki. Wąski zakres normatywny wynika z potwierdzonego rozwiązania. Są to oddzielne warunki, które nie wynikają automatycznie z pozytywnej próby pilota.
+
+**Wariant.** Rozszerzenie istniejących ścieżek zaufania i provisioning oraz integracja ich z istniejącymi kontrolami jest najkrótszą drogą przy potwierdzonych komponentach. Sam reuse pozostawia lukę zaufanego wiązania. Budowa drugiego SDK Core, wrapperów, równoległego rejestru, control plane lub dodatkowej infrastruktury nie ma wykazanej potrzeby. Konkretny format zaufanego wiązania rozstrzyga właściwy producent i GSL na podstawie realnych możliwości bootstrap i hosted, przed implementacją i właściwym exact dopuszczeniem.
+
+## Przepływ i granice · C
+
+1. **Definicja Karty.** Przyjąć właściwy projekt, accepted PDR i initiativeId. Mechanizm wyprowadza logiczną rezerwację Karty przy jej definiowaniu/inicjalizacji w dopuszczonym lifecycle. Gdy nie ma jeszcze realnych wejść, pozostaje rezerwacja logiczna. Zmiana rejestracji, authority lub przyjętej decyzji wymaga aktualnego odczytu. Bootstrap samego następcy używa istniejącej ścieżki opisanej niżej.
+2. **Zadanie.** Po osobnej dyspozycji Ownera i właściwym routingu przeprowadzić pmos:begin tam, gdzie profil tego wymaga, jej odczyt i idempotentny provisioning. Rozdzielić kontekst karty i taska, zweryfikować scope, attempt, private workspace i realne wejścia Source. Fizyczny snapshot jest materializowany, gdy istnieją zaufana podstawa i dokładny kandydat.
+3. **Iteracja i konflikty.** Odrębne checkouty i Preview umożliwiają zwykłe iteracje bez wspólnego merge/deploy. Wspólne operacje synchronizowane wyłącznie dla materialnych przecięć. Freeze przechowuje BASE/HEAD/TREE, delta, Source, policy, rezerwację i konkretne zależności. Podmiana, obcy kontekst, wygaśnięcie i rzeczywisty drift muszą otrzymać wynik zgodny z zabezpieczeniami.
+4. **Kwalifikacja i użycie.** Zaufany snapshot tworzy kwalifikator na authority. Niezależny verifier odtwarza go i rozlicza run/attempt. Oba sprawdzają tę samą trusted tożsamość. Konsument produktowy weryfikuje przyjęty dowód i wiąże go z rzeczywistym workerem. Lokalny wynik służy jako dowód lokalny. Historyczna kwalifikacja jest używalna tylko w potwierdzonym zakresie.
+5. **Integracja i release.** Odpowiedzialny właściciel kwalifikuje zgodną kompozycję, rejestruje materialne wyłączenie i dopuszcza chroniony merge wraz z wymaganymi kontrolami resulting main. Development release ma własne exact i zgodę, LKG, rollback, smoke i rzeczywisty odbiór użytkownika. Przy braku wiązania lub odzyskanej ważności zatrzymać jedynie zależną operację.
+6. **Recovery.** Zabezpieczyć nieprzyjęte zmiany przed naprawą mechanizmu. Niezmienny R0, dokument przyczyny odmowy i świeża autoryzacja są niezależnymi wejściami. Nieudana próba pozostaje dowodem. Kolejna próba rozlicza materialną zmianę przyczyny i zachowuje dorobek, przyjęte wydania i dane poza automatycznym rollbackiem. Nowy stabilny checkpoint przyjąć niezależnie i powiązać z pierwotnym R0. Brak zaufanego wejścia prowadzi do lokalnego/selektywnego HOLD.
+
+**STOP LOSS / NO MICRO LEGACY.** LEGACY GAP dotyczy historycznego procesu, a SDK CORE GAP powtarza się na czystej, docelowej ścieżce. Wybierać A Native Restart w tej samej biznesowej Karcie, B Legacy Continuity na właściwej chronionej ścieżce lub C Native Successor po odrębnej decyzji biznesowej, zależnie od pozostałego kosztu, czasu, ryzyka, utraty dowodów i wartości produktu. Gotowość nowej metody jest niezależna od migracji, odtwarzania dawnych tożsamości, domknięcia obcych projektów, P1 i starej kohorty. Projekty w pauzie zachowują swój stan. Historyczny materiał służy za referencję. Rozwiązanie nie zmienia UI, więc MagicPath C4 ma N/D.
+
+## Architektura i routing · D
+
+| Powierzchnia | Rola, dane i trust |
+| --- | --- |
+| Karta i projekt | Canon/proposals/bsdc/ARCHITECTURE, Canon/registries/profitia-projects-v1.json, Launcher, preflight. Authority to SG-dev/main. Dokument jest źródłem decyzji. Dopiero właściwa ścieżka daje mandat. SG2-BASE-019 dla ścieżek Karty i normatywnego przyjęcia. |
+| Workspace i profil | scripts/governance/development-bridge.mjs, Canon/registries/development-workspaces-v1.json, Canon/runbooks/parallel-development-workspaces-v1.md, .devcontainer/architecture/devcontainer.json. Istniejący GitHub Cloud/Codespaces. Właściciele produktu odpowiadają za prywatne Preview, role, dane i usługi. |
+| Rejestracja i rezerwacja | apps/pmos/src/lib/pmos/execution-registration.ts i scripts/governance/task-sdk-provisioning.mjs. PMOS SG2-BASE-006. Neon pozostaje za istniejącym PMOS i zarejestrowanymi rolami. Granty, bazy i poświadczenia pozostają w istniejących granicach. |
+| SDK i widok | packages/platform-contracts/test/sdk-source-context.mjs, apps/architecture-lab/current-sdk-source.json, scripts/governance/task-sdk-snapshot.mjs. Istniejący wspólny Core i ARCH-BASE-002 dla deskryptora. Widoki tasków opisują exact graf, zgodność wsteczna obejmuje historyczne task-only. |
+| Zaufane wejście i dowody | Canon/registries/controlled-source-admissions-v1.json, scripts/governance/development-execution.mjs, controlled-package-ci.mjs, task-sdk-snapshot-qualification.mjs, task-sdk-product-proof.mjs; .github/workflows/platform-contracts-ci.yml. GSL SG2-BASE-020 dla wykonawczej ścieżki, SG2-BASE-019 dla przyjęcia normatywnego. Źródło PDR/PMOS jest zaufane i weryfikowane po obu stronach. |
+| Konsumpcja produktowa i release | Istniejące task-sdk-product-run-input.mjs, task-sdk-product-runtime.mjs, task-sdk-product-runtime-reader.cjs, task-sdk-reader-coverage.mjs, apps/sg-runtime, apps/dashboard-preview, inne właściwe konsumenty po dopuszczeniu. Produktowi ownerzy odpowiadają za exact oraz rzeczywisty worker, Render Development, usługi i LKG. |
+
+    profitia/SG-dev (main authority)
+    ├── Canon/
+    │   ├── proposals/bsdc/ARCHITECTURE/…PARALLEL-DEVELOPMENT.md [nowa propozycja PDR]
+    │   ├── registries/controlled-source-admissions-v1.json     [istnieje, GSL]
+    │   └── runbooks/parallel-development-workspaces-v1.md      [istnieje]
+    ├── apps/
+    │   ├── pmos/src/lib/pmos/execution-registration.ts          [integracja, SG2-BASE-006]
+    │   ├── architecture-lab/current-sdk-source.json            [istnieje, ARCH-BASE-002]
+    │   ├── sg-runtime/                                        [konsument produktu]
+    │   └── dashboard-preview/                                 [konsument produktu]
+    ├── packages/platform-contracts/test/sdk-source-context.mjs  [jeden istniejący Core]
+    ├── scripts/governance/                                    [rozszerzenie, GSL SG2-BASE-020]
+    │   ├── development-bridge.mjs
+    │   ├── task-sdk-snapshot.mjs
+    │   ├── task-sdk-snapshot-qualification.mjs
+    │   └── task-sdk-product-proof.mjs
+    └── .github/workflows/platform-contracts-ci.yml             [istniejący trust i Actions]
+
+Kontrakty wiążą dokładne dane z namespace repo/env/projektu i ważnym zakresem uprawnień. Hosted wykorzystuje zaufane artefakty GitHub i istniejące zasady retencji. PHR i PMOS prowadzą właściwy owner i profil. Proof wykonania nie jest uprawnieniem tożsamości ani przekazaniem danych. Klasa zmiany zaufanej granicy to R4. Izolacja, prywatny dostęp, brak sekretów w dokumentacji, zgodność historyczna, kontrolowany rollback i koszt bez nowej infrastruktury pozostają kryteriami. Ścieżka PDR została odczytowo rozpoznana jako RESOLVED / ALLOWED. Klasyfikacja Code State i właściwy preflight rzeczywistej przyszłej delty obowiązują przed mutacją.
+
+## Roadmapa END-TO-END i rejestr wykonania · E
+
+Wszystkie taski i etapy mają status **NIE_ROZPOCZĘTY**. Każdy etap ma osobny mandat Ownera, właściwy profil, potwierdzony zakres i limit kosztu oraz rozliczenie ze STOP. Odczyt roadmapy i akceptacja projektu nie uruchamiają wykonania. Równoległość możliwa w obrębie jednego umocowanego etapu, jeśli scope i współdzielone wejścia na to pozwalają. Obowiązuje reuse wyłącznie przy niezmienionych, stosowalnych dowodach. Rejestr w tej Karcie przechowuje później exact taskId, zakres, środowisko, daty, decyzję, PR/SHA/TREE, run/attempt, wyniki, PHR/PMOS, release i następny krok.
+
+### Faza A — IN VITRO · C01
+
+| Etap i zależność | Konkretne zadanie i właściciel | DoD oraz dowód |
+| --- | --- | --- |
+| E1 baseline i bootstrap. Po publikacji/akceptacji PDR i dyspozycji E1. | **E1-T01** ARCHITECTURE / bez uruchomienia workloadu: potwierdź actual authority, manifest, native i legacy zakresy, pokrycie poprzednich dowodów oraz dopuszczony izolowany checkout. | Exact manifest wejść, przyjęty AS-BUILT, kwalifikacje zaakceptowane tylko dla zgodnego zakresu, readback taska i decyzja o dopuszczonym bootstrap. |
+| E1 | **E1-T02** ARCHITECTURE z PMOS i GSL: uzgodnij bieżący punkt R0, authority, właścicieli, procedurę recovery i budżet dalszych kwalifikacji. | Własny punkt odniesienia i plan dowodów z odrębnymi ownerami, sprawdzony routing i brak odziedziczonych grantów. Domknięcie E1 bez CI powtarzającego piloty. |
+| E2 zaufana tożsamość. Po E1 i dyspozycji E2. | **E2-T01** SG2-BASE-020 i PMOS SG2-BASE-006 z ARCH-BASE-002: wybierz dokładne źródło PDR→PMOS→Source oraz powiąż oba profile bez zmiany ich algorytmów. | Jawny audytowalny model ufający wyłącznie właściwemu zapisowi, spec odmów podmiany przy zgodnym reservationId, rozliczony wpływ na historyczne task-only. Właściwe przyjęcie chronionej delty przed zapisem. |
+| E2 | **E2-T02** GSL i PMOS: wdroż minimalne wiązanie w istniejącej ścieżce w obu bramkach. | Właściwy Native task wykazuje pełne wiązanie. Niezależne przypadki odmowy innej Karty/PMOS/Source/profilu, brak żywych uprawnień dla niedopasowania. Exact zmiany producenta i konsumenta, dowody zgodności wstecznej. |
+| E3 lifecycle. Po E2 i dyspozycji E3. | **E3-T01** ARCHITECTURE, PMOS: sfinalizuj rezerwację logiczną podczas definicji Karty oraz inicjalizację zadania z deterministycznym provisioning. | Powtórne wywołania w tym samym kontekście zachowują tożsamość, inna Karta/task pozostaje izolowana. Karta bez realnych wejść kończy się rezerwacją logiczną. Zapisany clean lifecycle i odczyt PMOS. |
+| E3 | **E3-T02** GSL, ARCH-BASE-002 i konsument: sprawdź materializację indywidualnego snapshotu z realnych wejść, prywatny kontekst i identyfikowalną ścieżkę od źródła do workera. | Exact authority/HEAD/TREE, kontrakty wejść, kontrola namespace i oddzielny plan weryfikacji hosted. Przy braku realnego wejścia brak fikcyjnego artefaktu. Zgodność obecnych opcji bootstrap. |
+| E4 niezależna próba IN VITRO. Po E3 i dyspozycji E4. | **E4-T01** niezależny verifier z PMOS/GSL: przeprowadź clean lifecycle rehearsal, granice scopes, negatywne przypadki, recovery z niezmiennego R0 i zgodność ścieżki legacy. | R0 odczytany niezależnie, zachowany dorobek, kontrolowane odmowy obcego taska, podmiany, wygasłego Source, błędnej rezerwacji i driftu, dobry i zły przypadek udokumentowane. Lokalny dowód opisany jako lokalny. |
+| E4 | **E4-T02** zaufany kwalifikator, drugi verifier i właściwy konsument: wykonaj dopuszczoną chronioną kwalifikację po potwierdzeniu zakresu i limitu. | Native qualification i worker consumption z tej samej exact relacji, retrievable oryginały z run/attempt. Historyczne dowody w swoim zakresie. Scope testu adekwatny, bez sztucznego projektu biznesowego. Obowiązkowe kontrole zachowane. |
+| E5 odbiór operacyjny. Po E4 i dyspozycji E5. | **E5-T01** ARCHITECTURE, GSL, niezależny verifier i Owner: rozlicz pełne Operational DoD i runbook od definicji do kwalifikacji, integracji, release i recovery. | Potwierdzone techniczne warunki O-01–O-05 i rekomendacja. Przy luce HOLD tylko dotkniętego zakresu i zamknięty zapis próby. |
+| E5 | **E5-T02** SG2-BASE-019 i właściwi ownerzy: minimalna kanonizacja w istniejącym BSDC, freeze C01 w jednym AS-BUILT i readback. | Przyjęta exact zmiana lub udokumentowane N/D. Readback dokumentacji i planu operacyjnego, przyjęcie O-06 przez Ownera i OPERATIONALLY READY. Pierwszy AS-BUILT v1.0 obejmuje wyłącznie przyjęty zakres C01. Zamknięcie etapu STOP. |
+
+### Faza B — IN VIVO · C02
+
+| Etap i zależność | Konkretne zadanie i właściciel | DoD oraz dowód |
+| --- | --- | --- |
+| E6 start rzeczywistych inicjatyw. Po E5 i osobnej dyspozycji E6. | **E6-T01** ARCHITECTURE i Owner: potwierdź pięć realnych, nowych celów biznesowych, ownerów, właściwe Karty i osobne mandaty. | Pięć niezależnych rzeczywistych projektów w normalnym portfelu. Żaden historyczny HOLD ani sztucznie tworzony przypadek nie jest warunkiem wejścia. |
+| E6 | **E6-T02** właściciele inicjatyw: użyj przyjętego lifecycle od definicji PDR do rezerwacji i prywatnego Preview dla pięciu projektów. | BR-01: 5/5 ścieżek, realne tożsamości, role, niezależne przestrzenie i wymagane odczyty. Scope i wydatki potwierdzone osobno. |
+| E7 iteracje i release. Po E6 i dyspozycji E7. | **E7-T01** ownerzy produktów i koordynator: wykonaj równoległe zmiany, mierz start gotowych kandydatów, wykryj, odłącz i bezpiecznie przywróć materialnie konfliktującą grupę. | BR-02–04, BR-08: nakładanie iteracji, prywatny odbiór, mechanizm konfliktów i recovery z odrębnymi zadaniami i retained evidence. |
+| E7 | **E7-T02** GSL, verifier i operatorzy: zamroź compatible batch, wykonaj właściwą kwalifikację, chronioną integrację, resulting main i autoryzowane Development release. | BR-05–07: exact i obowiązkowe dowody, kontrolowany SG2 <60 min, LKG, smoke, faktyczne użycie i odbiór. Docelowy punkt odniesienia około 90 min freeze → acceptance, z jawnym rozliczeniem odchyleń. |
+| E8 selektywne uszczelnianie. Po E7 lub jawnej decyzji o zakresie korekty i dyspozycji E8. | **E8-T01** właściwi producenci i verifier: popraw wyłącznie potwierdzone materialne luki, z aktualnym R0 i zachowaniem efektów produktu. | Dokładne powiązanie problemu i wpływu, niezależny dowód kompatybilności i braku utraty dorobku. Jeżeli nie ma luki, dowód oceny i jawne N/D. Rozliczony koszt dodatkowy. |
+| E9 odbiór końcowy. Po E8 i dyspozycji E9 następcy. | **E9-T01** ARCHITECTURE i Owner: rozlicz wszystkie BR, czasy, zasoby, decyzje, ponowienia oraz rzeczywisty efekt biznesowy. | Pokrycie BR-01–BR-10, w tym BR-09 i zero możliwych do uniknięcia interwencji Ownera. Osobno provider/owner wait, czas techniczny i koszt. Porównywalny baseline oraz udokumentowane odchylenia. |
+| E9 | **E9-T02** ARCHITECTURE, GSL i operatorzy ciągłości: zaktualizuj własny kumulatywny FINAL-AS-BUILT, LCC, PDR, PMOS i PHR według profilu. | BR-10, wersja i freeze przypięte do pełnego SHA, potwierdzona publikacja i readback, odbiór BUSINESS VALIDATED oraz formalne rozliczenie etapu. E9 następcy jest odrębne od nieuruchomionego C05/E9 poprzednika. |
+
+### Operational DoD oraz Business DoD
+
+| Operational DoD | Warunek przed B |
+| --- | --- |
+| O-01 | PDR, rezerwacja Karty i zadania, odczyt PMOS i require-begin właściwego profilu udowodnione w czystym lifecycle bez zależności od historycznej migracji. |
+| O-02 | Jedno egzekwowane powiązanie PDR–PMOS–task–Source–snapshot odczytane przez obie bramki hosted. Ochrona odmowy pozostaje fail-closed. |
+| O-03 | Idempotentny provisioning, materializacja z realnego authority, odrębny kwalifikator i niezależny verifier, ślad worker consumption dla właściwego kontekstu. |
+| O-04 | Kontrole izolacji i materialnego konfliktu, odtwarzanie R0 po zmianie przyczyny, brak utraty pracy i zachowany task-only/legacy path. |
+| O-05 | Obowiązkowa chroniona kwalifikacja i bezpieczna ścieżka do integracji i release z LKG i rollbackiem wykazane przez stosowalne dowody. Brak fikcyjnego wydania i nieautoryzowanych commitów. |
+| O-06 | Odtwarzalna instrukcja, minimalna właściwie przyjęta kanonizacja, PDR/PMOS/PHR z readback i jawne przyjęcie operacyjne przez Ownera. |
+
+| Business DoD przeniesione jako wymaganie | Etap i obowiązujący dowód |
+| --- | --- |
+| BR-01 | E6-T01/T02. Pięć realnych projektów, osobne Codespaces, prywatne Preview, exact rewizje, właściwe prawa i użyteczne usługi. |
+| BR-02 | E7-T01. Niezależne nakładające się iteracje bez wspólnego merge/deploy, chronologia i czas do Preview co najmniej dla dwóch ścieżek. |
+| BR-03 | E7-T01. Wczesne wykrycie konfliktu Git i materialnego konfliktu semantycznego/kontraktowego, reprodukowalne izolowane próby i czas. |
+| BR-04 | E7-T01 oraz E8-T01 według potrzeby. Selektywne wyłączenie, grupa zależności, zgodny skład i świeża kwalifikacja po recovery. |
+| BR-05 | E7-T02. Exact HEAD/BASE/TREE/delta/authority, resulting main i selektywny reuse wyłącznie ważnych dowodów. Jawna liczba pełnych przebiegów. |
+| BR-06 | E7-T02. Pełny kontrolowany SG2 poniżej 60 min, automatyczny przebieg, pełne pokrycie, oryginał i niezależny natywny weryfikator. |
+| BR-07 | E7-T02. Rzeczywiste autoryzowane Development release i funkcjonalny odbiór, exact SHA, deploymenty, LKG, smoke i Preview. Cel orientacyjny 90 min od freeze. |
+| BR-08 | E4-T01/T02 i rzeczywista walidacja E7-T01/T02, E8-T01 według potrzeby. Strict, zero bypass, izolacja, odmowy driftu, obcego dowodu i niezgodnych zależności, brak niedozwolonych zapisów. |
+| BR-09 | E9-T01. Ready → freeze → qualification → merge → live → acceptance. Zmierz koszty, kolejki, powtórzenia i odrębnie decyzje biznesowe/techniczne, z zerem możliwych do uniknięcia interwencji. Model 10–15 stanowi osobną ekstrapolację, nie próbę piątki. |
+| BR-10 | E9-T02. Odtwarzalny runbook, Karta, kumulatywny FINAL-AS-BUILT oraz PMOS/PHR i MEMOROS wg profilu odczytane po publikacji. |
+
+**Koszt i pomiar.** Korzystać z istniejących zasobów. Przed każdym etapem potwierdzić jego limit, płatnika, warunki Source, granty i rzeczywisty dostęp. Pułapy poprzednika pozostają przy poprzedniku. Powtórne pełne CI tylko po materialnej zmianie. Rozdzielić active technical time, owner wait, provider wait, runner-min, koszt cash/compute/storage i liczbę interwencji. Populacja i porównywalność prób mają być jawne. Brak podstawy do obietnicy kwot lub czasu przed pierwszym pomiarem clean lifecycle.
+
+## Bootstrap tej inicjatywy i przekazanie · F
+
+Po zatwierdzeniu właściwego zapisu użyj aktywnego Launchera URUCHOM BSDC v1.3 do utworzenia jednego roboczego PDR pod potwierdzoną ścieżką. Jeżeli PDR został już odczytany z GitHuba, użyj WZNÓW BSDC v1.3 pod tym samym initiativeId. Rejestracja i workspace wynikają dopiero z realnego odczytu i właściwej dyspozycji. Do pierwszego autoryzowanego E1 wystarcza istniejąca chroniona ścieżka Development z PMOS i exact governance. Właściwy wykonawca w izolowanym workspace odczytuje manifest i profile, ustala actual host conversation ID, wykonuje preflight, pmos:begin jeśli właściwy i ponowny preflight z require-begin. E1 nie wymaga produkcyjnego opracowania rezerwacji metodą, której ukończenie jest celem następcy. Jeśli aktywny mechanizm zwróci autentyczną rezerwację w swoim zakresie, zachować jej readback. Jej brak nie jest dowodem gotowości ani zgodą na sztuczne wypełnienie.
+
+**Rejestr decyzji.** Owner przyjął nowy cel biznesowy, Kartę, roadmapę i DoD 08.12.2026 (`01a25719-c311-7d53-a7a6-fbd99c2e7d1d`). Plan opublikowano na podstawie potwierdzonego freeze. Odczytany SHA tej publikacji utrwala właściwy wpis PHR. Uruchomienie każdego etapu pozostaje odrębną decyzją. Po przekazaniu funkcji do używania prowadzić LCC w tej Karcie. Obecny LCC_STATUS=NOT_STARTED. Przydział zasobów, poświadczeń i wydatków: oczekuje na właściwy mandat. Otwarte technicznie są zaufany nośnik wiązania, budżety i realni ownerzy pięciu projektów, właściwe dopuszczenia i aktualny odczyt źródeł.
+
+| Kryteria BSDC | Stan projektowy i odesłanie |
+| --- | --- |
+| A1/A2/A3/A4 | Ujęte odpowiednio w problemie, ownerach, dwóch wynikach i granicy zakresu w §A. |
+| B1/B2/B3/B4 | Ujęte w przyjętym baseline, gapach, porównaniu i doborze wariantu w §B. |
+| C1/C2/C3/C4/C5 | Ujęte w przepływie, guardach, wyłączeniach, N/D MagicPath i testowalnym odbiorze w §C i §E. |
+| D1/D2/D3/D4/D5/D6 | Ujęte w §D oraz metryce. Routing Karty odczytany. Stan i exact przyszłej zmiany kontrolera pozostają do weryfikacji w E1/E2. |
+| E1/E2/E3/E4/E5/E6 | Roadmapa, ownerzy, zależności, testy i FINAL-AS-BUILT w §E. Budżet i runtime zostaną zatwierdzone przy właściwych mandatach. |
+| F1/F2/F3/F4 | Decyzje i ograniczenia oraz handoff w §F. F3 oczekuje niezależnego odbioru, publikacji PDR i akceptacji po exact odczycie. |
+
+**Referencje wspólne:** [kanon i Launcher na authority](https://github.com/profitia/SG-dev/blob/280cf6d7f817871288808a504523a57810a59ec7/Canon/v1.3-business-solution-design-and-canonization-canon.md) · [strategia STOP LOSS](https://github.com/profitia/project-history-repository/commit/c87c5424ad43095e74e33f105029d04feb0cb288) · [wynik readiness poprzednika](https://github.com/profitia/project-history-repository/commit/9294cb7f08c5e6feccba8abbbd4a035f27a520ec) · [checkpoint krok 1](https://github.com/profitia/project-history-repository/commit/7717e7864dba5406d631ee97559665e334659e93).
