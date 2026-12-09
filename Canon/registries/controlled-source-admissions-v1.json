@@ -16532,6 +16532,157 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "SG2:SG2-FINDER-C03-E2-DISCOVERY-LEGACY-20261208",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "SG2-FINDER-C03-E2-DISCOVERY-LEGACY-20261208",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a241f5-aec6-7281-905b-c907ec6a63f2:01a25a71-16b4-7df0-9eb6-d7cdef0f520a:SOURCE-10.4",
+      "sourceSha": "5bf7589337a989412df35fcbdfaeb4696499f123",
+      "baseSha": "db5f7233a8ed332834f6744f4cc1dff1515036a6",
+      "validFrom": "2026-12-09T10:54:50.554Z",
+      "validUntil": "2026-12-16T10:54:50.554Z",
+      "files": [
+        {
+          "path": "apps/sg-runtime/app/api/internal/finder-peer/v1/discovery-recovery/route.ts",
+          "blob": "c839776d69d63dd4e508e8339700656601aac6ee",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/internal/finder-peer/v1/discovery-request/route.ts",
+          "blob": "c839776d69d63dd4e508e8339700656601aac6ee",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/internal/finder-peer/v1/discovery-result/route.ts",
+          "blob": "c839776d69d63dd4e508e8339700656601aac6ee",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/app/api/internal/finder-peer/v1/receive.ts",
+          "blob": "2707f75eaa9fe7366ff53151b4c250d5c69d49d2",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/benchmark/discovery-api.ts",
+          "blob": "73b136af7c9e0dc00d0a7fd13dda5082da46a0a3",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/benchmark/discovery-host.ts",
+          "blob": "9b3dcd2f96d1e23f6315d4e76289562b2af045a4",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/benchmark/discovery-runtime.ts",
+          "blob": "38efd3c3863d5a6e91af9a19c050bba4e7a92bdf",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/benchmark/finder-discovery-peer.ts",
+          "blob": "fcb282131dcfe97098d7b66a6b0aafea00acd638",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/benchmark/finder-native-read.ts",
+          "blob": "0afb8e77f8813cf740dc323f638ab54ba5fd119a",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/benchmark/finder-peer-operation.ts",
+          "blob": "ddb2ce85a5b2a3f478c0dcc0421543be660ec95e",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/benchmark/selection-handlers.ts",
+          "blob": "969608e43787951d50013bf264a92d678019b40d",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/private-host.ts",
+          "blob": "7b7c62010cb3e9efe38243089b1b794d9dd03fad",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/platform/private-runtime.ts",
+          "blob": "4eb0813c9116f44bf6fbde60dbb15794c0e4a188",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/benchmark-discovery.integration.test.mjs",
+          "blob": "f118b82de86a01aa5bdf70f8c8159a9fc0e70c2c",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/finder-peer-operation.test.ts",
+          "blob": "c948ca2bdc5824bfa7ca88c77bf7bfc07e0dcc0e",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
