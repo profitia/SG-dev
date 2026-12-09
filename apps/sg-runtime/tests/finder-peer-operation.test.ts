@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
 import test from 'node:test'
 import {
   createPeerOperationSigner,
@@ -95,6 +96,40 @@ test('the receiver rejects unsigned, tampered, foreign-scope, expired and unsupp
     execute: async () => assert.fail('Expired proof cannot trigger native work'),
   })
   assert.equal((await expiredReceiver(request)).status, 403)
+})
+
+test('a Selection parser load failure is unavailable and cannot reach enrollment or native writes', async () => {
+  let imports = 0
+  let enrollmentReads = 0
+  let dispatched = 0
+  const hook = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (specifier === './selection-handlers' && context.parentURL?.endsWith('/finder-peer-operation.ts')) {
+        imports++
+        throw new Error('test-only module load failure')
+      }
+      return nextResolve(specifier, context)
+    },
+  })
+  try {
+    const receive = createFinderPeerReceiver({ keyId, key, now: () => time,
+      readEnrollment: async () => { enrollmentReads++; return activeEnrollment },
+      execute: async () => { dispatched++; return new Response(null, { status: 201 }) },
+    })
+    const unsigned = outgoing('selection-write', {}, originalIdempotencyKey)
+    assert.equal((await receive(unsigned)).status, 403)
+    assert.equal(imports, 0)
+
+    const signed = await sign(outgoing('selection-write', {}, originalIdempotencyKey))
+    const unavailable = await receive(signed)
+    assert.equal(unavailable.status, 503)
+    assert.deepEqual(await unavailable.json(), { error: 'Finder operation unavailable.' })
+    assert.equal(imports, 1)
+    assert.equal(enrollmentReads, 0)
+    assert.equal(dispatched, 0)
+  } finally {
+    hook.deregister()
+  }
 })
 
 test('known selection and market operations preserve their read or write input contract', async () => {

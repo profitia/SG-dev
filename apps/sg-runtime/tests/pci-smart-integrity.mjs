@@ -8,6 +8,50 @@ import {posix} from 'node:path'
 const relativeHostPath=file=>posix.relative('apps/sg-runtime',file)
 export const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 
+// Add the Finder application closure to the existing AppShell and PCI checks.
+// This table is itself an authenticated application input of the LEGACY view.
+export const finderDiscoveryBoundaryFiles = Object.freeze([
+ 'apps/sg-runtime/lib/benchmark/finder-discovery-peer.ts',
+ 'apps/sg-runtime/lib/benchmark/finder-native-read.ts',
+ 'apps/sg-runtime/lib/benchmark/finder-peer-operation.ts',
+])
+const finderDiscoverySources = Object.freeze({
+ 'apps/sg-runtime/app/api/internal/finder-peer/v1/discovery-recovery/route.ts': 'b331a5f9738cf774843a4beec913eb56c2648e541ee35925aa1350929373cd7d',
+ 'apps/sg-runtime/app/api/internal/finder-peer/v1/discovery-request/route.ts': 'b331a5f9738cf774843a4beec913eb56c2648e541ee35925aa1350929373cd7d',
+ 'apps/sg-runtime/app/api/internal/finder-peer/v1/discovery-result/route.ts': 'b331a5f9738cf774843a4beec913eb56c2648e541ee35925aa1350929373cd7d',
+ 'apps/sg-runtime/app/api/internal/finder-peer/v1/receive.ts': '27d60d3f49090f41c6c99040c705e79d3d9b74be606f9570550688bd7353624f',
+ 'apps/sg-runtime/lib/benchmark/finder-discovery-peer.ts': '2e535caa8c136161f437309384fabb00708efe6d4ca869dfcc51cbefa98c9a3e',
+ 'apps/sg-runtime/lib/benchmark/finder-native-read.ts': '175d2ada9bbad5274c6bec8e6e51f1a4c8aa9692e4ab933b095c173e67010307',
+ 'apps/sg-runtime/lib/benchmark/finder-peer-operation.ts': 'aaec597afd4f094ea38f057e47c669bdb857bb3514a67ee7d127c2b7856366d2',
+ 'apps/sg-runtime/lib/benchmark/selection-handlers.ts': '0670040d820342d19b6acd143e8de21c846a6175c9a36c95e389f9d1b3c4d840',
+ 'apps/sg-runtime/tests/benchmark-discovery.integration.test.mjs': 'c0e8b1997423c7ccffbf5c5dbad6a6b37584a17aa6d0678b159ae285782e6900',
+ 'apps/sg-runtime/tests/finder-peer-operation.test.ts': '79860fa0d698f336ed76238f6dfd37c5c97e2971c5edbe022a96cee78c87e924',
+})
+const finderDiscoveryPinnedSources = Object.freeze([
+ 'apps/sg-runtime/lib/benchmark/discovery-api.ts',
+ 'apps/sg-runtime/lib/benchmark/discovery-host.ts',
+ 'apps/sg-runtime/lib/benchmark/discovery-runtime.ts',
+ 'apps/sg-runtime/lib/platform/private-host.ts',
+ 'apps/sg-runtime/lib/platform/private-runtime.ts',
+ 'apps/sg-runtime/tests/operation-context.test.mjs',
+ 'apps/sg-runtime/tests/pci-smart-integrity.mjs',
+ 'apps/sg-runtime/tests/pci-smart-integrity.test.mjs',
+])
+
+export function assertFinderDiscoveryApplicationInputs(current, sdkDigests, inputs = finderDiscoverySources) {
+ assert(sdkDigests, 'authenticated LEGACY SDK view required for Discovery')
+ for (const file of finderDiscoveryPinnedSources) {
+  assert.match(sdkDigests[file] ?? '', /^[a-f0-9]{64}$/, 'missing trusted Discovery pin: ' + file)
+  assert.equal(digest(current(file)), sdkDigests[file], 'authenticated Discovery input: ' + file)
+ }
+ assert.deepEqual(Object.keys(inputs).sort(), Object.keys(finderDiscoverySources).sort(), 'closed Finder source inventory')
+ for (const [file, hash] of Object.entries(inputs)) {
+  assert.equal(hash, finderDiscoverySources[file], 'exact Finder source hash: ' + file)
+  assert.equal(digest(current(file)), hash, 'exact Finder source bytes: ' + file)
+ }
+ return finderDiscoverySources
+}
+
 const APPSHELL_ASSISTANT_FILES=["apps/sg-runtime/components/appshell/appshell-dashboard.tsx", "apps/sg-runtime/components/appshell/assistant-content.tsx", "apps/sg-runtime/components/appshell/assistant-screen-context.ts", "apps/sg-runtime/components/appshell/assistant-widget.tsx", "apps/sg-runtime/components/appshell/platform-appshell.css", "apps/sg-runtime/components/appshell/platform-appshell.tsx", "apps/sg-runtime/components/appshell/xray-module-host.tsx", "apps/sg-runtime/tests/adp-appshell-consumer.test.tsx", "apps/sg-runtime/tests/category-operation.test.ts", "apps/sg-runtime/tests/diagnostic-telemetry-adoption.test.mjs", "apps/sg-runtime/tests/identity-runtime.test.ts", "apps/sg-runtime/tests/integrated-buyer-journey-package.test.mjs", "apps/sg-runtime/tests/native-sql-roundtrips.test.mjs", "apps/sg-runtime/tests/operation-context.test.mjs", "apps/sg-runtime/tests/pci-smart-integrity.mjs", "apps/sg-runtime/tests/pci-smart-integrity.test.mjs", "apps/sg-runtime/tests/porr-demo-middleware.test.ts", "apps/sg-runtime/tests/self-service-account.test.ts", "apps/sg-runtime/tests/xray-assistant-host.test.tsx", "apps/sg-runtime/tests/xray-fresh-performance-adoption.test.mjs", "apps/sg-runtime/tests/xray-gateway.test.ts"]
 const APPSHELL_ASSISTANT_PRESERVED=["apps/sg-runtime/components/appshell/appshell-card-motion.ts", "apps/sg-runtime/components/appshell/use-assistant-window.ts", "apps/sg-runtime/components/appshell/adp-module-host.tsx", "apps/sg-runtime/components/auth/account-landing.tsx", "apps/sg-runtime/components/auth/session-boundary.tsx", "apps/sg-runtime/components/benchmark-finder/benchmark-finder-client.tsx", "packages/srm-xray/src/full-workflow.tsx", "packages/srm-xray/src/financial-scanner.tsx", "packages/srm-xray/src/SpendGuruAssessment.tsx"]
 export function assertAppShellAssistantOwnership(receipt,current,historical){
