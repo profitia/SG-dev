@@ -182,6 +182,22 @@ Mandat Ownera `URUCHOM ETAP E1` obejmuje E1-T01 i E1-T02 w ARCHITECTURE Developm
 
 **STOP E1.** E2 `NOT_STARTED / NOT_AUTHORIZED`.
 
+### Rejestr wykonania C01/E2 · 09.12.2026
+
+Task `BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E2`, profil ARCHITECTURE Development, `SCOPE_MATCH = PASS`. E2 uruchomiono odrębną dyspozycją po odbiorze E1. E1 i przyjęty R0 zachowano.
+
+| Zakres | Wynik | Dowód i brakujące kryterium |
+| --- | --- | --- |
+| E2-T01 | **CZĘŚCIOWY** | Zaproponowano powiązanie przez istniejący rejestr zaufanych Source Admissions. Rekord łączy dokładną przyjętą Kartę, zweryfikowany odczyt PMOS oraz tożsamość taska i profilu ustaloną istniejącym algorytmem. Ustalono odmowy i zgodność historycznych ścieżek task-only. DoD wymaga jeszcze przyjęcia dokładnej delty R4. |
+| E2-T02 | **CZĘŚCIOWY** | W izolacji przygotowano propozycję kwalifikatora, niezależnej weryfikacji i bramki rzeczywistego konsumenta w Platform CI. 13 lokalnych kontroli celowanych i 10 regresji SDK przeszło. Odbiór wymaga chronionej integracji oraz rzeczywistego kandydata Native SG2 z odrębnym dopuszczeniem Source i dowodami obu bramek. Kwalifikacje hosted 0/1 pary. |
+| C01/E2 | **CZĘŚCIOWY** | Rozliczenie według taskId w [prywatnym PHR](https://github.com/profitia/project-history-repository/tree/main/history/2026/12/09). Zatwierdzony zakres roadmapy i DoD obowiązuje. |
+
+Prywatną propozycję identyfikują BASE `d569f552cfa4aee1b3a892210170a9652d0fef2d`, HEAD `e964b7d0bb22dcb7d7f2fb5f1a3178b805d6e75d`, TREE `73e65008cfd8a3c7f803e07ac1c560db23a4a18b` i SHA-256 patcha `c0ca49667624d65ca8f59ba4cd69d68880c9d7fd84c172cbeb6439d0f619d11a`. Zmiana wspólnej polityki Platform CI wymaga koordynacji integracji przez GSL tam, gdzie dotyka aktywnego dowodu. P1 pozostaje w zakresie SG2.
+
+Koszt dodatkowy kwalifikacji E2 wyniósł 0 USD. Plan mieści jedną parę w 120 runner-min i 100 MiB, z szacunkiem do ok. 0,30 USD i pułapem 1 USD. Przed dispatch wymagany jest odczyt aktualnych zależności i środków.
+
+**STOP przed E3.** E3 `NOT_STARTED / NOT_AUTHORIZED`.
+
 ## Bootstrap tej inicjatywy i przekazanie · F
 
 Po zatwierdzeniu właściwego zapisu użyj aktywnego Launchera URUCHOM BSDC v1.3 do utworzenia jednego roboczego PDR pod potwierdzoną ścieżką. Jeżeli PDR został już odczytany z GitHuba, użyj WZNÓW BSDC v1.3 pod tym samym initiativeId. Rejestracja i workspace wynikają dopiero z realnego odczytu i właściwej dyspozycji. Do pierwszego autoryzowanego E1 wystarcza istniejąca chroniona ścieżka Development z PMOS i exact governance. Właściwy wykonawca w izolowanym workspace odczytuje manifest i profile, ustala actual host conversation ID, wykonuje preflight, pmos:begin jeśli właściwy i ponowny preflight z require-begin. E1 nie wymaga produkcyjnego opracowania rezerwacji metodą, której ukończenie jest celem następcy. Jeśli aktywny mechanizm zwróci autentyczną rezerwację w swoim zakresie, zachować jej readback. Jej brak nie jest dowodem gotowości ani zgodą na sztuczne wypełnienie.
