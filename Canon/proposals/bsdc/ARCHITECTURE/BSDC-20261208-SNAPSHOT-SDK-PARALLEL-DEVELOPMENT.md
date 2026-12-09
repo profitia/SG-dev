@@ -156,13 +156,29 @@ Mandat Ownera `URUCHOM ETAP E1` obejmuje E1-T01 i E1-T02 w ARCHITECTURE Developm
 
 ### Kontynuacja E1-T02 · 09.12.2026
 
-**Bieżący wynik E1-T02 i C01/E1: CZĘŚCIOWY.** Budżet rozliczony. DoD E1-T02 pozostaje otwarty w zakresie potwierdzeń właścicielskich: PMOS / SG2-BASE-006, GSL / SG2-BASE-019 i SG2-BASE-020. Dyspozycja Ownera z 09.12.2026 zatwierdziła istniejący R0, routing, recovery oraz podstawę planu dowodów. Wcześniejszy stan wykonania i jego closeout są zachowane jako zapis z 08.12.2026.
+**Wynik E1-T02 i C01/E1 przed końcowym odbiorem: CZĘŚCIOWY.** Budżet rozliczony. DoD E1-T02 pozostaje otwarty w zakresie potwierdzeń właścicielskich: PMOS / SG2-BASE-006, GSL / SG2-BASE-019 i SG2-BASE-020. Dyspozycja Ownera z 09.12.2026 zatwierdziła istniejący R0, routing, recovery oraz podstawę planu dowodów. Wcześniejszy stan wykonania i jego closeout są zachowane jako zapis z 08.12.2026.
 
 **Plan dowodów.** Odczytowa recenzja PMOS potwierdziła zgodność planu, a wcześniejszy mandat recovery nie obejmuje potwierdzenia właścicielskiego dla tej inicjatywy. Wykonawca GSL potwierdził odrębny zakres swojego czynnego mandatu dla Discovery Legacy. Brakuje potwierdzenia planu dowodów w roli GSL dla E1-T02 tej inicjatywy. Odpowiedzialność kwalifikatora, niezależnego weryfikatora i rzeczywistego konsumenta pozostaje rozliczana w granicach właściwych etapów.
 
 **Budżet.** Płatnikiem jest Profitia. Bieżące środki istniejącego konta sprawdzono w panelu rozliczeń. Dla pary dalszych kwalifikacji na standardowych runnerach publicznego repozytorium przyjęto do 120 runner-min i 100 MiB artefaktów. Szacunek do ok. 0,30 USD za storage i compute PMOS w przyjętym wariancie. Pułap planistyczny do 1 USD na parę w istniejących środkach, bez dodatkowych godzin Codespaces ani operacji Render w bazowym wariancie. Szacunek opiera się na 90,18 oraz 97,20 runner-min z przyjętych pilotów i stawkach dostawców. Saldo współdzielone i właściwy mandat będą potwierdzane przy przyszłym wykonaniu. Budżet nie jest rezerwacją puli ani dyspozycją kwalifikacji.
 
 **Ciągłość.** Odrębny task `BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E1-T02-CLOSEOUT-20261209`. Pierwotne rozliczenie E1 i dowody zachowano w [PHR 08.12](https://github.com/profitia/project-history-repository/commit/52ba7b4f24086477cb2a38495beaca6e7dc747f1). Kontynuacja i readback są identyfikowane w [prywatnym PHR](https://github.com/profitia/project-history-repository/tree/main/history/2026/12/09) przez nowy taskId.
+
+**STOP E1.** E2 `NOT_STARTED / NOT_AUTHORIZED`.
+
+
+### Końcowy odbiór C01/E1 · 09.12.2026
+
+**Bieżący wynik E1-T01, E1-T02 i C01/E1: ZAKOŃCZONY.** E1-T01, R0, routing, recovery oraz podstawa planu dowodów zostały wcześniej przyjęte przez Ownera. Budżet i odpowiedzialność Profitii rozliczono w poprzednim wpisie z 09.12.2026. Przyjęty R0 zachowuje SHA `ef988d47e23cf45901c6d91663cece6f014183bd` i TREE `910761ea6a1eec198708c969f4fad475a8f6b57c`.
+
+| Odpowiedzialność | Odczytowy odbiór planu dowodów E1-T02 |
+| --- | --- |
+| PMOS / SG2-BASE-006 | **PASS.** Zachowano wcześniejszy techniczny PASS. W nowym ograniczonym umocowaniu potwierdzono przypisanie rejestracji, readbacku, archiwum i recovery do właściwego profilu oraz granicę dowodu PMOS wobec hosted. |
+| GSL / SG2-BASE-019 i SG2-BASE-020 | **PASS.** Odrębny przegląd Karty, routingu i aktualnej polityki potwierdził rozdział odpowiedzialności Karty, Source, późniejszej kwalifikacji, niezależnej weryfikacji i konsumenta. Workflow Platform CI ma własną trasę GSL / ARCH-BASE-004. Historyczne task-only pozostają w swoim zakresie. |
+
+**Decyzja Ownera.** Model jednoosobowego Ownera umożliwia odrębne potwierdzenia funkcjonalne przez PMOS i GSL. Oba istniejące konteksty otrzymały ograniczone umocowanie do odczytowej weryfikacji i potwierdzenia tego planu dowodów. Potwierdzenia przypięto do `profitia/SG-dev/main` na `258248d7a94c70ec62a1c51a408573335c56eb86`, TREE `43e25d3b838662af9c39d72f5201422809e1d18d`. Organizacyjny precedens [#193](https://github.com/profitia/SG-dev/pull/193) dotyczy rozdziału czynności w modelu solo. Wyjątek techniczny SRM Staging pozostaje w zakresie jego własnego kontraktu. Umocowanie E1 obejmuje odczytowe potwierdzenia planu. Source Admission, granty, kwalifikacje hosted, chronione operacje techniczne i deployment mają własne bramki oraz mandaty.
+
+**Ciągłość.** Task `BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E1-T02-FINAL-20261209`. Historyczne wyniki i identyfikatory zachowano w [PHR E1](https://github.com/profitia/project-history-repository/commit/52ba7b4f24086477cb2a38495beaca6e7dc747f1) i [PHR kontynuacji](https://github.com/profitia/project-history-repository/commit/ce6b9850d223e97cc49e28a799823ee9faaad1ec). Oba potwierdzenia, publikację i readback przypisano do nowego taskId w [prywatnym PHR](https://github.com/profitia/project-history-repository/tree/main/history/2026/12/09).
 
 **STOP E1.** E2 `NOT_STARTED / NOT_AUTHORIZED`.
 
