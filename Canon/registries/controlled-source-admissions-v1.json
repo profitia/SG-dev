@@ -16769,6 +16769,49 @@
           "executionStatus": "running"
         }
       }
+    },
+    {
+      "id": "SG2:BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E4-T02-SDK-WORKER",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E4-T02-SDK-WORKER",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:01a25745-eb7c-7f60-9df3-25869f611d66:01a25cac-08ee-7281-a59d-e95a1e5f0d0b:E4-DEC-01",
+      "sourceSha": "c29f06c059505f23a59f2379f5ec3ba7994763aa",
+      "baseSha": "f8aff6ba6bb97d1e30ac50c74a4c367bc1b78074",
+      "validFrom": "2026-12-10T00:00:00.000Z",
+      "validUntil": "2026-12-17T00:00:00.000Z",
+      "files": [
+        {
+          "path": "apps/sg-runtime/tests/private-host.integration.test.mjs",
+          "blob": "510655523950443bb418f42864f43fe2db051f97",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        }
+      ],
+      "sdkIdentityBinding": {
+        "schemaVersion": "1.0",
+        "initiativeId": "BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT",
+        "pdr": {
+          "path": "Canon/proposals/bsdc/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT.md",
+          "commit": "ef988d47e23cf45901c6d91663cece6f014183bd",
+          "blob": "090beab6aa7b6508c98431c226d66f4a1cd4d6f2"
+        },
+        "pmos": {
+          "taskId": "BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E4-T02-SDK-WORKER",
+          "projectKey": "SG2",
+          "profileId": "sdk-profile-16f49792b645953024e9f686ebd23e9a7610cba26e22a9ab0d23752ea4064ab7",
+          "reservationId": "sdk-task-dbaffa825992cf4026c0630f71573d7f65d18717a3e8902af61c99ccb5382b43",
+          "readbackSha256": "96b77965f13bd117a43dc0fbc144f47ed6e7a487426b85e593c7f75e03123bf0",
+          "executionStatus": "running",
+          "verifiedAt": "2026-12-09T20:54:19.046Z"
+        }
+      }
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
