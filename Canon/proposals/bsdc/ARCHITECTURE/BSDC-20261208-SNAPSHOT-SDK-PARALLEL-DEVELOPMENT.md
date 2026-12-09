@@ -153,6 +153,19 @@ Mandat Ownera `URUCHOM ETAP E1` obejmuje E1-T01 i E1-T02 w ARCHITECTURE Developm
 
 **STOP E1.** E2 pozostaje `NIE_ROZPOCZĘTY` i wymaga odrębnej dyspozycji Ownera.
 
+
+### Kontynuacja E1-T02 · 09.12.2026
+
+**Bieżący wynik E1-T02 i C01/E1: CZĘŚCIOWY.** Budżet rozliczony. DoD E1-T02 pozostaje otwarty w zakresie potwierdzeń właścicielskich: PMOS / SG2-BASE-006, GSL / SG2-BASE-019 i SG2-BASE-020. Dyspozycja Ownera z 09.12.2026 zatwierdziła istniejący R0, routing, recovery oraz podstawę planu dowodów. Wcześniejszy stan wykonania i jego closeout są zachowane jako zapis z 08.12.2026.
+
+**Plan dowodów.** Odczytowa recenzja PMOS potwierdziła zgodność planu, a wcześniejszy mandat recovery nie obejmuje potwierdzenia właścicielskiego dla tej inicjatywy. Wykonawca GSL potwierdził odrębny zakres swojego czynnego mandatu dla Discovery Legacy. Brakuje potwierdzenia planu dowodów w roli GSL dla E1-T02 tej inicjatywy. Odpowiedzialność kwalifikatora, niezależnego weryfikatora i rzeczywistego konsumenta pozostaje rozliczana w granicach właściwych etapów.
+
+**Budżet.** Płatnikiem jest Profitia. Bieżące środki istniejącego konta sprawdzono w panelu rozliczeń. Dla pary dalszych kwalifikacji na standardowych runnerach publicznego repozytorium przyjęto do 120 runner-min i 100 MiB artefaktów. Szacunek do ok. 0,30 USD za storage i compute PMOS w przyjętym wariancie. Pułap planistyczny do 1 USD na parę w istniejących środkach, bez dodatkowych godzin Codespaces ani operacji Render w bazowym wariancie. Szacunek opiera się na 90,18 oraz 97,20 runner-min z przyjętych pilotów i stawkach dostawców. Saldo współdzielone i właściwy mandat będą potwierdzane przy przyszłym wykonaniu. Budżet nie jest rezerwacją puli ani dyspozycją kwalifikacji.
+
+**Ciągłość.** Odrębny task `BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E1-T02-CLOSEOUT-20261209`. Pierwotne rozliczenie E1 i dowody zachowano w [PHR 08.12](https://github.com/profitia/project-history-repository/commit/52ba7b4f24086477cb2a38495beaca6e7dc747f1). Kontynuacja i readback są identyfikowane w [prywatnym PHR](https://github.com/profitia/project-history-repository/tree/main/history/2026/12/09) przez nowy taskId.
+
+**STOP E1.** E2 `NOT_STARTED / NOT_AUTHORIZED`.
+
 ## Bootstrap tej inicjatywy i przekazanie · F
 
 Po zatwierdzeniu właściwego zapisu użyj aktywnego Launchera URUCHOM BSDC v1.3 do utworzenia jednego roboczego PDR pod potwierdzoną ścieżką. Jeżeli PDR został już odczytany z GitHuba, użyj WZNÓW BSDC v1.3 pod tym samym initiativeId. Rejestracja i workspace wynikają dopiero z realnego odczytu i właściwej dyspozycji. Do pierwszego autoryzowanego E1 wystarcza istniejąca chroniona ścieżka Development z PMOS i exact governance. Właściwy wykonawca w izolowanym workspace odczytuje manifest i profile, ustala actual host conversation ID, wykonuje preflight, pmos:begin jeśli właściwy i ponowny preflight z require-begin. E1 nie wymaga produkcyjnego opracowania rezerwacji metodą, której ukończenie jest celem następcy. Jeśli aktywny mechanizm zwróci autentyczną rezerwację w swoim zakresie, zachować jej readback. Jej brak nie jest dowodem gotowości ani zgodą na sztuczne wypełnienie.
