@@ -3,11 +3,13 @@ import type { Actor, Application, BoundRequest, OperationContext, OperationExecu
 import type { ModuleId } from './module-scope.mjs'
 
 export declare const PRIVATE_OPERATION_HOST_CONTRACT: Readonly<{ id: 'profitia.private-operation-host'; version: '1.11.0' }>
+export declare const BENCHMARK_OPENING_HOST_CONTRACT:Readonly<{id:'profitia.private-operation-host';version:'1.17.0'}>
 export interface PrivateOperationScope {
   applicationId: string; environment: AccessStoreBinding['environment']; userId: string; organisationId: string | null
 }
 export interface PrivateTransactionOptions { readonly timeoutMs: number; readonly maxWaitMs: number }
 export declare function createPrivateOperationHost<Transaction>(options: {
+  benchmarkOpening?:import('./benchmark-opening.mjs').BenchmarkOpeningAdoption
   application: Application; binding: AccessStoreBinding; now?: () => number; transactionTimeoutMs?: number
   locationAdmission?:import('./supplier-location.mjs').SupplierLocationAdmissionOptions
   reportAdmission?:Readonly<{schemaDigest:string}>
@@ -36,7 +38,7 @@ export declare function createPrivateOperationHost<Transaction>(options: {
    * correlated INTENT. Use this same bounded SQL transaction; no provider calls. */
   prepareInputs?(input: { context: Readonly<OperationContext>; query: AccessQuery; transaction: Transaction }): void | Promise<void>
   describeOutcome?(value: unknown, context: Readonly<OperationContext>, transaction: Transaction): OperationOutcome | Promise<OperationOutcome>
-}): Readonly<OperationExecutor<Transaction> & { hostContract: typeof PRIVATE_OPERATION_HOST_CONTRACT|typeof SUPPLIER_LOCATION_HOST_CONTRACT|typeof REPORT_ADMISSION_HOST_CONTRACT|typeof REQUEST_QUOTA_HOST_CONTRACT|typeof BENCHMARK_QUOTA_HOST_CONTRACT }>
+}): Readonly<OperationExecutor<Transaction> & { hostContract: typeof PRIVATE_OPERATION_HOST_CONTRACT|typeof SUPPLIER_LOCATION_HOST_CONTRACT|typeof REPORT_ADMISSION_HOST_CONTRACT|typeof REQUEST_QUOTA_HOST_CONTRACT|typeof BENCHMARK_QUOTA_HOST_CONTRACT|typeof BENCHMARK_OPENING_HOST_CONTRACT }>
 export declare function privateOperationHostSourceDigest(): Promise<string>
 
 /** The real SQL SERVICE remains distinct from the initiating account. */

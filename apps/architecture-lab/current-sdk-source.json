@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "dfa941abf6b4971ddffe28452cef57883e18bfeb",
+  "sourceSnapshotSha": "57dd309147fb898564eca199f2fce88e5d92f939",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -25,7 +25,7 @@
     "Canon/evidence/2026-11-12-registration-package-activation.md": "2a5551042b7c010f4195b7ad199c96020e24f619d567750b7f2332b4f52366c1",
     "Canon/evidence/2026-11-13-registration-accepted-main-source-view.md": "4098eeec93a7d9f879e5e11df521407184b9226cb160d964c9c9e04620f4c6bb",
     "Canon/registries/governance-manifest-v2.json": "a03296fdad0f7cd7eaf94689393159346d7c2ec10838d8e8efcdc2a5d802f2d4",
-    "Canon/registries/operation-access-matrix-v1.json": "65ff8fd99fd7631ff0ff43d5b657d90a2056f99aafa5eacc47db705c64cd667f",
+    "Canon/registries/operation-access-matrix-v1.json": "13dc6b311b12768a336821b9ac9a690b9c33500101720c7d9ce83783ee21e3a0",
     "Canon/runbooks/platform-knowledge-development-delivery-plan-v1.md": "83427d556088806bffb2a825e07c1df24b373f169f9e9bcc42667205585671ad",
     "Canon/runbooks/platform-knowledge-stage2-development-v1.md": "5b49bd399402d2a9c8f621f75ad6d125c341db0c91e82319a2cf85b31fca020f",
     "Canon/runbooks/platform-knowledge-stage2-e1-activation-v1.md": "7526d2429eadfcb0efa1ef220a480af378e1c09f85bb64696e3661abff86fb0c",
@@ -117,7 +117,7 @@
     "apps/economic-calendar-runtime/test/schedule-storage.test.mjs": "61c22e15cdccbed47a176d77b4bfccac76616c05ed1952cc285d6e7c45548d15",
     "apps/economic-calendar-runtime/test/semantics.test.mjs": "480aa7ac35ca089aaf56246164602c309b25862d811ecba38f5dce6749fab353",
     "apps/economic-calendar-runtime/test/source-access-continuity-postgres.test.mjs": "23e1ed25fc29e194e5f0259f0bcb50d9c03b494e98a7c1d609ba1ff22a2f0bc1",
-    "apps/economic-calendar-runtime/test/source-service.test.mjs": "8730e3947ccf9464fa20bdb3d50810bf49ddce9fe44175bd69b9773c394ffb32",
+    "apps/economic-calendar-runtime/test/source-service.test.mjs": "b40390541de2ce1aa31d778fa696237b1294070d90aafae4f210b7a5c9917307",
     "apps/identity-runtime/README.md": "f5b66a9294e6c74d2973911779e1ac9b7a3bd898ccd330581885e05e081aa30b",
     "apps/identity-runtime/package-lock.json": "586ab232e7896f264cf8e4090a28a61e47147745fe676f4adcbe2cf4db0e1c9b",
     "apps/identity-runtime/package.json": "706de71c4fb389b5dc7a50ab0d314c4a4ab81d32135648619e1153461691efcd",
@@ -306,7 +306,7 @@
     "apps/platform-source-hub/test/contracts.test.mjs": "4aa9673077af376b77b818e77ad812c74bb426ed3f0ab503b1076a4ca2fb0e26",
     "apps/platform-source-hub/test/ecr-results-storage.test.mjs": "688b9a9c6240bc78f8f429928aec43b5d1c9fedb79651ce16fe7b67fafbac068",
     "apps/platform-source-hub/test/market-observations.test.mjs": "60453f9ccc36566da4f74ca7e0306bdce87975046c89d837c598c0a973eb5939",
-    "apps/platform-source-hub/test/publication-schedule-integration.test.mjs": "60552b79e61aaaa3f2db3c8e23eb853fa6f2e9cb0b151ff6bd3ea8bc04e5085f",
+    "apps/platform-source-hub/test/publication-schedule-integration.test.mjs": "8f2bc3a3997ec9487119e73a78f9a430b65b8ec08c78c038d6f7fbef50d3ce32",
     "apps/platform-source-hub/test/types.ts": "ed883d499f5ac3dbc759bb2c8a08985daf45be5da801023f93815cb72f3c06c6",
     "apps/sg-runtime/.env.example": "636bb7462a1280bb0bccc2c52b474c76118d7362f4a56c45fa7a57dc1cacdc53",
     "apps/sg-runtime/adp-integration.json": "9dbd4921c5262202902c3c7ae318e2296f130512fc0784840880eb42370d45fb",
@@ -1329,8 +1329,8 @@
     "packages/platform-contracts/src/module-scope.mjs": "0dd5d00dc1571b3712fbe42d04fbada7a655bf29af2e89ff3812ff575ac3d629",
     "packages/platform-contracts/src/native-external-transport.d.mts": "165a7ea0703ec31b1af89ed8b980a215ddee2fb181dbbe1498a5bea77cbd44da",
     "packages/platform-contracts/src/native-external-transport.mjs": "09c6595500f5b10fbf16b57b460c2064fe573bf6f1e1b754b3b39a9e53e40c9b",
-    "packages/platform-contracts/src/operation-context.d.mts": "27d5a4079a386e9e1fe562b0a66b51908e3b5bde72b3a0f85d129aa9fdd93830",
-    "packages/platform-contracts/src/operation-context.mjs": "c5dff728f9f98360b41f625ed271bb6d8ac6a1340e2f8f8596d3c79d0262b2ff",
+    "packages/platform-contracts/src/operation-context.d.mts": "9b8a36b48d2c189d96fc314b5336a842564781f851c8e01eb4f111f2dcbcc944",
+    "packages/platform-contracts/src/operation-context.mjs": "d92d437b9bd804c0ba947fcf54540ac4220d64fb27724a2a3a12348a89a9af5a",
     "packages/platform-contracts/src/organisation-bootstrap.d.mts": "80a7ecc043ee71bf96c000167c32d67759ab878ed274c8ee41d56986f5c056a1",
     "packages/platform-contracts/src/organisation-bootstrap.mjs": "15b08b09019d9d34c89dd0df3966f3859d67823fe09f380722384ef64a151941",
     "packages/platform-contracts/src/organisation-context.d.mts": "b88992bc7a02a11cd4e10ab8bed8054858583e62a6fcffc60766acd801cf9e6e",
@@ -1345,8 +1345,8 @@
     "packages/platform-contracts/src/peer-operation.mjs": "316282f0b9b76c927427c62cdbd2dbda2c917457dfd91e280e652b89bde36a10",
     "packages/platform-contracts/src/platform-ingestion.d.mts": "0dbb68e23450b845854322611fa0afa4dfbfe252d64486a8fb1e250e880634dc",
     "packages/platform-contracts/src/platform-ingestion.mjs": "d78263bf2e04c388ed89969f079598fffa14e71b4aa1ccc43587177b95a5b2d6",
-    "packages/platform-contracts/src/private-operation-host.d.mts": "11a99dd0b3fc2e696a420aa3ea5d330c775ef0311f055202745231813e37e31d",
-    "packages/platform-contracts/src/private-operation-host.mjs": "c732793a8034d94b5d7202e96c0886f0cdf30afef2974072c2aab0ce6aa18555",
+    "packages/platform-contracts/src/private-operation-host.d.mts": "bdb9be6251600dd4d3ac853a12117818c5beee0607bf4e6ad4e6982adadca580",
+    "packages/platform-contracts/src/private-operation-host.mjs": "45e926890bf67dd1f8fca5cfa01ce60d7f9a7c4be4c722abb7cc49bc9d920d3e",
     "packages/platform-contracts/src/public-request.d.mts": "c92a6faa2764eb7d40671971abc531cf72b92f1c12d74f30be3f4f54c632722b",
     "packages/platform-contracts/src/public-request.mjs": "7d23cbe9ee5742f9305ff4c97c76254ea1cba55dd64594864a5536b2bea1de6b",
     "packages/platform-contracts/src/public-web-transport.d.mts": "9d386895e800bf5fc42135d9e0dd152e5596c86938954e47c694509122ee8f35",
@@ -1415,7 +1415,7 @@
     "packages/platform-contracts/test/module-scope.test.mjs": "6041bd9926940ce6d3e54e65cba01c2341035ac64ccdd2613f00395f875fe494",
     "packages/platform-contracts/test/native-external-transport.test.mjs": "a88c53b67de0b282826b3a5374d4c63ea347a5cb005873717ca5eed5c0aa1eb7",
     "packages/platform-contracts/test/native-external-types.test.mjs": "14ce3f164de074784d2246ad9a045a084049304945f1ff0517f7a5ce1393482c",
-    "packages/platform-contracts/test/operation-context.test.mjs": "f00169504167c1b208cd0b51f2f2d7927fcffed33a70480cd3980d21c44f3e80",
+    "packages/platform-contracts/test/operation-context.test.mjs": "4679f3a259ffcef746d5fad810a069cde50801aa0fa45fbca8cb7e9fde8f3488",
     "packages/platform-contracts/test/organisation-access-projection.test.mjs": "01226b4f44ec5c95f70c735d7de4a25503bcaa2e7fb85cecd7d43ebd94588c8f",
     "packages/platform-contracts/test/organisation-bootstrap-postgres.test.mjs": "15165c930440ceb7cbe7dbfdd0263637951f31b83c0a33d01a1f065d7dd1fd08",
     "packages/platform-contracts/test/organisation-bootstrap.test.mjs": "ed13fb983ef78aeab7210ebb26a122af8ba96d0529769c1db6fa8458bcfc690d",
@@ -1732,7 +1732,12 @@
     "apps/sg-runtime/app/api/internal/forecast/readiness/route.ts": "04a25e2334409a616c11c6608d3b4cef087d696bb232634ecbdf1a8f6d2ce803",
     "apps/sg-runtime/lib/platform/forecast-finder-preview-transport.ts": "c4d72e881a7ef573462f51a026c91a2a31766bc3ca36df976b9dfe47f9f0caad",
     "apps/sg-runtime/tests/forecast-finder-preview-read.test.mjs": "20335012cb2cdb62fc84775a5ae4a2c7433cd830d150d0cb4ea1490a1c359638",
-    "apps/sg-runtime/tests/forecast-finder-preview-transport.test.mjs": "66667923215dfbf493bdb614f61b10112a586b10cbc347d861caf185fcf5a74e"
+    "apps/sg-runtime/tests/forecast-finder-preview-transport.test.mjs": "66667923215dfbf493bdb614f61b10112a586b10cbc347d861caf185fcf5a74e",
+    "packages/platform-contracts/src/benchmark-opening.d.mts": "317a2cb11af0a5d1a0c9a346cf40802bee1023f7e9a75cd7af80760057c54e81",
+    "packages/platform-contracts/src/benchmark-opening.mjs": "782984da51ec053ce8eba8ab3733b74c298e83cda7d6c63c962c4042fdcbe261",
+    "packages/platform-contracts/test/benchmark-opening.integration.test.mjs": "1c047033637e5a2cf0c3c51cf9a45bda07bc89b8827e166d6452488995c223b6",
+    "packages/platform-contracts/test/benchmark-opening.test.mjs": "c5f22c905fbc328a460d68dec1d33998a053bd71dd1bc6d4627524b3ad4c5f3f",
+    "packages/platform-contracts/test/types/benchmark-opening.mts": "5a88940bcd094ec0f62d22d8633644e6c968a653550abdec8f7e1adfda2014c2"
   },
   "baselines": {
     "acceptedmain": {
@@ -2067,7 +2072,8 @@
       "recurring": "1.0.0-candidate.22",
       "knowledge": "1.0.0-candidate.23",
       "organisationLifecycle": "1.0.0-candidate.24",
-      "benchmarkRequest": "1.0.0-candidate.25"
+      "benchmarkRequest": "1.0.0-candidate.25",
+      "benchmarkOpening": "1.0.0-candidate.26"
     },
     "sdkDigests": {
       "accessSchemaDigest": "356463492c3304ca11fa533f6e99f1d41628a3ab830488142c6030fb9a920ff2",
@@ -2092,7 +2098,7 @@
       "modelExecutionSchemaDigest": "1d4b6af7900b44f3d6a311bdcef85280d1b5c968ca67128e0e641e9adb8d253c",
       "moduleSchemaDigest": "c4ea1883af310934b1e83dfcf936ba15dfc32a3f4be206c752efe2d69a55b9ed",
       "moduleScopeSourceDigest": "1a37a9c5ccb19515baf343a122b3c9a9e246c18995b421854c4a0ef7b4211bf8",
-      "operationSourceDigest": "78f65bb4ca39c218d7314c4c67da9b9d62298ed13293d22f15e9377da631149a",
+      "operationSourceDigest": "66835c307760a2106d0a2c4a11018a96a9b363634b6b7febdbbb4f2cdd3daa76",
       "organisationBootstrapSchemaDigest": "4da9e422e95e46c55d592040789b29202b54362dded8cddea356e3f036e1feec",
       "organisationContextSchemaDigest": "21bbc01a1361540c54b6dfc98aa782efd165ea60942c8ffc5da6faa94cbbdf6a",
       "organisationSelectionSchemaDigest": "46b7a3ea7031d50b27cb7ccd3d0717c477d5d308e1d0f4454fb774707367d2cd",
@@ -2103,7 +2109,7 @@
       "platformIngestionSchemaDigest": "14d46ec280e624d79930833b022a46866864557cecbf2e3b55b1a1143fb9d66b",
       "platformIngestionSourceDigest": "3dabdaa40ade5de40dfbf8c5c15c1a215d2a1e939bce7b545a3a551826f677b6",
       "unmeteredSourceSchemaDigest": "9fe56c54c22fe54aa4869966cf00e7347e8c0d040b1d3d8110fc7952a78d5e13",
-      "privateOperationHostSourceDigest": "8a0f7c241f0f60989e2b6d36525b0ef647f2e7143e4794e2da039aa28400e2dc",
+      "privateOperationHostSourceDigest": "aeddd942402155da4af4b9f18b77dacaa616e68f8dab7f70b03384fb7f44cbe0",
       "publicIdentityRequestSourceDigest": "a4f2c41df487704522e5ac2e73e80e66295713dd6a84bd4f984edd5c07cdd394",
       "reportAdmissionSchemaDigest": "296ca7ea39f6baeaa9ea5de4846a946e5804a0bc5ff53d0ca52ccaa08eb9e98e",
       "reportAdmissionSourceDigest": "f24e3f71ef76fdb1e8935d0ddc935ea96c146d93b7ecbc9d6a4a4e2d7879f794",
@@ -2121,7 +2127,8 @@
       "requestWorkSchemaDigest": "19fb1d9045bccdb3299317b4c5b7df41e361e971c83ab683a55b56d6fbc8e5fe",
       "requestWorkSourceDigest": "1b9a56aa85548fa0025366bf725ccad5c4ef278f43753dee9714ea97197bee86",
       "supplierLocationAdmissionSchemaDigest": "90ac1d28103f689edc8d11979210ce83cd6218e9f3549f37150fd307d165e9cc",
-      "supplierLocationSchemaDigest": "34ec633dbf38dfffd6b3954ae79b0ef6f771d75ad8f0443882be71ca78b084e5"
+      "supplierLocationSchemaDigest": "34ec633dbf38dfffd6b3954ae79b0ef6f771d75ad8f0443882be71ca78b084e5",
+      "benchmarkOpeningSourceDigest": "5d32eb6f9c7b9cc0fc36468e245caa0d0729065a0d7f5f0223ecf7161ee13b93"
     },
     "optionalPackageDigests": {
       "currentFreshReportSourceDigest": "bf389c47d5cd1d7fb8821fd68bb6da0c78dca6e19e027798ac379819e9106d40",
@@ -2247,13 +2254,5 @@
         "afterBlob": "ba219d23b6f5cd9c59d98de79c71ce0a4e34bdbf"
       }
     }
-  },
-  "applicationInputContinuation": {
-    "sourceSnapshotSha": "d5ace59ee9db22a228390ed547fd8594efa9a5c3",
-    "inputs": {
-      "apps/platform-source-hub/test/publication-schedule-integration.test.mjs": "8f2bc3a3997ec9487119e73a78f9a430b65b8ec08c78c038d6f7fbef50d3ce32",
-      "apps/economic-calendar-runtime/test/source-service.test.mjs": "b40390541de2ce1aa31d778fa696237b1294070d90aafae4f210b7a5c9917307"
-    },
-    "baseAbsences": []
   }
 }

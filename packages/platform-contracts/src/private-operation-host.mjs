@@ -17,6 +17,7 @@ export const NATIVE_ACCOUNT_RECHECK_HOST_CONTRACT=Object.freeze({...PRIVATE_OPER
 export const REPORT_ADMISSION_HOST_CONTRACT=Object.freeze({...PRIVATE_OPERATION_HOST_CONTRACT,version:'1.14.0'})
 export const REQUEST_QUOTA_HOST_CONTRACT=Object.freeze({...PRIVATE_OPERATION_HOST_CONTRACT,version:'1.15.0'})
 export const BENCHMARK_QUOTA_HOST_CONTRACT=Object.freeze({...PRIVATE_OPERATION_HOST_CONTRACT,version:'1.16.0'})
+export const BENCHMARK_OPENING_HOST_CONTRACT=Object.freeze({...PRIVATE_OPERATION_HOST_CONTRACT,version:'1.17.0'})
 const unavailable = () => { throw new OperationDenied('POLICY_UNAVAILABLE') }
 const copy = value => structuredClone(value)
 const freeze = value => { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value) } return value }
@@ -152,6 +153,8 @@ function createBoundOperationHost(options, serviceMode) {
   const { independentQuery, transact, createAuthenticator, readResources, projectOutput, prepareInputs, describeOutcome,readExternalAccount,sourceDelivery, now = Date.now, transactionTimeoutMs = 15000 } = options
   const application = freeze(copy(options.application))
   const binding = freeze(copy(options.binding))
+  const benchmarkOpening=options.benchmarkOpening===undefined?undefined:freeze(copy(options.benchmarkOpening))
+  if(benchmarkOpening!==undefined&&(serviceMode||options.module?.id!=='benchmark'||['requestLedger','requestContinuation','sourceDelivery','prepareInputs','locationAdmission','reportAdmission','job','delegatedContinuation','delegatedInspection','delegatedWork'].some(k=>options[k]!==undefined)))throw TypeError('Isolated native HUMAN opening host without external work required')
   if(options.reportAdmission!==undefined && (!options.reportAdmission || Object.keys(options.reportAdmission).join(',')!=='schemaDigest'
     || !/^[a-f0-9]{64}$/.test(options.reportAdmission.schemaDigest??'') || serviceMode===true
     || delegated && options.job?.targetOperation!=='supplier.report.refresh'
@@ -194,19 +197,19 @@ function createBoundOperationHost(options, serviceMode) {
   const transactionOptions = Object.freeze({ timeoutMs: transactionTimeoutMs, maxWaitMs: Math.min(3000, transactionTimeoutMs) })
   // Validate the unchanged policy configuration now, without authenticating,
   // reading a database or constructing request-owned state.
-  const validate = createOperationExecutor({ application, now,requestQuotaSchemaDigest:requestBinding?.quotaSchemaDigest,requestBenchmarkQuotaSchemaDigest:requestBinding?.benchmarkQuotaSchemaDigest,locationAdmissionSchemaDigest:options.locationAdmission?.schemaDigest, reportAdmissionSchemaDigest:options.reportAdmission?.schemaDigest, authenticate: async () => null, withTransaction: unavailable, recordAudit: unavailable })
+  const validate = createOperationExecutor({ application, now,benchmarkOpening,requestQuotaSchemaDigest:requestBinding?.quotaSchemaDigest,requestBenchmarkQuotaSchemaDigest:requestBinding?.benchmarkQuotaSchemaDigest,locationAdmissionSchemaDigest:options.locationAdmission?.schemaDigest, reportAdmissionSchemaDigest:options.reportAdmission?.schemaDigest, authenticate: async () => null, withTransaction: unavailable, recordAudit: unavailable })
   if ((prepareInputs !== undefined && typeof prepareInputs !== 'function') || (describeOutcome !== undefined && typeof describeOutcome !== 'function') || (application.operations.includes('supplier.report.export') && typeof prepareInputs !== 'function')) throw new TypeError('Export requires server-owned transactional preparation; optional outcome adapter must be a function')
 
   return Object.freeze({
     contract: validate.contract,
-    hostContract: requestBinding?.benchmarkQuotaSchemaDigest!==undefined?BENCHMARK_QUOTA_HOST_CONTRACT:requestBinding?.quotaSchemaDigest!==undefined?REQUEST_QUOTA_HOST_CONTRACT:options.reportAdmission?REPORT_ADMISSION_HOST_CONTRACT:options.revalidateExternalAccountBeforeOutcome===true?NATIVE_ACCOUNT_RECHECK_HOST_CONTRACT:options.locationAdmission===undefined?PRIVATE_OPERATION_HOST_CONTRACT:SUPPLIER_LOCATION_HOST_CONTRACT,
+    hostContract: benchmarkOpening!==undefined?BENCHMARK_OPENING_HOST_CONTRACT:requestBinding?.benchmarkQuotaSchemaDigest!==undefined?BENCHMARK_QUOTA_HOST_CONTRACT:requestBinding?.quotaSchemaDigest!==undefined?REQUEST_QUOTA_HOST_CONTRACT:options.reportAdmission?REPORT_ADMISSION_HOST_CONTRACT:options.revalidateExternalAccountBeforeOutcome===true?NATIVE_ACCOUNT_RECHECK_HOST_CONTRACT:options.locationAdmission===undefined?PRIVATE_OPERATION_HOST_CONTRACT:SUPPLIER_LOCATION_HOST_CONTRACT,
     async execute(input, action) {
       const proof=reportAdmission?currentReportAdmission():null
       // These variables belong to exactly ONE execution, including when the
       // shared host receives overlapping requests for different users/orgs.
       let identityBinding = null
       let bindingRead = false
-      const executor = createOperationExecutor({ application, now,requestQuotaSchemaDigest:requestBinding?.quotaSchemaDigest,requestBenchmarkQuotaSchemaDigest:requestBinding?.benchmarkQuotaSchemaDigest,locationAdmissionSchemaDigest:options.locationAdmission?.schemaDigest,reportAdmissionSchemaDigest:options.reportAdmission?.schemaDigest,
+      const executor = createOperationExecutor({ application, now,benchmarkOpening,requestQuotaSchemaDigest:requestBinding?.quotaSchemaDigest,requestBenchmarkQuotaSchemaDigest:requestBinding?.benchmarkQuotaSchemaDigest,locationAdmissionSchemaDigest:options.locationAdmission?.schemaDigest,reportAdmissionSchemaDigest:options.reportAdmission?.schemaDigest,
         authenticate: async request => {
           if (serviceMode) return store.resolveServiceActor(independentQuery)
           if(proof)return reportAdmission.actor(proof)
