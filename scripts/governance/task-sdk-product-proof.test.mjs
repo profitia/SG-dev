@@ -6,13 +6,27 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import {pathToFileURL} from 'node:url'
-import {assertTaskSdkRunBinding, decodeTaskSdkArtifact, readVerifiedTaskSdkContext} from './task-sdk-product-proof.mjs'
-import {collectProductWorkerCoverage} from './task-sdk-product-run-input.mjs'
+import {assertProductTaskSdkBinding, assertTaskSdkRunBinding, decodeTaskSdkArtifact, readVerifiedTaskSdkContext} from './task-sdk-product-proof.mjs'
+import {collectProductWorkerCoverage, productQualificationRequired} from './task-sdk-product-run-input.mjs'
 
 const workflow = '.github/workflows/platform-contracts-ci.yml'
 const repository = 'profitia/SG-dev'
 const candidateSha = 'a'.repeat(40)
 const controlSha = 'b'.repeat(40)
+
+test('product qualification is mandatory for a Native admission selected by the controller', () => {
+  const context = {controlSha, runId: '813'}
+  const lookup = id => {
+    assert.equal(id, 'selected-record')
+    return {sdkIdentityBinding: null}
+  }
+  const resolution = {...context, admission: {kind: 'TRUSTED_RECORD', recordId: 'selected-record'}}
+  assert.equal(productQualificationRequired(resolution, context, lookup), true)
+  assert.equal(productQualificationRequired(resolution, context, () => ({taskId: 'historical-task'})), false)
+  assert.equal(productQualificationRequired(context, context, () => assert.fail('unexpected record lookup')), false)
+  assert.throws(() => productQualificationRequired({...resolution, runId: '812'}, context, lookup),
+    /SDK_PRODUCT_RESOLUTION_MISMATCH/)
+})
 
 test('only coverage that places the exact product test and trusted resolver in one worker is evidence', t => {
   const directory = mkdtempSync(path.join(realpathSync(tmpdir()), 'task-sdk-worker-'))
@@ -159,4 +173,17 @@ test('refuses substituted snapshot bytes before passing any data to the SDK reso
     recordSha256: digest}, failRead, failRead), /SDK_PROOF_RECORD_CHANGED_BEFORE_PRODUCT_USE/)
   assert.throws(() => readVerifiedTaskSdkContext({candidate: controlSha, record, recordSha256: digest}, failRead, failRead),
     /SDK_PROOF_RECORD_SOURCE_MISMATCH/)
+})
+
+
+test('product verifies the binding and keeps legacy proofs task-only', () => {
+  const trusted = {pdr: {blob: 'a'.repeat(40)}, pmos: {readbackSha256: 'c'.repeat(64)}}
+  const nativeProof = {schemaVersion: '2.0', sdkIdentityBinding: trusted}
+  const legacyProof = {schemaVersion: '1.0'}
+  assert.doesNotThrow(() => assertProductTaskSdkBinding(nativeProof, trusted))
+  assert.doesNotThrow(() => assertProductTaskSdkBinding(legacyProof, undefined))
+  assert.throws(() => assertProductTaskSdkBinding(legacyProof, trusted), /SDK_PROOF_IDENTITY_BINDING_VERSION_MISMATCH/)
+  assert.throws(() => assertProductTaskSdkBinding(nativeProof, undefined), /SDK_PROOF_IDENTITY_BINDING_VERSION_MISMATCH/)
+  assert.throws(() => assertProductTaskSdkBinding(nativeProof, {...trusted, pmos: {readbackSha256: 'd'.repeat(64)}}),
+    /SDK_PROOF_IDENTITY_BINDING_MISMATCH/)
 })

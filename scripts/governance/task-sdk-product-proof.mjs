@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {assertPristineSourceInput, assertTrustedContext, REPOSITORY, WORKFLOW} from './controlled-package-ci.mjs'
 import {sourceAdmissionDigest, trustedAdmissionById} from './development-execution.mjs'
-import {assertLiveSdkAdmission, qualificationPolicyDigest} from './task-sdk-snapshot-qualification.mjs'
+import {assertLiveSdkAdmission, qualificationPolicyDigest, taskSdkIdentityFromAdmission} from './task-sdk-snapshot-qualification.mjs'
 import {verifyTaskSdkSnapshot} from './task-sdk-snapshot.mjs'
 import {sdkSourceContext} from '../../packages/platform-contracts/test/sdk-source-context.mjs'
 
@@ -21,7 +21,8 @@ export function assertTaskSdkRunBinding({proof, run, jobs, artifact, workflowId,
     event: run.event, actor: run.actor?.login, triggeringActor: run.triggering_actor?.login, controlSha: run.head_sha})
   assert(run.workflow_id === workflowId && run.event === 'workflow_dispatch'
     && run.status === 'completed' && run.conclusion === 'success', 'SDK_PROOF_RUN_REJECTED')
-  assert(proof.schemaVersion === '1.0' && proof.scope === scope && proof.sourceDisposition === 'OPEN_CANDIDATE'
+  const identityVersion = Object.hasOwn(proof, 'sdkIdentityBinding') ? '2.0' : '1.0'
+  assert(proof.schemaVersion === identityVersion && proof.scope === scope && proof.sourceDisposition === 'OPEN_CANDIDATE'
     && proof.repository === REPOSITORY && proof.workflow === WORKFLOW
     && proof.workflowSha === run.head_sha && proof.runId === String(run.id)
     && proof.runAttempt === String(run.run_attempt) && proof.candidatePr === String(candidatePr)
@@ -57,6 +58,11 @@ export function decodeTaskSdkArtifact(archive, artifact) {
   }
 }
 
+export function assertProductTaskSdkBinding(proof, sdkIdentityBinding) {
+  assert.equal(proof.schemaVersion, sdkIdentityBinding ? '2.0' : '1.0', 'SDK_PROOF_IDENTITY_BINDING_VERSION_MISMATCH')
+  assert.deepEqual(proof.sdkIdentityBinding, sdkIdentityBinding, 'SDK_PROOF_IDENTITY_BINDING_MISMATCH')
+}
+
 // The trusted caller obtains run, job and artifact metadata directly from GitHub.
 export async function verifyProductTaskSdkInput({run, jobs, artifact, archive, workflowId,
   authority, authoritySha, candidateRoot, candidatePr, candidateSha, sourceAdmissionId, read}) {
@@ -70,10 +76,11 @@ export async function verifyProductTaskSdkInput({run, jobs, artifact, archive, w
     && proof.validUntil === admission.validUntil && proof.originalSource === admission.sourceSha,
   'SDK_PROOF_SOURCE_ADMISSION_REJECTED')
   await assertLiveSdkAdmission(admission, read)
+  const expectedBinding = taskSdkIdentityFromAdmission(admission, {root: authority, controlSha: authoritySha})
+  assertProductTaskSdkBinding(proof, expectedBinding.sdkIdentityBinding)
   const snapshot = verifyTaskSdkSnapshot(proof.snapshot, {root: candidateRoot, base: run.head_sha,
     candidate: candidateSha, policyDigest: qualificationPolicyDigest(authority),
-    identity: {repository: REPOSITORY.toLowerCase(), environment: 'development',
-      projectKey: admission.files[0]?.projectKey, taskId: admission.taskId}})
+    identity: expectedBinding.identity})
   assert(!snapshot.changes.some(change => change.path.startsWith('packages/platform-contracts/')),
     'TASK_SDK_CORE_CHANGE_REQUIRES_CANONICAL_ADOPTION')
   await assertLiveSdkAdmission(admission, read)
