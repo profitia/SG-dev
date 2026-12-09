@@ -1,5 +1,5 @@
 import {recurringSourcePredecessor} from '../private-recurring-source.mjs'
-import {acceptedSdkSource,sdkContinuationPredecessor} from '../../../packages/platform-contracts/test/organisation-sdk-compatibility.mjs'
+import {acceptedSdkCurrentSourceDigests,acceptedSdkSource,sdkContinuationPredecessor} from '../../../packages/platform-contracts/test/organisation-sdk-compatibility.mjs'
 import {calendarStoragePredecessor} from '../ecr-stage03-sdk-compatibility.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -18,6 +18,11 @@ const historicalSource=createHistoricalGitReader(root, {readAuthority: true})
 const bootstrapSource=sdkContinuationPredecessor(JSON.parse(physicalSource('apps/sg-runtime/operation-integration.json')),physicalSource,historicalSource)
 const readSource=bootstrapSource?.previousBytes??physicalSource
 const recurring=recurringSourcePredecessor(readSource,historicalSource)??{manifest:null,previousBytes:readSource}
+
+test('Architecture Lab resolves the physical operation context input through the accepted SDK', () => {
+  const file = 'packages/platform-contracts/src/operation-context.mjs'
+  assert.equal(acceptedSdkCurrentSourceDigests()[file], hash(physicalSource(file)))
+})
 
 test('assistant optional source closes the real SDK dependency graph and retains the immutable predecessor',async()=>{
  const {record:a}=assistantSdkPredecessor(readSource,historicalSource)
