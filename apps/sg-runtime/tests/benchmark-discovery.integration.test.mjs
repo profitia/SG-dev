@@ -5,8 +5,15 @@ import {createHash,randomUUID} from 'node:crypto'
 import {createRequire} from 'node:module'
 import {assertIsolatedTestConnection} from '../../architecture-lab/src/operation-postgres-fixture.mjs'
 import {OPERATION_CONTRACT} from '../../../packages/platform-contracts/src/operation-context.mjs'
-import {createSg2DiscoveryRequestHost,createSg2DiscoveryReadHost} from '../lib/benchmark/discovery-host.ts'
+import {createSg2DiscoveryRequestHost,createSg2DiscoveryReadHost,discoveryQuery} from '../lib/benchmark/discovery-host.ts'
 import {createDiscoveryRequestPersister,createSg2DiscoveryNativeStore} from '../lib/benchmark/discovery-native.ts'
+import {createFinderNativeDiscoveryExecution,createSg2DiscoveryApi} from '../lib/benchmark/discovery-api.ts'
+import {createFinderPeerReceiver,finderPeerOperationPolicy} from '../lib/benchmark/finder-peer-operation.ts'
+import {createFinderDiscoveryAdmissionReader} from '../lib/benchmark/finder-discovery-peer.ts'
+import {createFinderNativeReadExecution} from '../lib/benchmark/finder-native-read.ts'
+import {getBenchmarkPreview,getBenchmarkAnalyticsSeries} from '../lib/benchmark/service.ts'
+import {createSg2PrivateBenchmarkHost,createSg2PrivateMarketHost} from '../lib/platform/private-host.ts'
+import {createPeerOperationSigner} from '../../../packages/platform-contracts/src/peer-operation.mjs'
 import {readDiscoveryCommand,discoveryRequestResourceId,discoveryResultResourceId,readPrivateDiscovery} from '../lib/benchmark/discovery-operation.ts'
 import {createDiscoveryMetadataLoader} from '../lib/benchmark/discovery-metadata.ts'
 import {runWithBenchmarkProviderScope} from '../lib/benchmark/provider-scope.ts'
@@ -89,7 +96,7 @@ test('Finder uses actual ordinary native roles, durable private ownership and th
   const persist=createDiscoveryRequestPersister(binding(F),job)
   const work=createSg2DiscoveryNativeStore({prisma:workPrisma,auditPrisma:workAudit,clerk,binding:{...binding(W),service:{schemaDigest:hash(source('005-service-read.sql')),profileId:'PLATFORM_INTERNAL',deploymentId:'synthetic-dispatch',configurationVersion:'dispatch-v1'}},
    application:{appId:'spendguru-benchmark-dispatch',profileId:'PLATFORM_INTERNAL',environment:'development',deploymentId:'synthetic-dispatch',configurationVersion:'dispatch-v1',identityIssuer:'urn:profitia:database-service-runtime:v1',organisationId:null,operations:['job.execute'],features:['job_execution']},job,workSchemaDigest:hash(source('016-delegated-native-work.sql')),boundaryDigest:boundary,accountIdentity:{environment:'development',issuer:ISSUER}})
-  const command=readDiscoveryCommand({kind:'SEARCH',query:'private steel procurement'}),key='discovery_'+randomUUID()
+  const command=readDiscoveryCommand({kind:'SEARCH',query:'private steel procurement'}),key='finder_'+randomUUID()
   const request=(user=U)=>new Request(ORIGIN+'/api/benchmark/search',{headers:{authorization:'Bearer external-'+user}})
   const admit=(user=U,org=A,idempotencyKey=key)=>requestHost.execute({contractId:OPERATION_CONTRACT.id,contractVersion:OPERATION_CONTRACT.version,operation:'benchmark.discovery.request',organisationId:org,resourceId:discoveryRequestResourceId(command),payload:command,idempotencyKey,request:request(user)},persist)
   const accepted=await(await admit()).value.json(),selected={requestId:accepted.requestId,organisationId:A,command}
@@ -99,10 +106,171 @@ test('Finder uses actual ordinary native roles, durable private ownership and th
    assert.equal((await owner.query('SELECT count(*)::int n FROM profitia_benchmark_discovery.commands')).rows[0].n,1)
    assert.equal((await owner.query('SELECT count(*)::int n FROM profitia_jobs.delegations')).rows[0].n,1)
   })
+  await t.test('recover a lost acceptance through native replay without new reservations, dispatch or provider calls',async()=>{
+   const api=createSg2DiscoveryApi({requestHost,readHost,persist,work,providerPorts:()=>{
+    assert.fail('Recovery must not call the provider')
+   }})
+   const before=await owner.query(`SELECT
+    (SELECT count(*)::int FROM profitia_requests.intents) AS intents,
+    (SELECT count(*)::int FROM profitia_jobs.delegations) AS jobs,
+    (SELECT count(*)::int FROM profitia_benchmark_discovery.commands) AS commands`)
+   const fresh=await api.recoverAccepted(request(),A,command,key)
+   assert.equal(fresh.status,202)
+   assert.deepEqual(await fresh.json(),accepted)
+   assert.equal((await api.recoverAccepted(request(),A,command,'finder_missing_'+randomUUID())).status,403)
+   assert.equal((await api.recoverAccepted(request(V),A,command,key)).status,403)
+   assert.equal((await api.recoverAccepted(request(),B,command,key)).status,403)
+   externalActive=false
+   try { assert.equal((await api.recoverAccepted(request(),A,command,key)).status,401) }
+   finally { externalActive=true }
+   const after=await owner.query(`SELECT
+    (SELECT count(*)::int FROM profitia_requests.intents) AS intents,
+    (SELECT count(*)::int FROM profitia_jobs.delegations) AS jobs,
+    (SELECT count(*)::int FROM profitia_benchmark_discovery.commands) AS commands`)
+   assert.deepEqual(after.rows,before.rows)
+  })
   await t.test('private body persists only through the current native save and a fresh HUMAN read',async()=>{
    await work.save(selected,{items:[]});const value=await work.read(selected);assert.equal(value.requestId,selected.requestId)
    assert.deepEqual(await(await read()).value.json(),{items:[]})
    await assert.rejects(work.save(selected,{items:[]}))
+  })
+  await t.test('the signed Finder request reaches native E1 admission and publication through the official identity adapter',async()=>{
+   const peerKey=new Uint8Array(32).fill(41),keyId='finder-integration-key'
+   const policy=finderPeerOperationPolicy(keyId,peerKey)
+   const sign=createPeerOperationSigner(policy)
+   let organisationId=A,cloneAfterVerify=false,sourceParty=policy.sourceOrigin,identityReads=0
+   let revokeAfterIdentity=false,registryActive=true,changeBeforeProjection=false,expireBeforeIntent=false
+   let descriptorChange=null
+   const enrollmentId=randomUUID(),version='9223372036854775806'
+   const descriptorPolicy={schemaDigest:hash('fixture discovery peer ABI'),callerComponentKeyId:'finder-fixture-component-key',
+    callerDeploymentId:'fixture-codespace',callerConfigurationVersion:'fixture-codespace-v1',
+    receiverDeploymentId:'synthetic-foreground',receiverConfigurationVersion:'request-v1',transportKeyId:keyId}
+   const openAdmission=createFinderDiscoveryAdmissionReader(descriptorPolicy)
+   const clerkPeer={
+    ...clerk,
+    sessions:{getSession:async id=>{
+     const session=await clerk.sessions.getSession(id)
+     if(revokeAfterIdentity)registryActive=false
+     return session
+    }},
+    authenticateRequest:async (identityInput, sdkOptions)=>{
+     assert.equal(new URL(identityInput.url).origin,policy.sourceOrigin)
+     assert.equal(identityInput.body,null)
+     assert.equal(identityInput.headers.has('x-profitia-peer-operation'),false)
+     assert.deepEqual(sdkOptions.authorizedParties,[policy.sourceOrigin])
+     assert.equal(sdkOptions.acceptsToken,'session_token')
+     identityReads++
+     const state=await clerk.authenticateRequest(identityInput)
+     return {...state,toAuth:()=>{
+      const verified=state.toAuth()
+      return {...verified,sessionClaims:{...verified.sessionClaims,azp:sourceParty}}
+     }}
+    },
+   }
+   const receiver=createFinderPeerReceiver({keyId,key:peerKey,readEnrollment:async()=>({organisationId,expiresAt:future()}),
+    execute:async input=>{
+     let registryReads=0
+     const fixtureProjection=(query,inNativeScope)=>async(sql,values)=>{
+      assert.match(sql,/SELECT profitia_profile\.codespace_discovery_peer\(/)
+      assert.match(sql,/txid_current\(\)::text AS transaction_id/)
+      const path='/api/internal/finder-peer/v1/'+input.operation
+      const allowed=input.operation==='discovery-recovery'?['benchmark.discovery.request']
+       :input.operation==='discovery-result'?['benchmark.discovery.read']:['benchmark.discovery.request','benchmark.discovery.read']
+      const operation=values[4]
+      assert(allowed.includes(operation))
+      assert.deepEqual(values,[policy.sourceOrigin,policy.targetOrigin,'POST',path,operation,keyId,'synthetic-foreground','request-v1'])
+      const {rows:[current]}=await query("SELECT current_setting('profitia.organisation_id',true) AS organisation, txid_current()::text AS transaction_id")
+      if(inNativeScope) {
+       assert.equal(current.organisation,input.organisationId)
+       registryReads++
+      }
+      if(!registryActive)return {rows:[{descriptor:null,transaction_id:current.transaction_id}]}
+      const descriptor={contract:{id:'profitia.codespace-discovery-peer',version:'1.0.0',schemaDigest:descriptorPolicy.schemaDigest},
+       binding:{id:enrollmentId,version:changeBeforeProjection&&registryReads===2?'9223372036854775807':version,sourceRef:'SYNTHETIC_ONLY'},
+       caller:{componentId:'sg2-finder-private-preview',componentKeyId:descriptorPolicy.callerComponentKeyId,applicationId:'sg2-finder-private-preview',
+        loginRole:'sg2_finder_preview_development',deploymentId:descriptorPolicy.callerDeploymentId,configurationVersion:descriptorPolicy.callerConfigurationVersion},
+       receiver:{applicationId:'spendguru',loginRole:'sg2_private_development_runtime',deploymentId:descriptorPolicy.receiverDeploymentId,
+        configurationVersion:descriptorPolicy.receiverConfigurationVersion},sourceOrigin:policy.sourceOrigin,targetOrigin:policy.targetOrigin,
+       transportKeyId:keyId,method:'POST',path,operation,organisationId:input.organisationId,
+       expiresAt:inNativeScope&&expireBeforeIntent?new Date(Date.now()-1000).toISOString():future(),transactionId:current.transaction_id}
+      if(inNativeScope)descriptorChange?.(descriptor,registryReads)
+      return {rows:[{descriptor,transaction_id:current.transaction_id}]}
+     }
+     const initialOperation=input.operation==='discovery-result'?'benchmark.discovery.read':'benchmark.discovery.request'
+     const admission=await prisma.$transaction(tx=>openAdmission(fixtureProjection(discoveryQuery(tx),false),input.request,initialOperation))
+     if(!admission)return new Response(null,{status:403})
+     const finderPeer={...admission,readCurrent:reading=>admission.readCurrent({...reading,query:fixtureProjection(reading.query,true)})}
+     const peerCommon={...common,clerk:clerkPeer,identity:{...common.identity,authorizedParties:[policy.targetOrigin]},finderPeer}
+     const requestHost=createSg2DiscoveryRequestHost({...peerCommon,application:application('benchmark.discovery.request'),
+      requestLedger:{schemaDigest:hash(source('006-request-reservation.sql')),externalSchemaDigest:hash(source('010-external-request-admission.sql')),operationSchemaDigest:hash(source('017-additional-request-operations.sql'))}})
+     const readHost=createSg2DiscoveryReadHost({...peerCommon,application:application('benchmark.discovery.read')})
+     const execute=createFinderNativeDiscoveryExecution(createSg2DiscoveryApi({requestHost,readHost,persist,work,providerPorts:()=>{
+      assert.fail('A stored Discovery result or a denied enrollment must not contact the provider')
+     }}))
+     return execute(cloneAfterVerify?{...input,request:input.request.clone()}:input)
+    }})
+   const outgoing=async (name,body,nativeKey,user=U)=>sign(new Request(policy.targetOrigin+'/api/internal/finder-peer/v1/'+name,{
+    method:'POST',headers:{authorization:'Bearer external-'+user,'content-type':'application/json',...(nativeKey?{'idempotency-key':nativeKey}:{})},
+    body:JSON.stringify(body),
+   }))
+   const replay=await Promise.all([receiver(await outgoing('discovery-recovery',command,key)),receiver(await outgoing('discovery-recovery',command,key))])
+   for(const response of replay){assert.equal(response.status,202);assert.deepEqual(await response.json(),accepted)}
+   const outcome=await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))
+   assert.equal(outcome.status,200)
+   assert.equal(outcome.headers.get('x-profitia-discovery-projection'),'sg2-private-discovery-result-v1')
+   assert.deepEqual(await outcome.json(),{items:[]})
+   const repeated=await receiver(await outgoing('discovery-request',command,key))
+   assert.equal(repeated.status,200)
+   assert.deepEqual(await repeated.json(),{items:[]})
+   assert.equal(identityReads,5)
+   assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId},null,V))).status,403)
+   organisationId=B
+   assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))).status,403)
+   organisationId=A
+   externalActive=false
+   try { assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))).status,401) }
+   finally {externalActive=true}
+   sourceParty='https://outside.fixture.test'
+   assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))).status,401)
+   sourceParty=policy.sourceOrigin
+   cloneAfterVerify=true
+   assert.equal((await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))).status,401)
+   cloneAfterVerify=false
+
+   revokeAfterIdentity=true
+   const afterIdentity=await receiver(await outgoing('discovery-request',
+    {kind:'SEARCH',query:'revoked selection'},'finder_'+randomUUID()))
+   assert.equal(afterIdentity.status,403)
+   revokeAfterIdentity=false
+   registryActive=true
+   expireBeforeIntent=true
+   const expired=await receiver(await outgoing('discovery-request',
+    {kind:'SEARCH',query:'expired selection'},'finder_'+randomUUID()))
+   assert.equal(expired.status,403)
+   expireBeforeIntent=false
+   changeBeforeProjection=true
+   const unpublished=await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))
+   assert.equal(unpublished.status,403)
+   assert.equal(unpublished.headers.has('x-profitia-discovery-projection'),false)
+   changeBeforeProjection=false
+   for(const mismatch of [
+    d=>{d.transactionId=String(BigInt(d.transactionId)+1n)},
+    d=>{d.receiver.deploymentId='other-deployment'},
+    d=>{d.caller.componentKeyId='other-component-key'},
+    d=>{d.path='/api/internal/finder-peer/v1/selection-read'},
+    d=>{d.organisationId=B},
+    d=>{d.binding.id=randomUUID()},
+    d=>{d.binding.version='9223372036854775808'},
+    d=>{d.contract.schemaDigest='a'.repeat(64)},
+    d=>{d.allowed=true},
+   ]) {
+    descriptorChange=(d,reads)=>{if(reads===2)mismatch(d)}
+    const denied=await receiver(await outgoing('discovery-result',{requestId:selected.requestId}))
+    assert.equal(denied.status,403)
+    assert.equal(denied.headers.has('x-profitia-discovery-projection'),false)
+   }
+   descriptorChange=null
+   assert.equal((await owner.query('SELECT count(*)::int n FROM profitia_requests.intents')).rows[0].n,1)
   })
   await t.test('another organisation and another member cannot read the same private result',async()=>{
    await assert.rejects(read(V),refused);await assert.rejects(read(U,B),refused)
@@ -136,6 +304,96 @@ test('Finder uses actual ordinary native roles, durable private ownership and th
    await controlled(()=>owner.query('ALTER TABLE profitia_benchmark_discovery.results FORCE ROW LEVEL SECURITY'))
    await controlled(()=>owner.query(`GRANT TRUNCATE ON profitia_benchmark_discovery.results TO ${F}`));await assert.rejects(read(),refused)
    await controlled(()=>owner.query(`REVOKE TRUNCATE ON profitia_benchmark_discovery.results FROM ${F}`));assert.deepEqual(await(await read()).value.json(),{items:[]})
+  })
+  await t.test('signed peer reads use actual native Selection and market hosts without admitting a write',async()=>{
+   const schema=fs.readFileSync(new URL('../prisma/private-store/001-business-schema.sql',import.meta.url),'utf8')
+   const boundaries=fs.readFileSync(new URL('../prisma/security/benchmark-private-boundaries.sql',import.meta.url),'utf8')
+   await controlled(async()=>{
+    await owner.query(schema)
+    await owner.query(boundaries)
+    await owner.query("INSERT INTO sg_runtime_benchmarks.private_installation(schema_version,schema_digest,boundary_digest,source_ref) VALUES('1.0.0',$1,$2,'SYNTHETIC_NOT_A_RELEASE')",[hash(schema),hash(boundaries)])
+    await owner.query(`GRANT USAGE ON SCHEMA sg_runtime_benchmarks TO ${F}; GRANT SELECT ON sg_runtime_benchmarks."BusinessBenchmark",sg_runtime_benchmarks."BenchmarkProviderMapping",sg_runtime_benchmarks."OrganizationBenchmarkSelection" TO ${F}`)
+    for(const org of [A,B]) {
+     await owner.query("UPDATE profitia_access.product_grants SET features=ARRAY['benchmark','market'] WHERE organisation_id=$1",[org])
+     for(const [operation,feature] of [['benchmark.selection.read','benchmark'],['knowledge.read','market']]){
+      await owner.query("INSERT INTO profitia_access.permission_grants(grant_id,application_id,organisation_id,user_id,effect,operation,feature) VALUES($1,'spendguru',$2,$3,'ALLOW',$4,$5)",[randomUUID(),org,U,operation,feature])
+     }
+    }
+   })
+   for(const [org,name,seriesId] of [[A,'Synthetic A','private_a'],[B,'Synthetic B','private_b']]){
+    const benchmark=randomUUID()
+    await owner.query(`INSERT INTO sg_runtime_benchmarks."BusinessBenchmark" ("id","organizationId","displayName","createdByUserId","updatedAt") VALUES($1,$2,$3,$4,now())`,[benchmark,org,name,U])
+    await owner.query(`INSERT INTO sg_runtime_benchmarks."BenchmarkProviderMapping" ("id","businessBenchmarkId","organizationId","providerCode","providerDisplayName","providerSeriesId","updatedAt") VALUES($1,$2,$3,'MACROBOND','Macrobond',$4,now())`,[randomUUID(),benchmark,org,seriesId])
+    await owner.query(`INSERT INTO sg_runtime_benchmarks."OrganizationBenchmarkSelection" ("id","organizationId","businessBenchmarkId","createdByUserId","updatedAt") VALUES($1,$2,$3,$4,now())`,[randomUUID(),org,benchmark,U])
+   }
+   const businessUrl=new URL(runtimeUrl(F));businessUrl.searchParams.set('schema','sg_runtime_benchmarks')
+   const business=new PrismaClient({datasources:{db:{url:businessUrl.toString()}}});clients.push(business)
+   const peerKey=new Uint8Array(32).fill(42),keyId='finder-read-integration-key'
+   const policy=finderPeerOperationPolicy(keyId,peerKey)
+   const peerClerk={...clerk,authenticateRequest:async (identityInput,sdkOptions)=>{
+    assert.equal(new URL(identityInput.url).origin,policy.sourceOrigin)
+    assert.equal(identityInput.body,null)
+    assert.deepEqual(sdkOptions.authorizedParties,[policy.sourceOrigin])
+    const state=await clerk.authenticateRequest(identityInput)
+    return {...state,toAuth:()=>{
+     const verified=state.toAuth()
+     return {...verified,sessionClaims:{...verified.sessionClaims,azp:policy.sourceOrigin}}
+    }}
+   }}
+   const peer={...common,prisma:business,clerk:peerClerk,identity:{...common.identity,authorizedParties:[policy.targetOrigin]}}
+   const selectionApplication={...application('benchmark.selection.read'),features:['benchmark']}
+   const marketApplication={...application('knowledge.read'),features:['market']}
+   assert.throws(()=>createSg2PrivateBenchmarkHost({...peer,finderPeerRead:'selection-read',
+    application:{...selectionApplication,operations:['benchmark.selection.write']}}),/read-only/)
+   assert.throws(()=>createSg2PrivateMarketHost({...peer,finderPeerRead:'market-preview',
+    application:marketApplication},'analytics'),/representation/)
+   const selection=createSg2PrivateBenchmarkHost({...peer,application:selectionApplication,finderPeerRead:'selection-read'})
+   const preview=createSg2PrivateMarketHost({...peer,application:marketApplication,finderPeerRead:'market-preview'})
+   const analytics=createSg2PrivateMarketHost({...peer,application:marketApplication,finderPeerRead:'market-analytics'},'analytics')
+   let sourceReads=0
+   const readStored=async seriesName=>{
+    sourceReads++
+    return {history:{providerSeries:{provider:{providerCode:'MACROBOND',displayName:'Macrobond'},providerSeriesId:seriesName},
+     displayName:'Synthetic stored history',frequency:'monthly',currency:'USD',unit:null,source:'Fixture',
+     historical:[{date:'2025-01-01T00:00:00.000Z',value:10},{date:'2025-02-01T00:00:00.000Z',value:0}]}}
+   }
+   const execute=createFinderNativeReadExecution({selection,
+    preview:{executor:preview,read:({seriesName,range})=>getBenchmarkPreview(seriesName,range,readStored)},
+    analytics:{executor:analytics,read:({seriesName,range})=>getBenchmarkAnalyticsSeries(seriesName,range,readStored)}})
+   let organisationId=A
+   const receiver=createFinderPeerReceiver({keyId,key:peerKey,readEnrollment:async()=>({organisationId,expiresAt:future()}),execute})
+   const sign=createPeerOperationSigner(policy)
+   const send=async (name,body,user=U,key)=>receiver(await sign(new Request(policy.targetOrigin+'/api/internal/finder-peer/v1/'+name,{
+    method:'POST',headers:{authorization:'Bearer external-'+user,'content-type':'application/json',...(key?{'idempotency-key':key}:{})},
+    body:JSON.stringify(body),
+   })))
+   const list=await send('selection-read',{})
+   assert.equal(list.status,200)
+   assert.equal(list.headers.get('cache-control'),'private, no-store')
+   assert.deepEqual((await list.json()).items.map(item=>[item.organizationId,item.providerSeries.providerSeriesId]),[[A,'private_a']])
+   organisationId=B
+   const other=await send('selection-read',{})
+   assert.deepEqual((await other.json()).items.map(item=>[item.organizationId,item.providerSeries.providerSeriesId]),[[B,'private_b']])
+   assert.equal((await send('selection-read',{},V)).status,403)
+   organisationId=A
+   for(const [name,projection] of [['market-preview','sg2-stored-market-preview-v1'],['market-analytics','sg2-stored-market-analytics-v1']]){
+    const result=await send(name,{seriesName:'stored_series',range:'ALL'})
+    assert.equal(result.status,200)
+    assert.equal(result.headers.get('x-profitia-market-projection'),projection)
+    assert.deepEqual((await result.json()).historical.map(point=>point.value),[10,0])
+   }
+   const events=(await owner.query("SELECT event FROM profitia_access.security_events WHERE event->>'operation'='knowledge.read' ORDER BY event_id DESC LIMIT 2")).rows
+   assert.deepEqual(events.map(row=>row.event.phase),['OUTCOME','INTENT'])
+   assert(events.every(row=>row.event.organisationId===A&&row.event.actorId===U))
+   const provider={providerCode:'MACROBOND',displayName:'Macrobond'}
+   const candidate={candidateId:'stored',displayName:'Stored',description:null,provider,providerSeries:{provider,providerSeriesId:'stored_series'},
+    frequency:null,currency:null,unit:null,source:null,region:null}
+   assert.equal((await send('selection-write',{candidate},U,'finder_fixture_selection_write')).status,404)
+   assert.equal((await send('market-preview',{seriesName:'stored_series',organisationId:B})).status,400)
+   externalActive=false
+   try { assert.equal((await send('market-preview',{seriesName:'stored_series'})).status,401) }
+   finally {externalActive=true}
+   assert.equal(sourceReads,2)
   })
  }finally{
   await Promise.all(clients.map(p=>p.$disconnect()));if(owner)await owner.end()

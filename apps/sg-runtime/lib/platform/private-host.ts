@@ -6,6 +6,7 @@ import { createPrivateOperationHost } from '@profitia/platform-contracts/private
 import type { ClerkIdentityClient } from '@profitia/platform-contracts/identity-provider'
 import type { PublicIdentityApplication as IdentityApplication } from '@profitia/platform-contracts/public-request'
 import { createSg2ReadAuthenticator, type PreviewReadPeer, type PreviewReadPeerResolver } from './preview-peer-read'
+import { createFinderPeerAuthenticator } from '@/lib/benchmark/finder-peer-operation'
 import type { AccessQuery, AccessStoreBinding } from '@profitia/platform-contracts/access-store'
 import { OperationDenied, type Application, type OperationContext } from '@profitia/platform-contracts/operation-context'
 import { projectSupplierSummaryResponse, readSupplierSummarySelection, SUPPLIER_SUMMARY_PROJECTION } from './supplier-summary'
@@ -56,6 +57,7 @@ type Sg2PrivateHostOptions = {
   previewReadPeers?: readonly PreviewReadPeer[]
   resolveRegisteredPeer?: PreviewReadPeerResolver
   allowForecastFinderPreview?: true
+  finderPeerRead?: 'selection-read' | 'market-preview' | 'market-analytics'
   binding: AccessStoreBinding
   /** Required accepted module boundary; no base-only path to this private store. */
   module: { id: 'benchmark' | 'supplier_report' | 'category'; schemaDigest: string; auditSchemaDigest: string }
@@ -68,6 +70,8 @@ function hostBase(options: Sg2PrivateHostOptions, moduleId: Sg2PrivateHostOption
   const application = structuredClone(options.application)
   const identity = structuredClone(options.identity)
   const binding = structuredClone(options.binding)
+  if (options.finderPeerRead && (moduleId !== 'benchmark'
+    || !['benchmark.selection.read','knowledge.read'].includes(application.operations.join(',')))) throw new TypeError('Explicit read-only Finder peer host required')
   if (!auditPrisma || auditPrisma === prisma || !options.module || options.module.id !== moduleId || application.appId !== 'spendguru' || binding.applicationId !== application.appId
     || identity.appId !== application.appId || identity.environment !== application.environment
     || identity.issuer !== application.identityIssuer || binding.environment !== application.environment
@@ -80,12 +84,19 @@ function hostBase(options: Sg2PrivateHostOptions, moduleId: Sg2PrivateHostOption
     transact: (work, limits) => prisma.$transaction(transaction => work({
       transaction, query: queryFor(transaction),
     }), { timeout: limits.timeoutMs, maxWait: limits.maxWaitMs }),
-    createAuthenticator: ({ resolveBinding }) => createSg2ReadAuthenticator(
-      { client: clerk, application: identity, resolveBinding, now }, options.previewReadPeers, options.resolveRegisteredPeer, options.allowForecastFinderPreview),
+    createAuthenticator: ({ resolveBinding }) => {
+      const authOptions = { client: clerk, application: identity, resolveBinding, now }
+      const native = createSg2ReadAuthenticator(
+        authOptions, options.previewReadPeers, options.resolveRegisteredPeer, options.allowForecastFinderPreview,
+      )
+      return options.finderPeerRead ? createFinderPeerAuthenticator(authOptions, options.finderPeerRead, native) : native
+    },
   }
 }
 
 export function createSg2PrivateBenchmarkHost(options: Sg2PrivateHostOptions & { module: { id: 'benchmark'; schemaDigest: string; auditSchemaDigest: string } }) {
+  if (options.finderPeerRead && (options.finderPeerRead !== 'selection-read'
+    || options.application.operations.join(',') !== 'benchmark.selection.read')) throw new TypeError('Finder peer selection host is read-only')
   return createPrivateOperationHost<Prisma.TransactionClient>({
     ...hostBase(options, 'benchmark', ['benchmark.selection.read','benchmark.selection.write']),
     readResources: async ({ request, scope }) => {
@@ -112,7 +123,9 @@ export function createSg2PrivateBenchmarkHost(options: Sg2PrivateHostOptions & {
 
 /** Prepared global market data; a selection grant never supplies this right. */
 export function createSg2PrivateMarketHost(options:Sg2PrivateHostOptions & {module:{id:'benchmark';schemaDigest:string;auditSchemaDigest:string}}, representation:MarketReadRepresentation='preview') {
-  if (!['preview','analytics'].includes(representation)) throw new TypeError('Explicit stored market representation required')
+  if (!['preview','analytics'].includes(representation)
+    || options.finderPeerRead && (options.finderPeerRead !== `market-${representation}`
+      || options.application.operations.join(',') !== 'knowledge.read')) throw new TypeError('Explicit stored market representation required')
   const environment=options.application.environment
   const projection=representation==='preview'?MARKET_PREVIEW_PROJECTION:MARKET_ANALYTICS_PROJECTION
   const resourceId=representation==='preview'?marketPreviewResourceId:marketAnalyticsResourceId
