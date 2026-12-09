@@ -12,7 +12,6 @@ import {
 } from '@profitia/platform-contracts/peer-operation'
 import { MarketPreviewSelection } from '../platform/market-preview'
 import { discoveryUuid, readDiscoveryCommand, readDiscoverySelection } from './discovery-operation'
-import { readPeerBenchmarkSelection } from './selection-handlers'
 
 export const FINDER_PEER_ORIGIN = 'https://potential-space-succotash-x5jj67ggxg57fp5x9-3001.app.github.dev'
 export const FINDER_PEER_TARGET = 'https://sg2-development-runtime.onrender.com'
@@ -35,12 +34,21 @@ function isDiscoveryRoute(route: Route) {
   return route === 'discovery-request' || route === 'discovery-recovery' || route === 'discovery-result'
 }
 const keyedRoutes: ReadonlySet<Route> = new Set(['discovery-request', 'discovery-recovery', 'selection-write'])
+class SelectionParserUnavailable extends Error {}
+
+async function parseSelectionWrite(value: unknown) {
+  const { readPeerBenchmarkSelection } = await import('./selection-handlers').catch(cause => {
+    throw new SelectionParserUnavailable('Finder selection parser unavailable', { cause })
+  })
+  return readPeerBenchmarkSelection(value)
+}
+
 const parseRoute = {
   'discovery-request': readDiscoveryCommand,
   'discovery-recovery': readDiscoveryCommand,
   'discovery-result': readDiscoverySelection,
   'selection-read': (value: unknown) => z.object({}).strict().parse(value),
-  'selection-write': readPeerBenchmarkSelection,
+  'selection-write': parseSelectionWrite,
   'market-preview': (value: unknown) => MarketPreviewSelection.parse(value),
   'market-analytics': (value: unknown) => MarketPreviewSelection.parse(value),
 } satisfies Record<Route, (value: unknown) => unknown>
@@ -51,7 +59,7 @@ type CommandKey<T extends Route> = T extends 'discovery-request' | 'discovery-re
 
 type Parsed<T extends Route> = Readonly<{
   operation: T
-  input: ReturnType<(typeof parseRoute)[T]>
+  input: Awaited<ReturnType<(typeof parseRoute)[T]>>
 } & CommandKey<T>>
 type DiscoveryRoute = 'discovery-request' | 'discovery-recovery'
 type OtherRoute = Exclude<Route, DiscoveryRoute>
@@ -158,7 +166,7 @@ const deny = (status: number) => Response.json({ error: 'Finder operation unavai
   status, headers: { 'Cache-Control': 'private, no-store', Vary: 'Authorization' },
 })
 
-function readCommand(operation: Route, value: unknown, key: string | null): Command {
+async function readCommand(operation: Route, value: unknown, key: string | null): Promise<Command> {
   switch (operation) {
     case 'discovery-request':
     case 'discovery-recovery':
@@ -170,7 +178,7 @@ function readCommand(operation: Route, value: unknown, key: string | null): Comm
       // Selection has no native request-ledger key. The signature binds this
       // value for transport correlation only. Root rejects it on selection.
       if (!key) throw new TypeError('Missing selection transport correlation')
-      return { operation, input: parseRoute[operation](value), selectionTransportCorrelationKey: key }
+      return { operation, input: await parseRoute[operation](value), selectionTransportCorrelationKey: key }
     default:
       if (key !== null) throw new TypeError('Unexpected read key')
       switch (operation) {
@@ -200,8 +208,10 @@ export function createFinderPeerReceiver<T extends Enrollment>({ keyId, key, dis
     let command: Command
     try {
       const body = await readPresentationJson(new Response(request.clone().body, { headers: request.headers }), maximumRequestBytes)
-      command = readCommand(operation, body, request.headers.get('idempotency-key'))
-    } catch { return deny(400) }
+      command = await readCommand(operation, body, request.headers.get('idempotency-key'))
+    } catch (error) {
+      return deny(error instanceof SelectionParserUnavailable ? 503 : 400)
+    }
 
     try {
       const enrollment = await readEnrollment(FINDER_PEER_ORIGIN, request, operation)
