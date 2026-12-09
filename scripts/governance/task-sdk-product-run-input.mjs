@@ -126,13 +126,31 @@ function saveProductWorkerEvidence(env, runnerTemp, snapshot, runId) {
   writeFileSync(path.join(runnerTemp, 'task-sdk-product-worker-evidence.json'), JSON.stringify(evidence) + '\n', {flag: 'wx', mode: 0o400})
 }
 
+export function productQualificationRequired(resolution, {controlSha, runId}, readAdmission) {
+  assert(resolution?.controlSha === controlSha && resolution.runId === runId,
+    'SDK_PRODUCT_RESOLUTION_MISMATCH')
+  if (resolution.admission?.kind !== 'TRUSTED_RECORD') return false
+  const recordId = resolution.admission.recordId
+  assert(typeof recordId === 'string' && recordId.length > 0, 'SDK_PRODUCT_RESOLUTION_MISMATCH')
+  return Object.hasOwn(readAdmission(recordId), 'sdkIdentityBinding')
+}
+
 async function productInput(mode, env) {
   assertTrustedContext({repository: env.GITHUB_REPOSITORY, ref: env.GITHUB_REF, workflowRef: env.GITHUB_WORKFLOW_REF,
     event: env.GITHUB_EVENT_NAME, actor: env.GITHUB_ACTOR, triggeringActor: env.GITHUB_TRIGGERING_ACTOR,
     controlSha: env.GITHUB_SHA})
   assert(env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_WORKFLOW_SHA === env.GITHUB_SHA,
     'SDK_PRODUCT_TRUSTED_WORKFLOW_REQUIRED')
+  const runnerTemp = realpathSync(env.RUNNER_TEMP)
   const runId = env.TASK_SDK_RUN_ID
+  if (mode === 'prepare' && !runId) {
+    // Use the trusted controller's selection, including admissions found by SHA.
+    const resolution = JSON.parse(readFileSync(path.join(runnerTemp, 'controlled-package-resolution.json'), 'utf8'))
+    const required = productQualificationRequired(resolution,
+      {controlSha: env.GITHUB_SHA, runId: env.GITHUB_RUN_ID}, id => trustedAdmissionById(id, authority))
+    assert(!required, 'SDK_PRODUCT_NATIVE_QUALIFICATION_REQUIRED')
+    return
+  }
   assert(numeric.test(runId ?? '') && numeric.test(env.CANDIDATE_PR ?? '')
     && /^[a-f0-9]{40}$/.test(env.EXPECTED_SHA ?? '') && env.SOURCE_ADMISSION_ID, 'SDK_PRODUCT_EXACT_INPUTS_REQUIRED')
   assert(runId !== env.GITHUB_RUN_ID, 'SDK_PRODUCT_INDEPENDENT_QUALIFICATION_REQUIRED')
@@ -141,7 +159,6 @@ async function productInput(mode, env) {
     timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'],
   })
   const read = endpoint => JSON.parse(request(endpoint))
-  const runnerTemp = realpathSync(env.RUNNER_TEMP)
   const snapshotPath = path.join(runnerTemp, 'task-sdk-product-input.json')
   if (mode === 'verify-use') {
     const bytes = readFileSync(snapshotPath)
