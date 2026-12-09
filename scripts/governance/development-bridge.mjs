@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import assert from 'node:assert/strict'
 import path from 'node:path'
 import {existsSync, readFileSync, realpathSync} from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -38,18 +39,18 @@ export function buildBridgePreflight(plan, options, root) {
     host_conversation_id: options.hostConversationId,
     hostConversationUnavailable: Boolean(options.hostConversationUnavailable),
     targets: options.targets, legacyExceptions: [], repository_root: root,
-    includeSdkRegistration: Boolean(options.sdkCandidate),
+    includeSdkRegistration: Boolean(options.requireBegin),
     ci: false, offline: false, allowDirty: false, requireBegin: Boolean(options.requireBegin), skipRuntime: false, checkEstate: false,
   }
 }
 
 export function planSdkProvisioning(plan, options, root) {
   const identity = {repository: plan.repository.toLowerCase(), environment: plan.targetEnvironment, projectKey: plan.projectKey}
-  const cardPattern = /^Canon\/proposals\/bsdc\/([A-Z][A-Z0-9_-]+)\/([a-z0-9][a-z0-9-]+)\.md$/
+  const cardPattern = /^Canon\/proposals\/bsdc\/([A-Z][A-Z0-9_-]+)\/([A-Za-z0-9][A-Za-z0-9-]*)\.md$/
   const cards = [...new Set([...(options.targets ?? []), ...(options.sdkCardPath ? [options.sdkCardPath] : [])])]
     .filter(name => {
       const match = cardPattern.exec(name)
-      return match?.[1] === plan.projectKey && !match[2].includes('-as-built')
+      return match?.[1] === plan.projectKey && !match[2].toLowerCase().includes('-as-built')
     })
   if (options.sdkCardPath && !cards.includes(options.sdkCardPath)) throw new Error('SDK card must match the routed BSDC project.')
 
@@ -59,21 +60,25 @@ export function planSdkProvisioning(plan, options, root) {
       throw new Error('SDK card must be a physical repository file.')
     }
     const rows = existsSync(file) ? readFileSync(file, 'utf8').split('\n') : []
-    const identifiers = new Set(rows.flatMap(row => {
+    const identifiers = rows.flatMap(row => {
       const match = /^\|\s*[`*]*initiativeId[`*]*\s*\|\s*`?([A-Za-z0-9][A-Za-z0-9._:-]*)`?\s*\|/.exec(row)
       return match ? [match[1]] : []
-    }))
-    if (identifiers.size > 1) throw new Error('SDK card has ambiguous initiative identity.')
-    const cardInitiative = [...identifiers][0]
-    if (cards.length === 1 && cardInitiative && options.initiativeId && cardInitiative !== options.initiativeId) {
+    })
+    if (identifiers.length > 1) throw new Error('SDK card has ambiguous initiative identity.')
+    const [cardInitiative] = identifiers
+    const selected = options.sdkCardPath ? name === options.sdkCardPath : cards.length === 1
+    if (selected && cardInitiative && options.initiativeId && cardInitiative !== options.initiativeId) {
       throw new Error('SDK card and task initiative identities do not match.')
     }
-    const initiativeId = cardInitiative ?? (cards.length === 1 ? options.initiativeId : undefined)
+    const initiativeId = cardInitiative ?? (selected ? options.initiativeId : undefined)
     if (!initiativeId) return []
     return [{path: name, reservation: reserveTaskSdkIdentity({...identity, initiativeId})}]
   })
 
-  const initiativeId = options.initiativeId ?? (reservations.length === 1 ? reservations[0].reservation.initiativeId : null)
+  const selected = options.sdkCardPath
+    ? reservations.find(card => card.path === options.sdkCardPath)
+    : reservations.length === 1 ? reservations[0] : undefined
+  const initiativeId = options.initiativeId ?? selected?.reservation.initiativeId ?? null
   return {cards: reservations, task: taskSdkReservation({...identity, scope: options.scope, taskId: options.taskId, initiativeId})}
 }
 
@@ -108,10 +113,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     else {
       const preflight = runGovernancePreflight(buildBridgePreflight(plan, options, root))
       const output = { bridge: plan, preflight }
-      if (preflight.verdict === 'PASS') output.sdkProvisioning = planSdkProvisioning(plan, options, root)
+      if (preflight.verdict === 'PASS') {
+        output.sdkProvisioning = planSdkProvisioning(plan, options, root)
+        const task = output.sdkProvisioning.task
+        if (options.requireBegin && task?.initiativeId) {
+          assert.deepEqual(preflight.sdkRegistration?.reservation, task, 'SDK_CARD_PMOS_RESERVATION_MISMATCH')
+        }
+      }
       if (preflight.verdict === 'PASS' && options.sdkCandidate) {
         const {materializeProvisionedTaskSdk} = await import('./task-sdk-provisioning.mjs')
-        output.sdkProvisioning.materialized = materializeProvisionedTaskSdk({authority: root,
+        output.sdkProvisioning.materialized = await materializeProvisionedTaskSdk({authority: root,
           candidate: options.sdkCandidate, admissionId: options.sdkAdmissionId,
           reservation: output.sdkProvisioning.task, registration: preflight.sdkRegistration})
       }
