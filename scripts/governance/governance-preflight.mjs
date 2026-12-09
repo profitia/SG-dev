@@ -255,9 +255,11 @@ export function runGovernancePreflight(args) {
     gates.PMOS_BEGIN_GATE = begin.ok ? gate('PASS', `Registered task ${args.task_id}.`) : gate('BLOCKED', begin.stderr || begin.stdout)
     if (args.includeSdkRegistration && begin.ok) {
       try {
-        const {status, taskId, executionStatus, sdkReservation} = JSON.parse(begin.stdout)
-        if (status === 'PASS' && taskId === args.task_id && sdkReservation) {
-          sdkRegistration = {taskId, executionStatus, reservation: sdkReservation}
+        const {status, taskId, registrationId, executionStatus, sdkReservation} = JSON.parse(begin.stdout)
+        if (status === 'PASS' && taskId === args.task_id && registrationId && sdkReservation) {
+          // Canonical pmos:begin readback ends in a newline, which run() trims.
+          const readbackSha256 = createHash('sha256').update(begin.stdout + '\n').digest('hex')
+          sdkRegistration = {taskId, registrationId, executionStatus, reservation: sdkReservation, readbackSha256}
         }
       } catch {
         // The ordinary preflight remains unchanged. Materialization requires this readback.
