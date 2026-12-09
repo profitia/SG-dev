@@ -16738,8 +16738,8 @@
       "approvalRef": "owner:chat:01a25745-eb7c-7f60-9df3-25869f611d66:01a25be2-fab4-77c0-8399-75fc8f6abeca:E3-DEC-02",
       "sourceSha": "f6a19aa80c2da97544ae24eb5bb58bf9178798a2",
       "baseSha": "a3a589b54a6aeed97c42ff231ca77727596afb9e",
-      "validFrom": "2026-12-09T18:50:00.000Z",
-      "validUntil": "2026-12-16T18:50:00.000Z",
+      "validFrom": "2026-12-09T20:15:00.000Z",
+      "validUntil": "2026-12-16T20:15:00.000Z",
       "files": [
         {
           "path": "apps/architecture-lab/test/sdk-compatibility.test.mjs",
