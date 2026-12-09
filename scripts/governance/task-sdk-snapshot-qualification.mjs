@@ -8,7 +8,7 @@ import {assertArchitectureCheckout, assertPristineSourceInput, assertTrustedCont
   WORKFLOW as SNAPSHOT_WORKFLOW} from './controlled-package-ci.mjs'
 import {sourceAdmissionDigest, trustedAdmissionById} from './development-execution.mjs'
 import {normalizeRepositorySlug, resolveProjectProfile} from './project-profile.mjs'
-import {materializeTaskSdkSnapshot, verifyTaskSdkSnapshot} from './task-sdk-snapshot.mjs'
+import {materializeTaskSdkSnapshot, reserveTaskSdkIdentity, verifyTaskSdkSnapshot} from './task-sdk-snapshot.mjs'
 import {assertTaskSdkReaderCoverage} from './task-sdk-reader-coverage.mjs'
 
 const REPOSITORY = 'profitia/SG-dev'
@@ -22,6 +22,63 @@ const DIGEST_INPUTS = ['scripts/governance/task-sdk-snapshot.mjs',
   'scripts/governance/task-sdk-product-runtime-reader.cjs', 'scripts/governance/task-sdk-reader-coverage.mjs']
 const sha = /^[a-f0-9]{40}$/
 const natural = /^[1-9][0-9]*$/
+const sha256 = /^[a-f0-9]{64}$/
+const cardPath = /^Canon\/proposals\/bsdc\/[A-Z][A-Z0-9_-]*\/[A-Za-z0-9][A-Za-z0-9-]*\.md$/
+
+function readAcceptedPdr(root, controlSha, pdr) {
+  const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], {
+    cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 2 * 1024 * 1024,
+  }).trimEnd()
+  assert(git('log', '--first-parent', '--format=%H', controlSha).split('\n').includes(pdr.commit),
+    'TASK_SDK_PDR_NOT_ON_AUTHORITY_HISTORY')
+  assert.equal(git('ls-tree', pdr.commit, '--', pdr.path),
+    `100644 blob ${pdr.blob}\t${pdr.path}`, 'TASK_SDK_PDR_BLOB_MISMATCH')
+  return git('show', `${pdr.commit}:${pdr.path}`)
+}
+
+// Only call with a record from trusted main. GSL accepts the exact PDR and verifies
+// the private PMOS readback before publishing its commitment in that record.
+export function taskSdkIdentityFromAdmission(admission, {root, controlSha}) {
+  const projectKey = admission.files?.[0]?.projectKey
+  assert(projectKey && admission.files.every(file => file.projectKey === projectKey), 'TASK_SDK_PROJECT_SCOPE_REJECTED')
+  const identity = {repository: normalizeRepositorySlug(admission.repository), environment: admission.targetEnvironment,
+    projectKey, taskId: admission.taskId}
+  if (!Object.hasOwn(admission, 'sdkIdentityBinding')) return {identity}
+
+  const binding = admission.sdkIdentityBinding
+  assert(binding?.schemaVersion === '1.0' && sha.test(controlSha ?? '') && admission.approvalRef,
+    'TASK_SDK_NATIVE_BINDING_INVALID')
+  const {pdr, pmos} = binding
+  assert(cardPath.test(pdr?.path ?? '') && sha.test(pdr?.commit ?? '') && sha.test(pdr?.blob ?? ''),
+    'TASK_SDK_PDR_BINDING_INVALID')
+  assert(typeof binding.initiativeId === 'string' && binding.initiativeId.length > 0,
+    'TASK_SDK_INITIATIVE_BINDING_INVALID')
+  const boundIdentity = {...identity, initiativeId: binding.initiativeId}
+  const reservation = reserveTaskSdkIdentity(boundIdentity)
+  assert(sha256.test(pmos?.readbackSha256 ?? '') && pmos.executionStatus === 'running'
+    && Number.isFinite(Date.parse(pmos.verifiedAt)) && Date.parse(pmos.verifiedAt) <= Date.parse(admission.validFrom)
+    && pmos.taskId === reservation.taskId
+    && pmos.projectKey === reservation.projectKey && pmos.reservationId === reservation.reservationId
+    && pmos.profileId === reservation.profileId, 'TASK_SDK_PMOS_BINDING_MISMATCH')
+
+  const acceptedCard = readAcceptedPdr(root, controlSha, pdr)
+  const cardLines = acceptedCard.split(/\r?\n/)
+  assert(cardLines.some(line => /^\|\s*(Status projektu \/ etap BSDC|Akceptacja projektu i roadmapy)\s*\|[^|]*\bOWNER_ACCEPTED\b/.test(line)),
+    'TASK_SDK_PDR_ACCEPTANCE_MISSING')
+  const initiatives = cardLines.flatMap(line => {
+    const row = /^\|\s*`?initiativeId`?\s*\|\s*`?([A-Za-z0-9][A-Za-z0-9._:-]*)`?\s*\|/.exec(line)
+    return row ? [row[1]] : []
+  })
+  assert.deepEqual(initiatives, [binding.initiativeId], 'TASK_SDK_PDR_INITIATIVE_MISMATCH')
+  const sdkIdentityBinding = {
+    schemaVersion: '1.0', initiativeId: binding.initiativeId,
+    pdr: {path: pdr.path, commit: pdr.commit, blob: pdr.blob},
+    pmos: {taskId: pmos.taskId, projectKey: pmos.projectKey, reservationId: pmos.reservationId,
+      profileId: pmos.profileId, readbackSha256: pmos.readbackSha256,
+      executionStatus: pmos.executionStatus, verifiedAt: pmos.verifiedAt},
+  }
+  return {identity: boundIdentity, sdkIdentityBinding}
+}
 
 function assertAdmissionWindow(admission, now) {
   const opens = Date.parse(admission.validFrom)
@@ -36,7 +93,7 @@ function assertTrustedIssuer(context) {
   return context
 }
 
-export function taskSdkQualificationScope({context, number, runId, runAttempt, admission, resolution, registeredProject, now}) {
+export function taskSdkQualificationScope({context, number, runId, runAttempt, admission, resolution, registeredProject, now, root = authority}) {
   assertTrustedIssuer(context)
   assert(context.event === 'workflow_dispatch' && natural.test(number ?? '')
     && natural.test(runId ?? '') && natural.test(runAttempt ?? ''), 'TASK_SDK_RUN_IDENTITY_REJECTED')
@@ -53,15 +110,16 @@ export function taskSdkQualificationScope({context, number, runId, runAttempt, a
   assert(admission.files.every(file => file.projectKey === registeredProject.projectKey)
     && registeredProject.repository.slug === admission.repository,
   'TASK_SDK_PROJECT_SCOPE_REJECTED')
+  const {identity, sdkIdentityBinding} = taskSdkIdentityFromAdmission(admission, {root, controlSha: context.controlSha})
   return {
-    schemaVersion: '1.0', scope: historical ? HISTORICAL_SCOPE : SNAPSHOT_SCOPE,
+    schemaVersion: sdkIdentityBinding ? '2.0' : '1.0', scope: historical ? HISTORICAL_SCOPE : SNAPSHOT_SCOPE,
     repository: context.repository, workflow: SNAPSHOT_WORKFLOW,
     workflowSha: context.controlSha, runId, runAttempt, candidatePr: number,
     sourceDisposition: resolution.disposition,
     sourceAdmissionId: admission.id, sourceAdmissionDigest: sourceAdmissionDigest(admission),
     originalSource: admission.sourceSha, validUntil: admission.validUntil,
-    identity: {repository: normalizeRepositorySlug(context.repository), environment: 'development',
-      projectKey: registeredProject.projectKey, taskId: admission.taskId},
+    ...(sdkIdentityBinding ? {sdkIdentityBinding} : {}),
+    identity,
   }
 }
 

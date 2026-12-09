@@ -725,7 +725,7 @@ jobs:
         run: node control/scripts/governance/controlled-package-ci.mjs check-candidate
       - name: Bind independent task SDK proof to the checked product candidate
         id: task_sdk_product
-        if: steps.resolution.outputs.adopted == 'true' && inputs.mode == 'validate-sg2' && inputs.task_sdk_run_id != ''
+        if: steps.resolution.outputs.adopted == 'true' && inputs.mode == 'validate-sg2'
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_PR: ${{ inputs.candidate_pr }}
