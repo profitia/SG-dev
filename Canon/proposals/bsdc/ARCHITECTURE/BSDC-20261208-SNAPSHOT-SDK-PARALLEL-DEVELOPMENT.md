@@ -256,6 +256,32 @@ Koszt dodatkowy kwalifikacji E2 wyniósł 0 USD. Plan mieści jedną parę w 120
 
 **STOP przed E6.** E6 `NOT_STARTED / NOT_AUTHORIZED`.
 
+### Końcowy odbiór C01/E5 · 10.12.2026
+
+**Decyzja Ownera O-06 ACCEPTED.** Dnia 10.12.2026 Owner przyjął O-01–O-06 i gotowość operacyjną w udowodnionym zakresie C01 IN VITRO. Dyspozycja `01a26010-33a4-7d21-9a4c-260fa2c2ba5a` przyjmuje historyczny zakres wydania Dashboard Development #1326 oraz wynik `N/D` dla dodatkowych zmian normatywnych BSDC, Launchera i manifestu. [Przyjęty pakiet O-06](https://github.com/profitia/project-history-repository/blob/78a214a67acd475a444c3b2f284b978761f359f1/reports/2026/12/10/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E5/O06/README.md)
+
+| Kryterium | Wynik |
+| --- | --- |
+| O-01–O-05 | **PASS** w przyjętym zakresie. Zachowano oryginały dowodów, granice E4 oraz historyczny zakres LKG i rollbacku wydania #1326. |
+| O-06 | **PASS — OWNER ACCEPTED**. Przyjęto istniejący runbook, AS-BUILT v1.0, exact authority i udokumentowane granice. |
+| E5-T01 | **ZAKOŃCZONY**. Rozliczono O-01–O-06 i zweryfikowano opublikowany runbook. |
+| E5-T02 | **ZAKOŃCZONY**. Utrwalono freeze, odczyt Karty, AS-BUILT i runbooka oraz decyzję Ownera. |
+| C01 | **OPERATIONALLY READY w zakresie IN VITRO od potwierdzonego formalnego `CLOSEOUT_COMPLETE`**. Do tego czasu zapis dokumentuje odbiór Ownera i otwartą czynność formalną. [Końcowy readback C01](https://github.com/profitia/project-history-repository/blob/main/reports/2026/12/10/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E5/CLOSEOUT/C01-FORMAL-CLOSEOUT.json) |
+
+| Punkt odniesienia | SHA | TREE |
+| --- | --- | --- |
+| R0 | `ef988d47e23cf45901c6d91663cece6f014183bd` | `910761ea6a1eec198708c969f4fad475a8f6b57c` |
+| Freeze implementacji C01 | `07d1982ba48048e652baa899ac15ee3431651bea` | `7aab6aab1ddbb8d7dd79573844bb1918732a7d0e` |
+| Freeze AS-BUILT v1.0 | `be324a5aff9c731a5cdb8e6347a794dc6897fd59` | `e85bb2ae17aa632f2f2f65f638bd9d7b896948e8` |
+| Przyjęta authority operacyjna i runbook | `c99c30d24ba3b93d1cca5031948180d330ea0bd9` | `8a385ddd561c5b1a3315f5fa540d68907a79f0a7` |
+
+**Runbook i kwalifikacja.** Opublikowany runbook ma SHA-256 `284390cafb9c46f6a1269e7d8a8734a6eebcce84431d3afc88f7a8b28a1fe734`. Chroniona integracja #1544 i wynikowe CI trzech profili przeszły. Natywny verifier i GSL potwierdzili oryginalny dowód SG2. Rozliczenie zachowuje historyczne odmowy, oddzielne freeze i dotychczasowe dowody E1–E5. [Runbook](https://github.com/profitia/SG-dev/blob/c99c30d24ba3b93d1cca5031948180d330ea0bd9/Canon/runbooks/parallel-development-workspaces-v1.md) · [Platform CI](https://github.com/profitia/SG-dev/actions/runs/48539834040/attempts/1)
+
+**Formalny closeout.** Istniejący task `BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E5` i PMOS `cmxh4ousa0000dl8u9zcl4mp4` są podstawą profilowego zamknięcia ARCHITECTURE Development i readbacku PHR. Zbiorcze rozliczenie czasu i kosztu jest częścią końcowego readbacku.
+
+**STOP przed E6.** E6 i C02 `NOT_STARTED / NOT_AUTHORIZED`. Walidacja biznesowa pozostaje w zakresie odrębnego C02.
+
+
 ## Bootstrap tej inicjatywy i przekazanie · F
 
 Po zatwierdzeniu właściwego zapisu użyj aktywnego Launchera URUCHOM BSDC v1.3 do utworzenia jednego roboczego PDR pod potwierdzoną ścieżką. Jeżeli PDR został już odczytany z GitHuba, użyj WZNÓW BSDC v1.3 pod tym samym initiativeId. Rejestracja i workspace wynikają dopiero z realnego odczytu i właściwej dyspozycji. Do pierwszego autoryzowanego E1 wystarcza istniejąca chroniona ścieżka Development z PMOS i exact governance. Właściwy wykonawca w izolowanym workspace odczytuje manifest i profile, ustala actual host conversation ID, wykonuje preflight, pmos:begin jeśli właściwy i ponowny preflight z require-begin. E1 nie wymaga produkcyjnego opracowania rezerwacji metodą, której ukończenie jest celem następcy. Jeśli aktywny mechanizm zwróci autentyczną rezerwację w swoim zakresie, zachować jej readback. Jej brak nie jest dowodem gotowości ani zgodą na sztuczne wypełnienie.
