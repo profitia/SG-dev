@@ -242,6 +242,20 @@ Koszt dodatkowy kwalifikacji E2 wyniósł 0 USD. Plan mieści jedną parę w 120
 
 **STOP przed E5.** E5 `NOT_STARTED / NOT_AUTHORIZED`.
 
+### Odbiór techniczny C01/E5 i stan O-06 · 10.12.2026
+
+| Zakres | Stan | Dowód i ciągłość |
+| --- | --- | --- |
+| E5-T01 | **CZĘŚCIOWY · O-01–O-05 PASS** | O-01–O-05 PASS. Niezależny odczyt pokrył rzeczywistą kwalifikację, izolowane recovery, historyczny konflikt i stosowalny przykład release z LKG i ścieżką rollbacku. Uzupełnienie runbooka oczekuje na chronioną publikację. [Macierz dowodów w AS-BUILT v1.0](https://github.com/profitia/SG-dev/blob/be324a5aff9c731a5cdb8e6347a794dc6897fd59/Canon/proposals/bsdc/ARCHITECTURE/bsdc-20261208-snapshot-sdk-parallel-development-as-built.md#rozliczenie-o-01o-06) |
+| E5-T02 | **CZĘŚCIOWY · O-06 HOLD** | Minimalna zmiana normatywna `N/D`. Utrwalono [AS-BUILT v1.0](https://github.com/profitia/SG-dev/blob/be324a5aff9c731a5cdb8e6347a794dc6897fd59/Canon/proposals/bsdc/ARCHITECTURE/bsdc-20261208-snapshot-sdk-parallel-development-as-built.md). Doprecyzowanie [istniejącego runbooka](../../../runbooks/parallel-development-workspaces-v1.md) wymaga przypięcia exact następcy i spójnego deskryptora SDK. Jawny odbiór Ownera następuje po publikacji i readbacku uzupełnienia. Profilowy closeout E5 pozostaje wymagany. |
+| C01/E5 | **CZĘŚCIOWY · O-06 HOLD** | Task `BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E5`, profil ARCHITECTURE Development, PMOS `cmxh4ousa0000dl8u9zcl4mp4`. Przyjęty wynik E4 i zakończone rejestracje zachowano. |
+
+**Freeze C01.** Stan implementacji `07d1982ba48048e652baa899ac15ee3431651bea`, TREE `7aab6aab1ddbb8d7dd79573844bb1918732a7d0e`. Wersja AS-BUILT v1.0 ma osobną dokładną rewizję dokumentacji `be324a5aff9c731a5cdb8e6347a794dc6897fd59`, TREE `e85bb2ae17aa632f2f2f65f638bd9d7b896948e8`. R0 `ef988d47e23cf45901c6d91663cece6f014183bd` zachowano. Protected publikacja nie wymaga nowej kwalifikacji hosted ani wydania produktu.
+
+**LCC.** Zakres przekazania operacyjnego obejmuje udowodniony lifecycle Development. Punkt odniesienia to freeze v1.0, odpowiedzialność prowadzącego jest w ARCHITECTURE, a obsługa Source i runtime pozostaje u właściwych ownerów. LCC pozostaje `NOT_STARTED` do odbioru i rzeczywistego przekazania zakresu. Walidacja piątki pozostaje zadaniem C02.
+
+**STOP przed E6.** E6 `NOT_STARTED / NOT_AUTHORIZED`.
+
 ## Bootstrap tej inicjatywy i przekazanie · F
 
 Po zatwierdzeniu właściwego zapisu użyj aktywnego Launchera URUCHOM BSDC v1.3 do utworzenia jednego roboczego PDR pod potwierdzoną ścieżką. Jeżeli PDR został już odczytany z GitHuba, użyj WZNÓW BSDC v1.3 pod tym samym initiativeId. Rejestracja i workspace wynikają dopiero z realnego odczytu i właściwej dyspozycji. Do pierwszego autoryzowanego E1 wystarcza istniejąca chroniona ścieżka Development z PMOS i exact governance. Właściwy wykonawca w izolowanym workspace odczytuje manifest i profile, ustala actual host conversation ID, wykonuje preflight, pmos:begin jeśli właściwy i ponowny preflight z require-begin. E1 nie wymaga produkcyjnego opracowania rezerwacji metodą, której ukończenie jest celem następcy. Jeśli aktywny mechanizm zwróci autentyczną rezerwację w swoim zakresie, zachować jej readback. Jej brak nie jest dowodem gotowości ani zgodą na sztuczne wypełnienie.
