@@ -36,7 +36,7 @@ import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {createAcgLegacyRecurringFixture} from '../../packages/platform-contracts/test/assistant-reservation-source.mjs'
 import {spawnSync, execFileSync} from 'node:child_process'
-import {SOURCE_HUB_UNIVERSAL_FIRST_PARTY_REVIEW,assertUniversalFirstPartyReviewEntry,SOURCE_HUB_CURRENT_E1_REVIEW,assertCurrentE1ReviewEntry,SOURCE_HUB_STAGE2A_REVIEW, assertTrustedContext, assertEnvironment, selectCandidate, assertArchitectureFiles, resolveCandidateAdmission, assertArchitectureCheckout, CONTROL_POLICY_FILES, assertCredentialMetadata, assertReceipt, assertPackagePolicy, assertManifestPolicy, assertLocalPackageSources, assertProof, controlPolicyDigest, operationContractProvenanceDigest, REPOSITORY, WORKFLOW, PRIVATE_PACKAGES, LOCAL_PACKAGES, CONTROLLED_CANDIDATE_PREFIXES, KRS_GOVERNANCE_REVIEW_FILES, ADP_GOVERNANCE_REVIEW, LIMITS_G1_GOVERNANCE_REVIEW, FRESH_REPORT_PRODUCER_REVIEW, PAYLOAD_CAPTURE_PRODUCER_REVIEW, READONLY_MISS_REPORT_PRODUCER_REVIEW, FRESH_FIXTURE_TEARDOWN_REVIEW, ROOT_ATOMIC_CLAIM_PRODUCER_REVIEW} from './controlled-package-ci.mjs'
+import {SOURCE_HUB_UNIVERSAL_FIRST_PARTY_REVIEW,assertUniversalFirstPartyReviewEntry,SOURCE_HUB_CURRENT_E1_REVIEW,assertCurrentE1ReviewEntry,SOURCE_HUB_STAGE2A_REVIEW, assertTrustedContext, assertEnvironment, selectCandidate, assertArchitectureFiles, resolveCandidateAdmission, verifyReconciledLegacyProofRefs, assertArchitectureCheckout, CONTROL_POLICY_FILES, assertCredentialMetadata, assertReceipt, assertPackagePolicy, assertManifestPolicy, assertLocalPackageSources, assertProof, controlPolicyDigest, operationContractProvenanceDigest, REPOSITORY, WORKFLOW, PRIVATE_PACKAGES, LOCAL_PACKAGES, CONTROLLED_CANDIDATE_PREFIXES, KRS_GOVERNANCE_REVIEW_FILES, ADP_GOVERNANCE_REVIEW, LIMITS_G1_GOVERNANCE_REVIEW, FRESH_REPORT_PRODUCER_REVIEW, PAYLOAD_CAPTURE_PRODUCER_REVIEW, READONLY_MISS_REPORT_PRODUCER_REVIEW, FRESH_FIXTURE_TEARDOWN_REVIEW, ROOT_ATOMIC_CLAIM_PRODUCER_REVIEW} from './controlled-package-ci.mjs'
 
 const sha = 'a'.repeat(40), other = 'b'.repeat(40)
 const context = () => ({repository: REPOSITORY, ref: 'refs/heads/main', workflowRef: `${REPOSITORY}/${WORKFLOW}@refs/heads/main`, event: 'workflow_dispatch', actor: 'profitia', triggeringActor: 'profitia', controlSha: sha})
@@ -4102,4 +4102,217 @@ test('GV-01b protected evidence binds original attempt, qualification PR and cur
   await verifyGv01bProofTarget(proof,run,receiver,request)
   await assert.rejects(()=>verifyGv01bProofTarget({...proof,candidatePr:candidatePr+1},run,receiver,request),/GV_01B_PROOF_PR_REJECTED/)
   await assert.rejects(()=>verifyGv01bProofTarget(proof,run,receiver,async()=>({data:{object:{sha:other}}})),/SOURCE_AUTHORITY_ADVANCED/)
+})
+
+// Real synthetic Git history: provider base -> approved Source; independent
+// accepted authority -> exact transport. No product source or hosted CI runs.
+function legacyProviderMetadataFixture({recordEdit = () => {}, candidateEdit = () => {}} = {}) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-provider-metadata-')))
+  const root = path.join(dir, 'authority'); fs.mkdirSync(root)
+  const git = (args, options = {}) => execFileSync('git', args, {cwd: root, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'],
+    env: {...process.env, GIT_AUTHOR_NAME: 'Synthetic CI', GIT_AUTHOR_EMAIL: 'ci@example.invalid', GIT_COMMITTER_NAME: 'Synthetic CI', GIT_COMMITTER_EMAIL: 'ci@example.invalid', ...options.env}, ...options}).trim()
+  const write = (p, value) => {fs.mkdirSync(path.dirname(path.join(root, p)), {recursive: true}); fs.writeFileSync(path.join(root, p), value)}
+  const file = 'apps/sg-runtime/lib/benchmark/provider-metadata-fixture.mjs'
+  const registry = 'Canon/registries/controlled-source-admissions-v1.json'
+  for (const p of ['Canon/registries/profitia-projects-v1.json', 'Canon/registries/current-architecture-baseline-v1.json']) write(p, fs.readFileSync(path.join(authorityRoot, p)))
+  write(file, 'export const synthetic = "before"\n'); write(registry, '{"schemaVersion":"1.0","records":[]}\n')
+  git(['init', '-q']); git(['add', '.']); git(['commit', '-qm', 'synthetic baseline']); const base = git(['rev-parse', 'HEAD'])
+  write(file, 'export const synthetic = "approved"\n'); git(['add', '.']); git(['commit', '-qm', 'synthetic approved source'])
+  const source = git(['rev-parse', 'HEAD']), blob = git(['rev-parse', source + ':' + file])
+  git(['checkout', '-q', '--detach', base])
+  const record = {id: 'SG2:synthetic-provider-metadata', status: 'ACTIVE', repository: REPOSITORY, actor: 'profitia', taskId: 'synthetic-provider-metadata',
+    approvalRef: 'synthetic-local-test-only', targetEnvironment: 'development', scope: 'SOURCE_VALIDATION_ONLY', sourceSha: source, baseSha: base,
+    validFrom: new Date(Date.now() - 60000).toISOString(), validUntil: new Date(Date.now() + 3600000).toISOString(),
+    files: [{path: file, blob, mode: '100644', status: 'modified', projectKey: 'SG2', owner: 'SG Runtime', surfaceId: 'SG2-BASE-001'}]}
+  recordEdit(record)
+  write(registry, JSON.stringify({schemaVersion: '1.0', records: [record]})); write('docs/synthetic-authority.txt', 'already accepted authority change\n')
+  git(['add', '.']); git(['commit', '-qm', 'synthetic authority with accepted record']); const control = git(['rev-parse', 'HEAD'])
+  const index = path.join(dir, 'candidate.index'), env = {...process.env, GIT_INDEX_FILE: index}
+  const indexGit = args => git(args, {env})
+  indexGit(['read-tree', control]); indexGit(['update-index', '--add', '--cacheinfo', '100644,' + blob + ',' + file])
+  candidateEdit({indexGit, file, blob, hash: bytes => git(['hash-object', '-w', '--stdin'], {input: bytes})})
+  const tree = indexGit(['write-tree']), head = git(['commit-tree', tree, '-p', control, '-p', source, '-m', 'synthetic source-preserving transport'])
+  fs.unlinkSync(index)
+  const files = ref => git(['diff', '--name-status', '--no-renames', ref, head]).split('\n').filter(Boolean).map(line => {
+    const [status, filename] = line.split('\t'); return {filename, status: ({A:'added',M:'modified',D:'removed',T:'changed'})[status], sha: status === 'D' ? '0'.repeat(40) : git(['rev-parse', head + ':' + filename])}
+  })
+  const providerFiles = files(base), physicalFiles = files(control)
+  const candidate = {...pr(), id: 7001, number: 1550, changed_files: providerFiles.length, user: {login: 'profitia', id: 7},
+    base: {...pr().base, sha: base, repo: {...pr().base.repo, id: 42}}, head: {...pr().head, sha: head, ref: 'sg2/synthetic-provider-metadata', repo: {...pr().head.repo, id: 42}}}
+  const ctx = {...context(), controlSha: control}
+  const calls = [], counts = new Map()
+  const request = async endpoint => {
+    calls.push(endpoint); const n = (counts.get(endpoint) ?? 0) + 1; counts.set(endpoint, n)
+    if (endpoint === `repos/${REPOSITORY}/git/ref/heads/main`) return {data: {ref: 'refs/heads/main', object: {type: 'commit', sha: control}}}
+    if (endpoint === `repos/${REPOSITORY}`) return {data: {id: 42, full_name: REPOSITORY, owner: {login: 'profitia', id: 7}}}
+    const page = /\/files\?per_page=100&page=([1-4])$/.exec(endpoint)
+    if (page) return {data: structuredClone(providerFiles.slice((+page[1] - 1) * 100, +page[1] * 100))}
+    assert.equal(endpoint, `repos/${REPOSITORY}/pulls/1550`)
+    return {data: structuredClone(candidate)}
+  }
+  return {dir, root, base, source, control, tree, head, blob, file, registry, record, candidate, ctx, providerFiles, physicalFiles, calls, counts, request,
+    git, close: () => fs.rmSync(dir, {recursive: true, force: true})}
+}
+async function withLegacyProviderFixture(options, run) {
+  const f = legacyProviderMetadataFixture(options), previous = process.env.SOURCE_ADMISSION_ID
+  process.env.SOURCE_ADMISSION_ID = f.record.id
+  try {return await run(f)} finally {if (previous === undefined) delete process.env.SOURCE_ADMISSION_ID; else process.env.SOURCE_ADMISSION_ID = previous; f.close()}
+}
+
+test('legacy provider metadata: exact Git reconciliation accounts for every accepted-authority-only path', async () => {
+  await withLegacyProviderFixture({}, async f => {
+    const answer = await resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root)
+    assert.equal(answer.admission.kind, 'TRUSTED_RECORD'); assert.deepEqual(answer.admission.files, f.physicalFiles)
+    assert.equal(answer.admission.providerMetadata.providerBaseSha, f.base)
+    assert.equal(answer.admission.providerMetadata.effectiveBaseSha, f.control)
+    assert.deepEqual(answer.admission.providerMetadata.acceptedAuthorityOnly.map(f => f.filename).sort(), [f.registry, 'docs/synthetic-authority.txt'].sort())
+    assert.equal(f.counts.get(`repos/${REPOSITORY}/git/ref/heads/main`), 2)
+    assert.equal(f.counts.get(`repos/${REPOSITORY}/pulls/1550`), 3)
+    assert.equal(f.counts.get(`repos/${REPOSITORY}/pulls/1550/files?per_page=100&page=1`), 2)
+    const candidateRoot = path.join(f.dir, 'candidate')
+    f.git(['worktree', 'add', '--quiet', '--detach', candidateRoot, f.head])
+    try {
+      assertArchitectureCheckout(candidateRoot, f.head, answer.admission, f.root)
+      assert.throws(() => assertArchitectureCheckout(candidateRoot, f.head, {...answer.admission, providerMetadata: {...answer.admission.providerMetadata, sourceAdmissionDigest: 'a'.repeat(64)}}, f.root), /SOURCE_ADMISSION_CHANGED_DURING_RESOLUTION/)
+    } finally {f.git(['worktree', 'remove', '--force', candidateRoot])}
+  })
+})
+
+test('legacy provider metadata: current-base LEGACY and NATIVE paths preserve their original resolution contract', async t => {
+  for (const native of [false, true]) await t.test(native ? 'native current-base' : 'legacy current-base', () => withLegacyProviderFixture({recordEdit: r => {if (native) r.sdkIdentityBinding = {synthetic: true}}}, async f => {
+    f.candidate.base.sha = f.control; f.candidate.changed_files = f.physicalFiles.length
+    const request = endpoint => endpoint.includes('/files?') ? Promise.resolve({data: structuredClone(f.physicalFiles)}) : f.request(endpoint)
+    const a = await resolveCandidateAdmission(f.ctx, '1550', f.head, request, f.root)
+    assert.deepEqual(a.admission, {kind: 'TRUSTED_RECORD', recordId: f.record.id, actor: 'profitia', baseSha: f.control, files: f.physicalFiles})
+    assert.equal(f.calls.length, 2, 'existing two PR metadata reads; no reconciliation calls')
+  }))
+  await t.test('native stale-base retains original denial', () => withLegacyProviderFixture({recordEdit: r => {r.sdkIdentityBinding = {synthetic: true}}}, async f => {
+    await assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root), /SOURCE_AUTHORITY_ADVANCED/)
+    assert(!f.calls.some(c => c.endsWith('/git/ref/heads/main')))
+  }))
+})
+
+test('legacy provider metadata: exact main, PR, repository, actor and complete-list fences fail closed', async t => {
+  const cases = [
+    ['main advanced on first read', (f, e, r, n) => {if (e.endsWith('/git/ref/heads/main')) r.data.object.sha = other}],
+    ['main advanced on final read', (f, e, r, n) => {if (e.endsWith('/git/ref/heads/main') && n === 2) r.data.object.sha = other}],
+    ['wrong main ref', (f, e, r) => {if (e.endsWith('/git/ref/heads/main')) r.data.ref = 'refs/tags/main'}],
+    ['head changes on final PR read', (f, e, r, n) => {if (e.endsWith('/pulls/1550') && n === 3) r.data.head.sha = other}],
+    ['PR number mismatch', (f, e, r) => {if (e.endsWith('/pulls/1550')) r.data.number++}],
+    ['PR identity changes', (f, e, r, n) => {if (e.endsWith('/pulls/1550') && n === 3) r.data.id++}],
+    ['actor changes', (f, e, r, n) => {if (e.endsWith('/pulls/1550') && n === 3) r.data.user.login = 'attacker'}],
+    ['foreign repository ID', (f, e, r) => {if (e.endsWith('/pulls/1550')) r.data.head.repo.id++}],
+    ['foreign target', (f, e, r) => {if (e.endsWith('/pulls/1550')) r.data.base.ref = 'staging'}],
+    ['changed provider base', (f, e, r, n) => {if (e.endsWith('/pulls/1550') && n === 3) r.data.base.sha = f.control}],
+    ['truncated provider list', (f, e, r) => {if (e.includes('/files?')) r.data.pop()}],
+    ['duplicate provider list', (f, e, r) => {if (e.includes('/files?')) r.data[0] = r.data[1]}],
+    ['changed provider list', (f, e, r, n) => {if (e.includes('/files?') && n === 2) r.data[0].sha = other}],
+    ['forged accepted-authority extra', (f, e, r) => {if (e.includes('/files?')) r.data.find(x => x.filename === 'docs/synthetic-authority.txt').sha = other}],
+    ['unexpected path', (f, e, r) => {if (e.includes('/files?')) r.data[0].filename = 'apps/sg-runtime/unapproved.mjs'}],
+    ['rename metadata', (f, e, r) => {if (e.includes('/files?')) r.data[0].previous_filename = 'other.mjs'}],
+    ['removed metadata', (f, e, r) => {if (e.includes('/files?')) r.data[0].status = 'removed'}],
+    ['source revoked during resolution', (f, e, r, n) => {if (e.endsWith('/git/ref/heads/main') && n === 2) fs.writeFileSync(path.join(f.root, f.registry), JSON.stringify({schemaVersion:'1.0', records:[{...f.record,status:'REVOKED'}]}))}]
+  ]
+  for (const [name, mutate] of cases) await t.test(name, () => withLegacyProviderFixture({}, async f => {
+    const request = async endpoint => {const result = await f.request(endpoint); mutate(f, endpoint, result, f.counts.get(endpoint)); return result}
+    await assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, request, f.root))
+  }))
+  await t.test('unavailable independent main read', () => withLegacyProviderFixture({}, f => assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, async e => {if (e.endsWith('/git/ref/heads/main')) throw Error('unavailable'); return f.request(e)}, f.root))))
+})
+
+test('legacy provider metadata: unapproved physical changes and invalid admission never reconcile', async t => {
+  const mutations = [
+    ['additional physical path', x => x.indexGit(['update-index','--add','--cacheinfo','100644,'+x.blob+',apps/sg-runtime/unapproved.mjs'])],
+    ['changed physical blob', x => x.indexGit(['update-index','--cacheinfo','100644,'+x.hash('unapproved bytes\n')+','+x.file])],
+    ['deleted physical source', x => x.indexGit(['update-index','--force-remove',x.file])],
+    ['physical mode drift', x => x.indexGit(['update-index','--cacheinfo','100755,'+x.blob+','+x.file])],
+    ['physical rename', x => {x.indexGit(['update-index','--force-remove',x.file]); x.indexGit(['update-index','--add','--cacheinfo','100644,'+x.blob+',apps/sg-runtime/renamed.mjs'])}],
+    ['accepted-authority extra overwritten', x => x.indexGit(['update-index','--cacheinfo','100644,'+x.blob+',docs/synthetic-authority.txt'])]
+  ]
+  for (const [name, candidateEdit] of mutations) await t.test(name, () => withLegacyProviderFixture({candidateEdit}, f => assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root))))
+  const records = [
+    ['expired record', r => r.validUntil = new Date(Date.now()-1000).toISOString()],
+    ['revoked record', r => r.status = 'REVOKED'], ['foreign actor', r => r.actor = 'attacker'],
+    ['foreign repository', r => r.repository = 'other/repository'], ['foreign environment', r => r.targetEnvironment = 'staging'],
+    ['source lineage mismatch', r => r.sourceSha = other], ['routing drift', r => r.files[0].owner = 'Foreign Owner']
+  ]
+  for (const [name, recordEdit] of records) await t.test(name, () => withLegacyProviderFixture({recordEdit}, f => assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root))))
+})
+
+test('legacy provider metadata: current authority ancestry and continued validity are mandatory', async t => {
+  await t.test('candidate omits a newer accepted main', () => withLegacyProviderFixture({}, async f => {
+    fs.writeFileSync(path.join(f.root, 'docs/later-authority.txt'), 'new independent authority\n')
+    f.git(['add', '.']); f.git(['commit', '-qm', 'later synthetic accepted main'])
+    f.ctx.controlSha = f.git(['rev-parse', 'HEAD'])
+    const request = async e => {const r = await f.request(e); if (e.endsWith('/git/ref/heads/main')) r.data.object.sha = f.ctx.controlSha; return r}
+    await assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, request, f.root), /SOURCE_BASE_OR_LINEAGE_REJECTED/)
+  }))
+  await t.test('provider base is not trusted main history', () => withLegacyProviderFixture({}, async f => {
+    f.candidate.base.sha = f.source
+    await assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root), /SOURCE_BASE_OR_LINEAGE_REJECTED/)
+  }))
+  await t.test('source symlink mode cannot reconcile', () => withLegacyProviderFixture({candidateEdit: x => x.indexGit(['update-index','--cacheinfo','120000,'+x.blob+','+x.file])}, f => assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root), /SOURCE_GIT_DIFF_REJECTED/)))
+  await t.test('source expires between independent reads', async child => {
+    const now = Date.now(); child.mock.timers.enable({apis: ['Date'], now})
+    await withLegacyProviderFixture({}, async f => {
+      const request = async e => {const r = await f.request(e); if (e.endsWith('/git/ref/heads/main') && f.counts.get(e) === 2) child.mock.timers.setTime(now + 3600001); return r}
+      await assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, request, f.root), /SOURCE_ADMISSION_EXPIRED/)
+    })
+  })
+})
+
+test('legacy provider proof: post-execution refs are independently fenced without credentials', async t => {
+  await t.test('fresh public refs match the exact resolved source', () => withLegacyProviderFixture({}, async f => {
+    const answer = await resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root)
+    f.calls.length = 0; f.counts.clear()
+    assert.equal(await verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission}, f.record, f.request), true)
+    assert.deepEqual(f.calls, [`repos/${REPOSITORY}/git/ref/heads/main`,`repos/${REPOSITORY}/pulls/1550`,`repos/${REPOSITORY}/git/ref/heads/main`])
+  }))
+  for (const [name, mutate] of [
+    ['main moved after tests', (e,r,n) => {if(e.endsWith('/git/ref/heads/main'))r.data.object.sha=other}],
+    ['main moved while reading final HEAD', (e,r,n) => {if(e.endsWith('/git/ref/heads/main')&&n===2)r.data.object.sha=other}],
+    ['HEAD moved after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.head.sha=other}],
+    ['PR replaced after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.id++}],
+    ['PR closed after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.state='closed'}],
+    ['actor changed after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.user.login='foreign'}],
+    ['repository changed after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.head.repo.id++}]
+  ]) await t.test(name, () => withLegacyProviderFixture({}, async f => {
+    const answer = await resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root);f.counts.clear()
+    const request = async e => {const r=await f.request(e);mutate(e,r,f.counts.get(e));return r}
+    await assert.rejects(() => verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record,request))
+  }))
+  await t.test('credential-bearing proof phase performs no public request', () => withLegacyProviderFixture({}, async f => {
+    const answer=await resolveCandidateAdmission(f.ctx,'1550',f.head,f.request,f.root),old=process.env.GH_TOKEN
+    try{process.env.GH_TOKEN='synthetic-present-not-a-credential';await assert.rejects(()=>verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record,()=>assert.fail('no I/O with credentials')),/CREDENTIAL_PRESENT_IN_EXECUTION_PHASE/)}
+    finally{if(old===undefined)delete process.env.GH_TOKEN;else process.env.GH_TOKEN=old}
+  }))
+  await t.test('unreconciled LEGACY and NATIVE keep their no-public-read path', async () => {
+    for(const record of [undefined,{sdkIdentityBinding:{synthetic:true}}])assert.equal(await verifyReconciledLegacyProofRefs({admission:{kind:'TRUSTED_RECORD'}},record,()=>assert.fail('unchanged path must not read')),false)
+  })
+  await t.test('default public client has fixed endpoints, timeout and no Authorization', async child => withLegacyProviderFixture({}, async f => {
+    const answer=await resolveCandidateAdmission(f.ctx,'1550',f.head,f.request,f.root),calls=[]
+    child.mock.method(globalThis,'fetch',async(url,options)=>{
+      assert(url.startsWith('https://api.github.com/repos/profitia/SG-dev/'));assert.equal(options.redirect,'error');assert(options.signal instanceof AbortSignal)
+      assert(!Object.keys(options.headers).some(k=>k.toLowerCase()==='authorization'));assert.equal(options.headers['Cache-Control'],'no-cache');calls.push(url)
+      const endpoint=url.slice('https://api.github.com/'.length),r=await f.request(endpoint);return new Response(JSON.stringify(r.data),{status:200})
+    })
+    assert.equal(await verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record),true);assert.equal(calls.length,3)
+  }))
+  await t.test('unavailable public ref never falls back to a token', async child => withLegacyProviderFixture({}, async f => {
+    const answer=await resolveCandidateAdmission(f.ctx,'1550',f.head,f.request,f.root)
+    child.mock.method(globalThis,'fetch',async()=>new Response('{}',{status:403}))
+    await assert.rejects(()=>verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record),/SOURCE_PUBLIC_REF_UNAVAILABLE/)
+  }))
+  await t.test('oversized public response fails closed', async child => withLegacyProviderFixture({}, async f => {
+    const answer=await resolveCandidateAdmission(f.ctx,'1550',f.head,f.request,f.root)
+    child.mock.method(globalThis,'fetch',async()=>new Response('x'.repeat(512*1024+1),{status:200}))
+    await assert.rejects(()=>verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record),/SOURCE_PUBLIC_REF_RESPONSE_REJECTED/)
+  }))
+  // The actual emitter must await this guard before touching proof.json and
+  // repeat immutable source/execution checks after the asynchronous reads.
+  const source=fs.readFileSync(path.join(authorityRoot,'scripts/governance/controlled-package-ci.mjs'),'utf8'),body=source.slice(source.indexOf('async function proof() {'))
+  const guard=body.indexOf('await verifyReconciledLegacyProofRefs(state, sourceRecord)'),write=body.indexOf("fs.writeFileSync(path.join(directory,'proof.json')")
+  assert(guard>0&&guard<write);assert(body.indexOf('const fresh = checkCandidate()',guard)<write)
+  assert(body.indexOf('assertPristineSourceInput(candidateRoot(),state.sha)',guard)<write)
+  assert(body.indexOf('assertExecutionCheckout(process.env.EXECUTION_ROOT,candidateRoot(),state,process.env.RUNNER_TEMP)',guard)<write)
 })
