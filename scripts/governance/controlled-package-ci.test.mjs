@@ -36,7 +36,7 @@ import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {createAcgLegacyRecurringFixture} from '../../packages/platform-contracts/test/assistant-reservation-source.mjs'
 import {spawnSync, execFileSync} from 'node:child_process'
-import {SOURCE_HUB_UNIVERSAL_FIRST_PARTY_REVIEW,assertUniversalFirstPartyReviewEntry,SOURCE_HUB_CURRENT_E1_REVIEW,assertCurrentE1ReviewEntry,SOURCE_HUB_STAGE2A_REVIEW, assertTrustedContext, assertEnvironment, selectCandidate, assertArchitectureFiles, resolveCandidateAdmission, assertArchitectureCheckout, CONTROL_POLICY_FILES, assertCredentialMetadata, assertReceipt, assertPackagePolicy, assertManifestPolicy, assertLocalPackageSources, assertProof, controlPolicyDigest, operationContractProvenanceDigest, REPOSITORY, WORKFLOW, PRIVATE_PACKAGES, LOCAL_PACKAGES, CONTROLLED_CANDIDATE_PREFIXES, KRS_GOVERNANCE_REVIEW_FILES, ADP_GOVERNANCE_REVIEW, LIMITS_G1_GOVERNANCE_REVIEW, FRESH_REPORT_PRODUCER_REVIEW, PAYLOAD_CAPTURE_PRODUCER_REVIEW, READONLY_MISS_REPORT_PRODUCER_REVIEW, FRESH_FIXTURE_TEARDOWN_REVIEW, ROOT_ATOMIC_CLAIM_PRODUCER_REVIEW} from './controlled-package-ci.mjs'
+import {SOURCE_HUB_UNIVERSAL_FIRST_PARTY_REVIEW,assertUniversalFirstPartyReviewEntry,SOURCE_HUB_CURRENT_E1_REVIEW,assertCurrentE1ReviewEntry,SOURCE_HUB_STAGE2A_REVIEW, assertTrustedContext, assertEnvironment, selectCandidate, assertArchitectureFiles, resolveCandidateAdmission, verifyReconciledLegacyProofRefs, assertArchitectureCheckout, CONTROL_POLICY_FILES, assertCredentialMetadata, assertReceipt, assertPackagePolicy, assertManifestPolicy, assertLocalPackageSources, assertProof, controlPolicyDigest, operationContractProvenanceDigest, REPOSITORY, WORKFLOW, PRIVATE_PACKAGES, LOCAL_PACKAGES, CONTROLLED_CANDIDATE_PREFIXES, KRS_GOVERNANCE_REVIEW_FILES, ADP_GOVERNANCE_REVIEW, LIMITS_G1_GOVERNANCE_REVIEW, FRESH_REPORT_PRODUCER_REVIEW, PAYLOAD_CAPTURE_PRODUCER_REVIEW, READONLY_MISS_REPORT_PRODUCER_REVIEW, FRESH_FIXTURE_TEARDOWN_REVIEW, ROOT_ATOMIC_CLAIM_PRODUCER_REVIEW} from './controlled-package-ci.mjs'
 
 const sha = 'a'.repeat(40), other = 'b'.repeat(40)
 const context = () => ({repository: REPOSITORY, ref: 'refs/heads/main', workflowRef: `${REPOSITORY}/${WORKFLOW}@refs/heads/main`, event: 'workflow_dispatch', actor: 'profitia', triggeringActor: 'profitia', controlSha: sha})
@@ -4259,4 +4259,60 @@ test('legacy provider metadata: current authority ancestry and continued validit
       await assert.rejects(() => resolveCandidateAdmission(f.ctx, '1550', f.head, request, f.root), /SOURCE_ADMISSION_EXPIRED/)
     })
   })
+})
+
+test('legacy provider proof: post-execution refs are independently fenced without credentials', async t => {
+  await t.test('fresh public refs match the exact resolved source', () => withLegacyProviderFixture({}, async f => {
+    const answer = await resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root)
+    f.calls.length = 0; f.counts.clear()
+    assert.equal(await verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission}, f.record, f.request), true)
+    assert.deepEqual(f.calls, [`repos/${REPOSITORY}/git/ref/heads/main`,`repos/${REPOSITORY}/pulls/1550`,`repos/${REPOSITORY}/git/ref/heads/main`])
+  }))
+  for (const [name, mutate] of [
+    ['main moved after tests', (e,r,n) => {if(e.endsWith('/git/ref/heads/main'))r.data.object.sha=other}],
+    ['main moved while reading final HEAD', (e,r,n) => {if(e.endsWith('/git/ref/heads/main')&&n===2)r.data.object.sha=other}],
+    ['HEAD moved after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.head.sha=other}],
+    ['PR replaced after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.id++}],
+    ['PR closed after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.state='closed'}],
+    ['actor changed after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.user.login='foreign'}],
+    ['repository changed after tests', (e,r) => {if(e.endsWith('/pulls/1550'))r.data.head.repo.id++}]
+  ]) await t.test(name, () => withLegacyProviderFixture({}, async f => {
+    const answer = await resolveCandidateAdmission(f.ctx, '1550', f.head, f.request, f.root);f.counts.clear()
+    const request = async e => {const r=await f.request(e);mutate(e,r,f.counts.get(e));return r}
+    await assert.rejects(() => verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record,request))
+  }))
+  await t.test('credential-bearing proof phase performs no public request', () => withLegacyProviderFixture({}, async f => {
+    const answer=await resolveCandidateAdmission(f.ctx,'1550',f.head,f.request,f.root),old=process.env.GH_TOKEN
+    try{process.env.GH_TOKEN='synthetic-present-not-a-credential';await assert.rejects(()=>verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record,()=>assert.fail('no I/O with credentials')),/CREDENTIAL_PRESENT_IN_EXECUTION_PHASE/)}
+    finally{if(old===undefined)delete process.env.GH_TOKEN;else process.env.GH_TOKEN=old}
+  }))
+  await t.test('unreconciled LEGACY and NATIVE keep their no-public-read path', async () => {
+    for(const record of [undefined,{sdkIdentityBinding:{synthetic:true}}])assert.equal(await verifyReconciledLegacyProofRefs({admission:{kind:'TRUSTED_RECORD'}},record,()=>assert.fail('unchanged path must not read')),false)
+  })
+  await t.test('default public client has fixed endpoints, timeout and no Authorization', async child => withLegacyProviderFixture({}, async f => {
+    const answer=await resolveCandidateAdmission(f.ctx,'1550',f.head,f.request,f.root),calls=[]
+    child.mock.method(globalThis,'fetch',async(url,options)=>{
+      assert(url.startsWith('https://api.github.com/repos/profitia/SG-dev/'));assert.equal(options.redirect,'error');assert(options.signal instanceof AbortSignal)
+      assert(!Object.keys(options.headers).some(k=>k.toLowerCase()==='authorization'));calls.push(url)
+      const endpoint=url.slice('https://api.github.com/'.length),r=await f.request(endpoint);return new Response(JSON.stringify(r.data),{status:200})
+    })
+    assert.equal(await verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record),true);assert.equal(calls.length,3)
+  }))
+  await t.test('unavailable public ref never falls back to a token', async child => withLegacyProviderFixture({}, async f => {
+    const answer=await resolveCandidateAdmission(f.ctx,'1550',f.head,f.request,f.root)
+    child.mock.method(globalThis,'fetch',async()=>new Response('{}',{status:403}))
+    await assert.rejects(()=>verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record),/SOURCE_PUBLIC_REF_UNAVAILABLE/)
+  }))
+  await t.test('oversized public response fails closed', async child => withLegacyProviderFixture({}, async f => {
+    const answer=await resolveCandidateAdmission(f.ctx,'1550',f.head,f.request,f.root)
+    child.mock.method(globalThis,'fetch',async()=>new Response('x'.repeat(512*1024+1),{status:200}))
+    await assert.rejects(()=>verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record),/SOURCE_PUBLIC_REF_RESPONSE_REJECTED/)
+  }))
+  // The actual emitter must await this guard before touching proof.json and
+  // repeat immutable source/execution checks after the asynchronous reads.
+  const source=fs.readFileSync(path.join(authorityRoot,'scripts/governance/controlled-package-ci.mjs'),'utf8'),body=source.slice(source.indexOf('async function proof() {'))
+  const guard=body.indexOf('await verifyReconciledLegacyProofRefs(state, sourceRecord)'),write=body.indexOf("fs.writeFileSync(path.join(directory,'proof.json')")
+  assert(guard>0&&guard<write);assert(body.indexOf('const fresh = checkCandidate()',guard)<write)
+  assert(body.indexOf('assertPristineSourceInput(candidateRoot(),state.sha)',guard)<write)
+  assert(body.indexOf('assertExecutionCheckout(process.env.EXECUTION_ROOT,candidateRoot(),state,process.env.RUNNER_TEMP)',guard)<write)
 })
