@@ -7909,6 +7909,95 @@ export function selectCandidate(context, pr, expectedSha, {files, repositoryRoot
   return expectedSha
 }
 
+// A legacy Source can outlive GitHub's stored PR comparison base. Reconcile
+// only immutable Git facts; no provider path, status or blob is silently ignored.
+// Native SDK-bound records keep their existing exact-base path.
+async function reconcileLegacySourceMetadata(c, number, expectedSha, before, current, files, record, request, repositoryRoot) {
+  const readGit = args => execFileSync('git', args, {cwd: repositoryRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 8 * 1024 * 1024})
+  const same = (a, b) => sourceAdmissionDigest(a) === sourceAdmissionDigest(b)
+  const mainRef = async () => {
+    const {data} = await request(`repos/${REPOSITORY}/git/ref/heads/main`)
+    if (data?.ref !== 'refs/heads/main' || data.object?.type !== 'commit' || data.object.sha !== c.controlSha) fail('SOURCE_AUTHORITY_ADVANCED')
+  }
+  if (Object.hasOwn(record, 'sdkIdentityBinding') || Number(number) !== current.number
+    || !Number.isSafeInteger(current.id) || current.id < 1 || !shaPattern.test(current.base.sha ?? '')
+    || !same(before, current)) fail('SOURCE_PROVIDER_METADATA_REJECTED')
+  await mainRef()
+  const {data: repository} = await request(`repos/${REPOSITORY}`)
+  if (repository?.full_name !== REPOSITORY || !Number.isSafeInteger(repository.id) || repository.id < 1
+    || repository.owner?.login !== c.actor || !Number.isSafeInteger(repository.owner?.id)
+    || current.base.repo.id !== repository.id || current.head.repo.id !== repository.id
+    || current.user.id !== repository.owner.id) fail('SOURCE_PROVIDER_IDENTITY_REJECTED')
+  if (readGit(['rev-parse', 'HEAD']).trim() !== c.controlSha) fail('SOURCE_CONTROL_CHECKOUT_MISMATCH')
+  for (const [ancestor, head] of [[record.baseSha, record.sourceSha], [record.sourceSha, expectedSha],
+    [record.baseSha, c.controlSha], [c.controlSha, expectedSha], [current.base.sha, c.controlSha]]) {
+    try {readGit(['merge-base', '--is-ancestor', ancestor, head])} catch {fail('SOURCE_BASE_OR_LINEAGE_REJECTED')}
+  }
+  const digest = sourceAdmissionDigest(record)
+  const committed = JSON.parse(readGit(['show', c.controlSha + ':Canon/registries/controlled-source-admissions-v1.json']))
+  if (!Array.isArray(committed.records) || committed.records.filter(r => r?.id === record.id).length !== 1
+    || !same(committed.records.find(r => r.id === record.id), record)) fail('SOURCE_ADMISSION_CHANGED_DURING_RESOLUTION')
+  const delta = base => {
+    const fields = readGit(['diff', '--raw', '--no-abbrev', '--no-renames', '-z', base, expectedSha]).split('\0')
+    if (fields.pop() !== '' || fields.length % 2) fail('SOURCE_GIT_DIFF_REJECTED')
+    const result = []
+    for (let i = 0; i < fields.length; i += 2) {
+      const match = /^:([0-9]{6}) ([0-9]{6}) ([a-f0-9]{40}) ([a-f0-9]{40}) ([AM])$/.exec(fields[i])
+      const filename = fields[i + 1]
+      if (!match || !/^[a-zA-Z0-9_.@/\[\]-]+$/.test(filename) || filename.startsWith('/')
+        || filename.split('/').some(p => !p || p === '.' || p === '..')
+        || !['100644', '100755'].includes(match[2]) || result.some(f => f.filename === filename)) fail('SOURCE_GIT_DIFF_REJECTED')
+      result.push({filename, status: match[5] === 'A' ? 'added' : 'modified', sha: match[4], mode: match[2]})
+      if (result.length > 300) fail('SOURCE_GIT_DIFF_REJECTED')
+    }
+    return result
+  }
+  const historical = delta(current.base.sha), physical = delta(c.controlSha)
+  if (files.length !== current.changed_files || historical.length !== files.length
+    || new Set(files.map(f => f.filename)).size !== files.length) fail('SOURCE_PROVIDER_FILES_REJECTED')
+  for (const file of files) {
+    const expected = historical.find(f => f.filename === file.filename)
+    if (!expected || file.sha !== expected.sha || file.status !== expected.status
+      || Object.hasOwn(file, 'previous_filename')) fail('SOURCE_PROVIDER_FILES_REJECTED')
+  }
+  const acceptedAuthorityOnly = []
+  for (const file of historical) {
+    const effect = physical.find(f => f.filename === file.filename)
+    if (effect) {
+      if (!same(effect, file)) fail('SOURCE_PROVIDER_DIFF_UNEXPLAINED')
+    } else {
+      const entry = readGit(['ls-tree', '-z', c.controlSha, '--', file.filename])
+      if (entry !== `${file.mode} blob ${file.sha}\t${file.filename}\0`) fail('SOURCE_PROVIDER_DIFF_UNEXPLAINED')
+      acceptedAuthorityOnly.push(file)
+    }
+  }
+  if (physical.some(f => !historical.some(h => same(f, h))) || physical.length !== record.files.length) fail('SOURCE_PROVIDER_DIFF_UNEXPLAINED')
+  for (const file of physical) {
+    const entry = record.files.find(e => e.path === file.filename)
+    if (!entry || entry.mode !== file.mode || entry.blob !== file.sha || entry.status !== file.status) fail('SOURCE_GIT_DIFF_REJECTED')
+  }
+  // Re-read the complete provider list, not only its count. The third PR read
+  // fences both paginations; re-read actual main and the selected trusted row.
+  const again = []
+  for (let page = 1; page <= 4; page++) {
+    const {data: batch} = await request(`repos/${REPOSITORY}/pulls/${number}/files?per_page=100&page=${page}`)
+    if (!Array.isArray(batch) || batch.length > 100) fail('SOURCE_PROVIDER_FILES_REJECTED')
+    again.push(...batch)
+    if (again.length > 300) fail('SOURCE_PROVIDER_FILES_REJECTED')
+    if (batch.length < 100) break
+  }
+  const {data: final} = await request(`repos/${REPOSITORY}/pulls/${number}`)
+  candidateFamily(c, final, expectedSha)
+  if (!same(current, final) || !same(files, again)) fail('CANDIDATE_CHANGED_DURING_RESOLUTION')
+  await mainRef()
+  if (readGit(['rev-parse', 'HEAD']).trim() !== c.controlSha
+    || sourceAdmissionDigest(trustedAdmissionById(record.id, repositoryRoot)) !== digest) fail('SOURCE_ADMISSION_CHANGED_DURING_RESOLUTION')
+  return {files: physical.map(({filename, status, sha}) => ({filename, status, sha})),
+    providerMetadata: {providerBaseSha: current.base.sha, effectiveBaseSha: c.controlSha,
+      providerPrSha256: sourceAdmissionDigest(current), providerFilesSha256: sourceAdmissionDigest(files),
+      sourceAdmissionDigest: digest, acceptedAuthorityOnly}}
+}
+
 export async function resolveCandidateAdmission(c, number, expectedSha, request = api, repositoryRoot = controlRoot()) {
   assertTrustedContext(c)
   if (number && !/^[1-9][0-9]*$/.test(number)) fail('PR_NUMBER_REJECTED')
@@ -7940,9 +8029,16 @@ export async function resolveCandidateAdmission(c, number, expectedSha, request 
   }
   if(expectedSha===GV_01B_REVIEW.sourceSha&&(sourceRecord||current.number!==Number(number)))fail('GV_01B_SOURCE_IDENTITY_REJECTED')
   if (sourceRecord) {
-    if (current.base.sha !== c.controlSha) fail('SOURCE_AUTHORITY_ADVANCED')
-    assertSourceAdmission(sourceRecord,{repository:REPOSITORY,actor:current.user.login,candidateSha:expectedSha,currentMainSha:c.controlSha,files},repositoryRoot,Date.now(),currentSdkSourceAdmissionPolicy(sourceRecord,repositoryRoot))
-    return {sha:expectedSha,admission:{kind:'TRUSTED_RECORD',recordId:sourceRecord.id,actor:current.user.login,baseSha:c.controlSha,files:files.map(({filename,status,sha})=>({filename,status,sha}))}}
+    let admittedFiles = files, providerMetadata
+    if (current.base.sha !== c.controlSha) {
+      if (Object.hasOwn(sourceRecord, 'sdkIdentityBinding')) fail('SOURCE_AUTHORITY_ADVANCED')
+      // Validate identity, time and routing before reconciling any provider drift.
+      assertSourceAdmission(sourceRecord,{repository:REPOSITORY,actor:current.user.login,candidateSha:expectedSha,currentMainSha:c.controlSha,files:sourceRecord.files?.map(f=>({filename:f.path,status:f.status,sha:f.blob}))},repositoryRoot,Date.now(),currentSdkSourceAdmissionPolicy(sourceRecord,repositoryRoot))
+      const reconciled = await reconcileLegacySourceMetadata(c, number, expectedSha, pr, current, files, sourceRecord, request, repositoryRoot)
+      admittedFiles = reconciled.files; providerMetadata = reconciled.providerMetadata
+    }
+    assertSourceAdmission(sourceRecord,{repository:REPOSITORY,actor:current.user.login,candidateSha:expectedSha,currentMainSha:c.controlSha,files:admittedFiles},repositoryRoot,Date.now(),currentSdkSourceAdmissionPolicy(sourceRecord,repositoryRoot))
+    return {sha:expectedSha,admission:{kind:'TRUSTED_RECORD',recordId:sourceRecord.id,actor:current.user.login,baseSha:c.controlSha,files:admittedFiles.map(({filename,status,sha})=>({filename,status,sha})),...(providerMetadata?{providerMetadata}:{})}}
   }
   if(qualityStage1Branch(current.head.ref)){
     if(family!=='SG2')fail('QUALITY_STAGE1_SOURCE_IDENTITY_REJECTED')
@@ -7961,6 +8057,9 @@ export function assertArchitectureCheckout(root, sha, admission, repositoryRoot 
   if(admission?.kind==='QUALITY_STAGE1_SG2')return assertQualityStage1Checkout(root,sha,admission)
   if (admission?.kind === 'TRUSTED_RECORD') {
     const record=trustedAdmissionById(admission.recordId,repositoryRoot)
+    if (admission.providerMetadata && (Object.hasOwn(record, 'sdkIdentityBinding')
+      || admission.providerMetadata.effectiveBaseSha !== admission.baseSha
+      || admission.providerMetadata.sourceAdmissionDigest !== sourceAdmissionDigest(record))) fail('SOURCE_ADMISSION_CHANGED_DURING_RESOLUTION')
     return assertSourceCheckout(root,record,{sha,actor:admission.actor,controlSha:admission.baseSha,files:admission.files},repositoryRoot,currentSdkSourceAdmissionPolicy(record,repositoryRoot))
   }
   if (!admission || admission.kind !== 'ARCHITECTURE' || !shaPattern.test(sha ?? '') || !shaPattern.test(admission.baseSha ?? '')) fail('ARCHITECTURE_CHECKOUT_REJECTED')
