@@ -4293,7 +4293,7 @@ test('legacy provider proof: post-execution refs are independently fenced withou
     const answer=await resolveCandidateAdmission(f.ctx,'1550',f.head,f.request,f.root),calls=[]
     child.mock.method(globalThis,'fetch',async(url,options)=>{
       assert(url.startsWith('https://api.github.com/repos/profitia/SG-dev/'));assert.equal(options.redirect,'error');assert(options.signal instanceof AbortSignal)
-      assert(!Object.keys(options.headers).some(k=>k.toLowerCase()==='authorization'));calls.push(url)
+      assert(!Object.keys(options.headers).some(k=>k.toLowerCase()==='authorization'));assert.equal(options.headers['Cache-Control'],'no-cache');calls.push(url)
       const endpoint=url.slice('https://api.github.com/'.length),r=await f.request(endpoint);return new Response(JSON.stringify(r.data),{status:200})
     })
     assert.equal(await verifyReconciledLegacyProofRefs({sha:f.head,controlSha:f.control,admission:answer.admission},f.record),true);assert.equal(calls.length,3)

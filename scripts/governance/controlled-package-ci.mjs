@@ -8994,7 +8994,7 @@ async function install() {
 async function readPublicProofRef(endpoint) {
   if (!/^repos\/profitia\/SG-dev\/(git\/ref\/heads\/main|pulls\/[1-9][0-9]*)$/.test(endpoint)) fail('SOURCE_PUBLIC_REF_ENDPOINT_REJECTED')
   let response
-  try {response = await fetch('https://api.github.com/' + endpoint, {redirect: 'error', signal: AbortSignal.timeout(8000), headers: {Accept: 'application/vnd.github+json', 'User-Agent': 'profitia-controlled-ci'}})}
+  try {response = await fetch('https://api.github.com/' + endpoint, {redirect: 'error', signal: AbortSignal.timeout(8000), headers: {Accept: 'application/vnd.github+json', 'User-Agent': 'profitia-controlled-ci', 'Cache-Control': 'no-cache'}})}
   catch {fail('SOURCE_PUBLIC_REF_UNAVAILABLE')}
   if (!response.ok || !response.body) fail('SOURCE_PUBLIC_REF_UNAVAILABLE')
   const reader = response.body.getReader(), chunks = []; let size = 0
