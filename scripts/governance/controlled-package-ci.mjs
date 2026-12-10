@@ -7993,7 +7993,7 @@ async function reconcileLegacySourceMetadata(c, number, expectedSha, before, cur
   if (readGit(['rev-parse', 'HEAD']).trim() !== c.controlSha
     || sourceAdmissionDigest(trustedAdmissionById(record.id, repositoryRoot)) !== digest) fail('SOURCE_ADMISSION_CHANGED_DURING_RESOLUTION')
   return {files: physical.map(({filename, status, sha}) => ({filename, status, sha})),
-    providerMetadata: {providerBaseSha: current.base.sha, effectiveBaseSha: c.controlSha,
+    providerMetadata: {candidatePr: Number(number), candidatePrId: current.id, headRef: current.head.ref, repositoryId: repository.id, actorId: current.user.id, providerBaseSha: current.base.sha, effectiveBaseSha: c.controlSha,
       providerPrSha256: sourceAdmissionDigest(current), providerFilesSha256: sourceAdmissionDigest(files),
       sourceAdmissionDigest: digest, acceptedAuthorityOnly}}
 }
@@ -8989,12 +8989,63 @@ async function install() {
     console.log('Clean registry installation completed with lifecycle scripts disabled')
   } finally {fs.rmSync(cache, {recursive: true, force: true})}
 }
-function proof() {
+// Post-test freshness for reconciled LEGACY only. No package/workflow token
+// is read or forwarded; unavailable public GitHub metadata fails closed.
+async function readPublicProofRef(endpoint) {
+  if (!/^repos\/profitia\/SG-dev\/(git\/ref\/heads\/main|pulls\/[1-9][0-9]*)$/.test(endpoint)) fail('SOURCE_PUBLIC_REF_ENDPOINT_REJECTED')
+  let response
+  try {response = await fetch('https://api.github.com/' + endpoint, {redirect: 'error', signal: AbortSignal.timeout(8000), headers: {Accept: 'application/vnd.github+json', 'User-Agent': 'profitia-controlled-ci'}})}
+  catch {fail('SOURCE_PUBLIC_REF_UNAVAILABLE')}
+  if (!response.ok || !response.body) fail('SOURCE_PUBLIC_REF_UNAVAILABLE')
+  const reader = response.body.getReader(), chunks = []; let size = 0
+  try {
+    for (;;) {
+      const {done, value} = await reader.read(); if (done) break
+      size += value.byteLength
+      if (size > 512 * 1024) {await reader.cancel(); fail('SOURCE_PUBLIC_REF_RESPONSE_REJECTED')}
+      chunks.push(value)
+    }
+    return {data: JSON.parse(Buffer.concat(chunks).toString('utf8'))}
+  } catch (error) {if (error.message === 'SOURCE_PUBLIC_REF_RESPONSE_REJECTED') throw error; fail('SOURCE_PUBLIC_REF_UNAVAILABLE')}
+}
+export async function verifyReconciledLegacyProofRefs(state, record, request = readPublicProofRef) {
+  const metadata = state.admission?.providerMetadata
+  if (!metadata) return false
+  if (!credentialFree(process.env)) fail('CREDENTIAL_PRESENT_IN_EXECUTION_PHASE')
+  if (state.admission.kind !== 'TRUSTED_RECORD' || !record || record.status !== 'ACTIVE'
+    || record.id !== state.admission.recordId || record.actor !== state.admission.actor || Object.hasOwn(record, 'sdkIdentityBinding')
+    || metadata.sourceAdmissionDigest !== sourceAdmissionDigest(record) || metadata.effectiveBaseSha !== state.controlSha
+    || !shaPattern.test(state.controlSha ?? '') || !shaPattern.test(state.sha ?? '')
+    || !Number.isSafeInteger(metadata.candidatePr) || metadata.candidatePr < 1
+    || !Number.isSafeInteger(metadata.candidatePrId) || !Number.isSafeInteger(metadata.repositoryId)
+    || !Number.isSafeInteger(metadata.actorId) || typeof metadata.headRef !== 'string') fail('SOURCE_PROOF_REFERENCE_REJECTED')
+  const main = async () => {
+    const {data} = await request(`repos/${REPOSITORY}/git/ref/heads/main`)
+    if (data?.ref !== 'refs/heads/main' || data.object?.type !== 'commit' || data.object.sha !== state.controlSha) fail('SOURCE_AUTHORITY_ADVANCED')
+  }
+  await main()
+  const {data: pr} = await request(`repos/${REPOSITORY}/pulls/${metadata.candidatePr}`)
+  if (pr?.state !== 'open' || pr.number !== metadata.candidatePr || pr.id !== metadata.candidatePrId
+    || pr.head?.sha !== state.sha || pr.head.ref !== metadata.headRef
+    || pr.base?.ref !== 'main' || pr.base.repo?.full_name !== REPOSITORY || pr.head.repo?.full_name !== REPOSITORY
+    || pr.base.repo.id !== metadata.repositoryId || pr.head.repo.id !== metadata.repositoryId
+    || pr.user?.login !== record.actor || pr.user.id !== metadata.actorId) fail('CANDIDATE_CHANGED_AFTER_RESOLUTION')
+  await main()
+  return true
+}
+async function proof() {
   if (!credentialFree(process.env)) fail('CREDENTIAL_PRESENT_IN_EXECUTION_PHASE')
   const {state,sourceRecord,genericSource,protectedReview} = checkCandidate(), directory = path.join(process.env.RUNNER_TEMP, ARTIFACT)
   assertPristineSourceInput(candidateRoot(),state.sha)
   assertExecutionCheckout(process.env.EXECUTION_ROOT,candidateRoot(),state,process.env.RUNNER_TEMP)
   if(state.executionInputVerified!==true)fail('EXECUTION_INPUT_VERIFICATION_REQUIRED')
+  if (await verifyReconciledLegacyProofRefs(state, sourceRecord)) {
+    const fresh = checkCandidate()
+    if (sourceAdmissionDigest(fresh.state) !== sourceAdmissionDigest(state)
+      || sourceAdmissionDigest(fresh.sourceRecord) !== sourceAdmissionDigest(sourceRecord)) fail('SOURCE_PROOF_INPUT_CHANGED')
+    assertPristineSourceInput(candidateRoot(),state.sha)
+    assertExecutionCheckout(process.env.EXECUTION_ROOT,candidateRoot(),state,process.env.RUNNER_TEMP)
+  }
   const executionEvidence={executionWorkspace:'ISOLATED_GIT_CHECKOUT',executionCheckoutSha:state.sha,sourceInputVerifiedBeforeExecution:true,sourceInputVerifiedAfterExecution:true}
   fs.mkdirSync(directory, {recursive: true})
   if(genericSource){
