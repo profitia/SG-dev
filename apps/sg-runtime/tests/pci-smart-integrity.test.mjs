@@ -21,7 +21,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {execFileSync} from 'node:child_process'
-import {assertPciSmartIntegrity,digest as digestForTest} from './pci-smart-integrity.mjs'
+import {assertFinderDiscoveryApplicationInputs,assertPciSmartIntegrity,digest as digestForTest} from './pci-smart-integrity.mjs'
 import {assistantM2Predecessor} from './assistant-m2-integrity.mjs'
 import {procurementInsightsPredecessor} from './procurement-insights-integrity.mjs'
 import {assistantMarkdownPredecessor} from './assistant-markdown-integrity.mjs'
@@ -131,6 +131,7 @@ test('tampered current file, receipt, historical digest, engine and rollback evi
 test('every changed SG2 source in the candidate or resulting main has an exact additive binding',()=>{
  const r=receipt(),a=r.pciSmartPreparationCompatibility
  const sdk=sdkContinuationPredecessor(r,current,historical,{projectKey:'SG2'})
+ const finder=assertFinderDiscoveryApplicationInputs(current,sdk?.currentSdkContext?.currentSourceDigests)
  const live=procurementInsightsLiveAcceptancePredecessor(sdk?.composition?.acceptedMain??sdk?.lifecycle?.acceptedMainBytes??current,historical)
  const sdkCurrent=sdk?sdk.previousBytes:current
  const calendar=marketCalendarSourcePredecessor(sdk?.calendarCurrent??current,historical)
@@ -151,9 +152,24 @@ test('every changed SG2 source in the candidate or resulting main has an exact a
  // Prisma lifecycle output is independently generated, never an authored source change.
  // A published receipt retains its original source set after merge. Current
  // bytes are strictly verified above; an accepted main has no new amendments.
- assertSourceCoverage(changed,{...reservation?.manifest.sourceDigests,...live?.manifest.sourceDigests,...calendar?.manifest.sourceDigests,...week?.manifest.sourceDigests,...recurring?.manifest.sourceDigests,...precision?.manifest.sourceDigests,...ecr?.manifest.sourceDigests,...arrow?.manifest.sourceDigests,...markdown?.manifest.sourceDigests,...registration?.manifest.sourceDigests,...pi?.manifest.sourceDigests,...m2?.manifest.sourceDigests,...a.sourceDigests,...r.xrayAppShellPresentation?.sourceDigests,...r.appShellFourCardCascade?.sourceDigests,...r.d1AuditReaderPreparation?.sourceDigests,...r.productAnalyticsStageOneCompatibility?.sourceDigests,...r.xrayStyleIsolationContinuation?.sourceDigests,...r.sentryObservabilityCompatibility?.sourceDigests,...r.marketHistoryIngestionCompatibility?.sourceDigests,...r.pciSmartInputCorrective?.sourceDigests,...r.pciSmartResultingMainScopeCompatibility?.sourceDigests,...Object.fromEntries(Object.entries(r.fullUiParityAdoption?.applicationSourceDigests??{}).map(([f,d])=>['apps/sg-runtime/'+f,d])),...r.productAnalyticsMainCompatibility?.sourceDigests,...r.appShellFourCardCascade?.sourceDigests,...r.d1AuditReaderPreparation?.sourceDigests,...r.productAnalyticsStageOneCompatibility?.sourceDigests,...r.productAnalyticsMonitoringCompatibility?.sourceDigests,...r.appShellAssistantOwnership?.sourceDigests,...r.sourceHubApiPathCompatibility?.consumerSourceDigests,...r.finderMetadataSingleFlight?.sourceDigests,...r.finderMetadataDictionaryLookups?.sourceDigests,...r.finderMetadataRequestPacing?.sourceDigests,...r.sourceHubMarketSymbolCompatibility?.sourceDigests,...r.assistantM1SourceCompatibility?.sourceDigests,...r.assistantM1RuntimeSourceCompatibility?.consumerSourceDigests,...r.oilAutonomousReportCompatibility?.consumerSourceDigests,...r.assistantM1ChartContextCorrective?.sourceDigests,...r.oilAutonomousReportCompatibility?.sourceDigests,...sdk?.record.consumerSourceDigests.SG2,...sdk?.composition?.physicalDigests,...completion?.manifest.sourceDigests,...sdk?.currentSourceDigests})
+ assertSourceCoverage(changed,{...reservation?.manifest.sourceDigests,...live?.manifest.sourceDigests,...calendar?.manifest.sourceDigests,...week?.manifest.sourceDigests,...recurring?.manifest.sourceDigests,...precision?.manifest.sourceDigests,...ecr?.manifest.sourceDigests,...arrow?.manifest.sourceDigests,...markdown?.manifest.sourceDigests,...registration?.manifest.sourceDigests,...pi?.manifest.sourceDigests,...m2?.manifest.sourceDigests,...a.sourceDigests,...r.xrayAppShellPresentation?.sourceDigests,...r.appShellFourCardCascade?.sourceDigests,...r.d1AuditReaderPreparation?.sourceDigests,...r.productAnalyticsStageOneCompatibility?.sourceDigests,...r.xrayStyleIsolationContinuation?.sourceDigests,...r.sentryObservabilityCompatibility?.sourceDigests,...r.marketHistoryIngestionCompatibility?.sourceDigests,...r.pciSmartInputCorrective?.sourceDigests,...r.pciSmartResultingMainScopeCompatibility?.sourceDigests,...Object.fromEntries(Object.entries(r.fullUiParityAdoption?.applicationSourceDigests??{}).map(([f,d])=>['apps/sg-runtime/'+f,d])),...r.productAnalyticsMainCompatibility?.sourceDigests,...r.appShellFourCardCascade?.sourceDigests,...r.d1AuditReaderPreparation?.sourceDigests,...r.productAnalyticsStageOneCompatibility?.sourceDigests,...r.productAnalyticsMonitoringCompatibility?.sourceDigests,...r.appShellAssistantOwnership?.sourceDigests,...r.sourceHubApiPathCompatibility?.consumerSourceDigests,...r.finderMetadataSingleFlight?.sourceDigests,...r.finderMetadataDictionaryLookups?.sourceDigests,...r.finderMetadataRequestPacing?.sourceDigests,...r.sourceHubMarketSymbolCompatibility?.sourceDigests,...r.assistantM1SourceCompatibility?.sourceDigests,...r.assistantM1RuntimeSourceCompatibility?.consumerSourceDigests,...r.oilAutonomousReportCompatibility?.consumerSourceDigests,...r.assistantM1ChartContextCorrective?.sourceDigests,...r.oilAutonomousReportCompatibility?.sourceDigests,...sdk?.record.consumerSourceDigests.SG2,...sdk?.composition?.physicalDigests,...completion?.manifest.sourceDigests,...sdk?.currentSourceDigests,...finder})
 
 
+})
+test('Finder continuity rejects an unknown input, changed source bytes, and incomplete coverage',()=>{
+ const sdk=sdkContinuationPredecessor(receipt(),current,historical,{projectKey:'SG2'})
+ const pins=sdk.currentSdkContext.currentSourceDigests
+ const finder=assertFinderDiscoveryApplicationInputs(current,pins)
+ const file='apps/sg-runtime/lib/benchmark/finder-peer-operation.ts'
+ const unknown='apps/sg-runtime/lib/benchmark/unreviewed.ts'
+ const {[file]:hash,...incomplete}=finder
+ assert.throws(()=>assertSourceCoverage([...Object.keys(finder),unknown],{...pins,...finder}), /exact source binding/)
+ assert.throws(()=>assertFinderDiscoveryApplicationInputs(current,pins,{...finder,[unknown]:hash}), /closed Finder source inventory/)
+ assert.throws(()=>assertFinderDiscoveryApplicationInputs(current,pins,{...finder,[file]:'0'.repeat(64)}), /exact Finder source hash/)
+ assert.throws(()=>assertFinderDiscoveryApplicationInputs(path=>path===file?Buffer.concat([current(path),Buffer.from('tamper')]):current(path),pins), /exact Finder source bytes/)
+ assert.throws(()=>assertFinderDiscoveryApplicationInputs(current,pins,incomplete), /closed Finder source inventory/)
+ const unpinned={...pins};delete unpinned['apps/sg-runtime/tests/pci-smart-integrity.mjs']
+ assert.throws(()=>assertFinderDiscoveryApplicationInputs(current,unpinned), /missing trusted Discovery pin/)
 })
 test('scope coverage retains accepted parallel files but rejects any unbound candidate amendment',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'sg2-pci-source-scope-'))

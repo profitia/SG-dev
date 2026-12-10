@@ -197,7 +197,15 @@ test('Benchmark presentation renews the current receiver closure without rewriti
       assert.equal(execFileSync('git',['ls-tree',current.previousReceiptSourceSha,'--',file],{encoding:'utf8',cwd:repository}).trim(),'','continuity input absent from frozen predecessor')
       assert.equal(createHash('sha256').update(readCurrent(file)).digest('hex'),currentRecurring.currentSdkContext.currentSourceDigests[file],'authenticated current boundary '+file)
     }
-    assert.deepEqual(currentPaths, [...historicalExpectedPaths,...reviewedCurrentPaths].sort(), 'Boundary inventory with explicit AppShell release record: ' + path)
+    const finderPaths=finderDiscoveryBoundaryFiles.filter(file=>file.startsWith(path+'/'))
+    if (finderPaths.length > 0) {
+      const finderInputs=assertFinderDiscoveryApplicationInputs(readCurrent,organisationSourceView?.currentSdkContext?.currentSourceDigests)
+      for (const file of finderPaths) {
+        assert(Object.hasOwn(finderInputs,file),'declared current Finder input')
+        assert.equal(execFileSync('git',['ls-tree',current.previousReceiptSourceSha,'--',file],{encoding:'utf8',cwd:repository}).trim(),'','Finder addition absent from frozen predecessor')
+      }
+    }
+    assert.deepEqual(currentPaths, [...historicalExpectedPaths,...reviewedCurrentPaths,...finderPaths].sort(), 'Boundary inventory with explicit AppShell release record: ' + path)
     for(const file of additions)assert.equal(createHash('sha256').update(readAcceptedSource(new URL(file,repository))).digest('hex'),receipt.assistantM1ChartContextCorrective?.sourceDigests[file]??receipt.assistantM1RuntimeSourceCompatibility?.consumerSourceDigests[file]??receipt.d1AuditReaderPreparation?.sourceDigests[file]??receipt.appShellFourCardCascade?.sourceDigests[file]??receipt.xrayAppShellPresentation?.sourceDigests[file]??receipt.productAnalyticsMainCompatibility?.sourceDigests[file]??receipt.marketHistoryIngestionCompatibility?.sourceDigests[file]??receipt.bqlLiveAcceptanceCompatibility?.sourceDigests[file]??receipt.bqlPciFirstSourceCompatibility?.sourceDigests[file]??receipt.appshellXraySourceCompatibility.applicationSourceDigests[file.replace('apps/sg-runtime/','')]??receipt.integratedBuyerJourneySourceCompatibility.applicationSourceDigests[file.replace('apps/sg-runtime/','')]??receipt.appShellSourceCompatibility.applicationSourceDigests[file.replace('apps/sg-runtime/','')],file)
     for (const file of paths) {
       // The later source-compatibility task adds only its CI test command.
@@ -231,7 +239,7 @@ test('Benchmark presentation renews the current receiver closure without rewriti
   }
 })
 
-import {assertAppShellAssistantOwnership} from './pci-smart-integrity.mjs'
+import {assertAppShellAssistantOwnership,assertFinderDiscoveryApplicationInputs,finderDiscoveryBoundaryFiles} from './pci-smart-integrity.mjs'
 test('current AppShell assistant sources are verified before historical receiver acceptance',async()=>{
  const fs=await import('node:fs'),{execFileSync}=await import('node:child_process')
  const receipt=JSON.parse(fs.readFileSync(new URL('../operation-integration.json',import.meta.url),'utf8'))
