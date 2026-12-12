@@ -14,10 +14,11 @@ const hash=s=>createHash('sha256').update(s).digest('hex'),read=p=>fs.readFileSy
 const sourceSql=read('../../../packages/platform-contracts/migrations/access/008-platform-ingestion.sql'),externalSql=read('../../../packages/platform-contracts/migrations/access/009-external-call-admission.sql'),nativeSql=read('../../../packages/platform-contracts/migrations/access/012-native-external-transport.sql'),unmeteredSql=read('../../../packages/platform-contracts/migrations/access/024-unmetered-public-sources.sql'),writerSql=read('../prisma-market-data/private-write/003-market-history.sql'),readSql=read('../prisma-market-data/private-read/001-stored-history-read.sql')
 const ROLE='sg2_history_fixture',READ_ROLE='sg2_history_read_fixture',DATABASE='sg2_history_'+randomUUID().replaceAll('-','')
 const continuitySql=read('../../../packages/platform-contracts/migrations/access/035-source-technical-continuity.sql')
+const coordinationSql=read('../prisma-market-data/private-write/004-market-history-coordination.sql')
 
 test('real Source UNMETERED admission and ordinary-role canonical history persistence, audit, idempotency and recovery',async t=>{
  const rootUrl=assertIsolatedTestConnection(process.env.SG2_OPERATION_TEST_OWNER_URL,'sg2_operation_test','architecture_test_owner'),root=new Client({connectionString:rootUrl});await root.connect()
- const u=new URL(rootUrl);u.pathname='/'+DATABASE;let owner,prisma,auditPrisma,reader,server,created=false,hits=0,mode='NORMAL',hook=null,points=[-37.63,null,72.5]
+ const u=new URL(rootUrl);u.pathname='/'+DATABASE;let owner,prisma,auditPrisma,reader,server,created=false,hits=0,mode='NORMAL',hook=null,holdSeries=null,points=[-37.63,null,72.5]
  const credentials={clientId:'fixture-client',clientSecret:'fixture-secret'},selected=[]
  try{
   server=http.createServer(async(req,res)=>{
@@ -29,7 +30,13 @@ test('real Source UNMETERED admission and ordinary-role canonical history persis
    const dates=mode==='LARGE'?Array.from({length:12000},(_,i)=>new Date(Date.UTC(1980,0,1+i)).toISOString()):['2026-10-28','2026-10-29','2026-10-30']
    const metadata={Name:id,PrimName:id,FullDescription:'PRIVATE_LICENSED_MARKET_SERIES',Frequency:'daily',Currency:'usd',DisplayUnit:'Currency Unit/Barrel',Source:'src_fixture',LastValueDate:dates.at(-1)}
    if(req.url==='/v1/series/fetchentities')res.end(JSON.stringify([{metadata}]))
-   else if(req.url==='/v1/series/fetchseries')res.end(JSON.stringify([{metadata,dates,values:mode==='TRUNCATED'?[1]:mode==='LARGE'?Array(12000).fill(71.25):points}]))
+   else if(req.url==='/v1/series/fetchseries'){
+    const values=mode==='TRUNCATED'?[1]:mode==='LARGE'?Array(12000).fill(71.25):points.slice()
+    if(holdSeries?.id===id){
+     const hold=holdSeries;holdSeries=null;hold.entered.resolve();await hold.release.promise
+    }
+    res.end(JSON.stringify([{metadata,dates,values}]))
+   }
    else{res.statusCode=404;res.end('{}')}
   })
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port
@@ -78,6 +85,8 @@ test('real Source UNMETERED admission and ordinary-role canonical history persis
   await controlled('profitia_ingestion_owner',async()=>{
    await owner.query("SELECT set_config('profitia.install.source_continuity_digest',$1,true)",[hash(continuitySql)])
    await owner.query(continuitySql)
+   await owner.query("SELECT set_config('profitia.install.market_history_coordination_digest',$1,true)",[hash(coordinationSql)])
+   await owner.query(coordinationSql)
   })
   const runtimeUrl=new URL(u);runtimeUrl.username=ROLE;runtimeUrl.password='isolated_ci_only';runtimeUrl.searchParams.set('connection_limit','1')
   prisma=new PrismaClient({datasources:{db:{url:runtimeUrl.href}}});auditPrisma=new PrismaClient({datasources:{db:{url:runtimeUrl.href}}})
@@ -85,12 +94,48 @@ test('real Source UNMETERED admission and ordinary-role canonical history persis
   const readHistory=createStoredMarketHistoryReader(reader,{projectId:'isolated-history',branchId:'isolated-history-branch',databaseName:DATABASE,role:READ_ROLE,schemaDigest:hash(readSql)})
   process.env.MACROBOND_CLIENT_ID=credentials.clientId;process.env.MACROBOND_CLIENT_SECRET=credentials.clientSecret
   const {createMarketHistoryIngestion}=await import('../lib/market-data/history-ingestion.ts')
-  const base={prisma,auditPrisma,readHistory,boundaryDigest:hash(writerSql),application:{appId:'spendguru-market-history',profileId:'PLATFORM_INTERNAL',environment:'development',deploymentId:'synthetic-history',configurationVersion:'history-v1',identityIssuer:'urn:profitia:database-service-runtime:v1',organisationId:null,operations:['knowledge.ingest'],features:['knowledge_ingestion']},binding:{applicationId:'spendguru-market-history',environment:'development',projectId:'isolated-history',branchId:'isolated-history-branch',databaseName:DATABASE,role:ROLE,schemaDigest:hash(sourceSql),unmeteredSchemaDigest:hash(unmeteredSql),deploymentId:'synthetic-history',configurationVersion:'history-v1'},external:{configurationVersion:'history-http-v1',schemaDigest:hash(externalSql),nativeSchemaDigest:hash(nativeSql)},credentials,syntheticOrigin:origin}
+  const base={prisma,auditPrisma,readHistory,boundaryDigest:hash(writerSql),coordinationDigest:hash(coordinationSql),application:{appId:'spendguru-market-history',profileId:'PLATFORM_INTERNAL',environment:'development',deploymentId:'synthetic-history',configurationVersion:'history-v1',identityIssuer:'urn:profitia:database-service-runtime:v1',organisationId:null,operations:['knowledge.ingest'],features:['knowledge_ingestion']},binding:{applicationId:'spendguru-market-history',environment:'development',projectId:'isolated-history',branchId:'isolated-history-branch',databaseName:DATABASE,role:ROLE,schemaDigest:hash(sourceSql),unmeteredSchemaDigest:hash(unmeteredSql),deploymentId:'synthetic-history',configurationVersion:'history-v1'},external:{configurationVersion:'history-http-v1',schemaDigest:hash(externalSql),nativeSchemaDigest:hash(nativeSql)},credentials,syntheticOrigin:origin}
   const create=()=>createMarketHistoryIngestion(base),api=create()
   await t.test('Finder continuity extension leaves History Writer ordinary-role access and renewal separation intact',async()=>{
    const rights=await prisma.$queryRawUnsafe("SELECT has_function_privilege(current_user,'profitia_ingestion.maintain_source_technical_access(text)','EXECUTE') AS can_renew")
    assert.equal(rights[0].can_renew,false)
    assert.equal((await owner.query('SELECT schema_digest FROM profitia_source_continuity.installation')).rows[0].schema_digest,hash(continuitySql))
+  })
+  await t.test('owner-enrolled Writer extends both technical boundaries without granting raw SQL035 or resurrecting expiry',async()=>{
+   const ownerBasis='owner-decision:sha256:'+'1'.repeat(64),transport=['sg2.market.history.token','sg2.market.history.api']
+   const app='spendguru-market-history'
+   const renew=()=>prisma.$queryRawUnsafe('SELECT profitia_market_history.maintain_technical_access($1,$2) AS r',hash(coordinationSql),hash(continuitySql))
+   await controlled('profitia_ingestion_owner',async()=>{
+    await owner.query(`GRANT EXECUTE ON FUNCTION profitia_market_history.maintain_technical_access(text,text) TO ${ROLE}`)
+   })
+   await assert.rejects(renew(),/enrollment required/)
+   await controlled('profitia_ingestion_owner',async()=>{
+    const [review]=(await owner.query(`SELECT b.version::text AS version,
+     (SELECT jsonb_object_agg(v->>'id',v->'definition'->>'version') FROM
+       jsonb_array_elements(profitia_ingestion.continuity_controls($1,$2,$3)) v) AS versions
+     FROM profitia_ingestion.runtime_bindings b WHERE b.login_role=$1`,[ROLE,app,transport])).rows
+    await owner.query('SELECT profitia_ingestion.activate_unmetered_sources($1,$2,$3,$4,$5::jsonb,$6::bigint)',[ROLE,app,transport,ownerBasis,JSON.stringify(review.versions),review.version])
+    await owner.query(`UPDATE profitia_market_history.installation
+     SET continuity_owner_basis=$1,persist_fingerprints=(SELECT jsonb_object_agg(v->>'id',v->'fingerprint')
+     FROM jsonb_array_elements(profitia_ingestion.continuity_controls($2,$3,ARRAY['sg2.market.history.persist'])) v
+     WHERE v->>'id' IN('source:sg2.market.history.persist','grant:sg2.market.history.persist','budget:sg2.market.history.persist'))`,
+     [ownerBasis,ROLE,app])
+   })
+   const first=(await renew())[0].r
+   assert.equal(first.status,'RENEWED')
+   assert(Date.parse(first.installationExpiresAt)>Date.now()+86_400_000)
+   const result=(await owner.query(`SELECT
+    (SELECT expires_at FROM profitia_market_history.installation) AS writer_expiry,
+    (SELECT expires_at FROM profitia_ingestion.sources WHERE source_id='sg2.market.history.persist') AS persist_expiry,
+    (SELECT count(*)::int FROM profitia_source_continuity.events WHERE controls->>'kind'='MARKET_HISTORY_INSTALLATION_RENEWAL') AS events`)).rows[0]
+   assert.equal(result.writer_expiry.getTime(),result.persist_expiry.getTime())
+   assert.equal(result.events,1)
+   const next=(await renew())[0].r
+   assert.equal(next.status,'CURRENT')
+   assert.equal(next.installationExpiresAt,first.installationExpiresAt)
+   await controlled('profitia_ingestion_owner',()=>owner.query("UPDATE profitia_market_history.installation SET expires_at=now()-interval '1 minute'"))
+   await assert.rejects(renew(),/Current exact writer installation required/)
+   await controlled('profitia_ingestion_owner',()=>owner.query("UPDATE profitia_market_history.installation SET expires_at=$1",[first.installationExpiresAt]))
   })
   await t.test('generic licensed history crosses actual Source and restricted SQL into the existing canonical reader',async()=>{
    const r=await api.refresh('licensed_alpha','cycle-1');assert.equal(r.history.historical.length,3);assert.equal(r.history.historical[0].value,-37.63);assert.equal(r.receipt.changedObservationCount,3);assert.equal(r.receipt.latestObservationDate,'2026-10-30T00:00:00.000Z');assert.equal(hits,3)
@@ -102,7 +147,11 @@ test('real Source UNMETERED admission and ordinary-role canonical history persis
    points=[-36.5,null,73];const r=await api.refresh('licensed_alpha','cycle-3');assert.equal(r.receipt.changedObservationCount,2);assert.equal((await owner.query('SELECT count(*)::int n FROM profitia_market_history.revisions')).rows[0].n,5)
    assert.equal((await owner.query('SELECT previous_value::text FROM profitia_market_history.revisions WHERE previous_value IS NOT NULL ORDER BY observed_at LIMIT 1')).rows[0].previous_value,'-37.63000000')
    assert.equal((await owner.query('SELECT count(*)::int n FROM public.market_observations')).rows[0].n,3)
-   const before=hits;await assert.rejects(api.refresh('licensed_alpha','cycle-1'));assert.equal(hits,before,'old provenance cannot label newer values as an identical replay')
+   const before=hits,old=await api.refresh('licensed_alpha','cycle-1')
+   assert.equal(hits,before,'prior run cannot repeat provider effects')
+   assert.equal(old.replayed,true);assert.equal(old.superseded,true)
+   assert.notEqual(old.verifiedVersion,old.receipt.effectId)
+   assert.equal(old.history.historical[0].value,-36.5)
   })
   await t.test('raw runtime cannot write canonical tables, forge an effect or alter provenance',async()=>{
    for(const sql of ['UPDATE public.market_observations SET value=0','DELETE FROM public.market_series','TRUNCATE profitia_market_history.revisions',"SELECT profitia_market_history.apply_history(null,null,'{}')",'CREATE TABLE public.bypass(id integer)'])await assert.rejects(prisma.$executeRawUnsafe(sql))
@@ -141,8 +190,59 @@ test('real Source UNMETERED admission and ordinary-role canonical history persis
   await t.test('full histories larger than the original WTI sample are persisted and read back without truncation',async()=>{
    mode='LARGE';const r=await api.refresh('licensed_large','large-cycle');mode='NORMAL';assert.equal(r.history.historical.length,12000);assert.equal(r.receipt.changedObservationCount,12000)
   })
-  await t.test('technical concurrency bounds do not become a business download allowance',async()=>{
-   const pending=api.refresh('licensed_concurrent','one');await assert.rejects(api.refresh('licensed_other','two'));await pending
+  await t.test('independent series progress during a held acquisition and identical cycles share the in-flight write',async()=>{
+   const hold={id:'licensed_concurrent',entered:Promise.withResolvers(),release:Promise.withResolvers()}
+   holdSeries=hold
+   const pending=api.refresh(hold.id,'one')
+   const duplicate=api.refresh(hold.id,'one')
+   try{
+    await Promise.race([hold.entered.promise,pending])
+    const other=await api.refresh('licensed_other','two')
+    assert.equal(other.history.providerSeries.providerSeriesId,'licensed_other')
+   }finally{hold.release.resolve();holdSeries=null}
+   const [original,repeated]=await Promise.all([pending,duplicate])
+   assert.equal(original.receipt.effectId,repeated.receipt.effectId)
+   assert.equal(selected.filter(id=>id===hold.id).length,2,'one metadata and one history request')
+  })
+  await t.test('a late older response cannot overwrite a newer acquisition from another writer',async()=>{
+   const hold={id:'licensed_recency',entered:Promise.withResolvers(),release:Promise.withResolvers()}
+   holdSeries=hold
+   points=[20,null,21]
+   const old=api.refresh(hold.id,'older-arrival')
+   let current
+   try{
+    await Promise.race([hold.entered.promise,old])
+    points=[40,null,41]
+    current=await create().refresh(hold.id,'newer-arrival')
+   }finally{hold.release.resolve();holdSeries=null}
+   const stale=await old
+   assert.equal(stale.receipt.status,'SUPERSEDED')
+   assert.equal(stale.receipt.changedObservationCount,0)
+   assert.equal(stale.verifiedVersion,current.receipt.effectId)
+   assert.deepEqual(stale.history.historical.map(p=>p.value),[40,null,41])
+   assert.deepEqual((await readHistory(hold.id)).history.historical.map(p=>p.value),[40,null,41])
+  })
+  await t.test('a newer commit during readback preserves the first receipt and returns a verified newer version',async()=>{
+   const started=Promise.withResolvers(),release=Promise.withResolvers()
+   let first=true
+   const writer=createMarketHistoryIngestion({...base,async readHistory(id){
+    const value=await readHistory(id)
+    if(first){first=false;started.resolve();await release.promise}
+    return value
+   }})
+   points=[12,null,13]
+   const previous=writer.refresh('licensed_readback','first-readback')
+   let current
+   try{
+    await Promise.race([started.promise,previous])
+    points=[25,null,26]
+    current=await create().refresh('licensed_readback','next-readback')
+   }finally{release.resolve()}
+   const result=await previous
+   assert.notEqual(result.receipt.effectId,current.receipt.effectId)
+   assert.equal(result.verifiedVersion,current.receipt.effectId)
+   assert.equal(result.superseded,true)
+   assert.deepEqual(result.history.historical.map(p=>p.value),[25,null,26])
   })
   await t.test('Source audit/control contain no provider credentials or raw financial payload',async()=>{
    const data=(await owner.query("SELECT jsonb_build_object('events',(SELECT jsonb_agg(event) FROM profitia_ingestion.security_events),'calls',(SELECT jsonb_agg(to_jsonb(c)) FROM profitia_external_call.calls c))::text AS data")).rows[0].data
