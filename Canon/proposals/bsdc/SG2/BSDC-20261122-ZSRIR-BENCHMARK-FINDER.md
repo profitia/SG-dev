@@ -4,8 +4,8 @@
 |---|---|
 | initiativeId | BSDC-20261122-ZSRIR-BENCHMARK-FINDER |
 | projectKey / profil prowadzący | SG2 / SG Runtime |
-| Rewizja i data | v0.6, 13.12.2026 · Native Restart E2-T01 · baza biznesowa v0.4, 22.11.2026 |
-| Bieżący mandat | E2-T01 w SG2 Development (§10). STOP przed E2-T02. |
+| Rewizja i data | v0.7, 13.12.2026 · odtworzenie środowiska (§10.3) · baza biznesowa v0.4, 22.11.2026 |
+| Bieżący mandat | Odtworzenie SG2 Development (§10.3). E2-T01 wstrzymany przed GSL. STOP przed wznowieniem prac funkcjonalnych. |
 | Status projektu i roadmapy | OWNER_APPROVED |
 | Akceptacja projektu i roadmapy | OWNER_ACCEPTED · wyłącznie F3 v0.4 z 22.11.2026, decyzja i dokładna rewizja w §3 |
 | Właściciel decyzji biznesowej | Właściciel SG2 |
@@ -323,3 +323,11 @@ Owner wznowił wyłącznie E2-T01 w Development. Nazwa pola akceptacji w metryce
 - Zachowano dowód 6/6 z zarządzanego Neon w §8 dla niezmienionego modelu i ścieżki zapisu. Odczyt metadanych 13.12 wykazał ten sam projekt i gałąź, wznowienie compute 30.11 i archiwizację 07.12. Dawne potwierdzenie usunięcia opisuje stan historyczny. Ponowne użycie bazy wymaga potwierdzenia aktualnego celu, izolacji i mandatu jej właściciela.
 - Prywatny Preview jest niestosowalny do próby SQL i uprawnień bez interfejsu. Właściwym odbiorcą jest proces testowy SG2. Nie pobierano ani nie importowano historii E1. Zapis do docelowego Market Data, E2-T02, E2-T03, E3 i wydania pozostają poza mandatem.
 - Punkt kontrolny przed GSL. Obowiązuje §9.4 pkt 3 i odrębne przyjęcie dokładnego Source na zaufanym `main`. Rezerwacja nie potwierdza kwalifikacji. Dopiero zgodność z bieżącą bazą, kwalifikacja hosted, niezależna weryfikacja, konsumpcja przez SG2, kontrole integracyjne i rozliczenie decyzji właściciela bazy pozwolą ocenić E2-T01. Bez reaktywacji #1304 ani przyjmowania #1316.
+
+### 10.3. Odtworzenie środowiska ZSRIR · 13.12.2026
+
+Po usunięciu przez Ownera instancji `54688714` bieżącym środowiskiem jest [ZSRIR MRiRW SG2 Development](https://zsrir-mrirw-sg2-development-5gww6j775jgj3vp49.github.dev/) · ID `55293156`. Wpisy §9.1 i §10.1 opisują poprzednią instancję. Rejestracja odtworzenia `SG2-BSDC-ZSRIR-CODESPACE-RECOVERY-20261213` · PMOS `cmxlp8iat0000c630x1f7uwmv`. Zakres obejmuje wyłącznie środowisko. E2-T01 pozostaje w punkcie kontrolnym §10.2 z własnym taskiem i rezerwacją.
+
+- **Profil.** GitHub potwierdził `.devcontainer/sg2/devcontainer.json`, West Europe, 2 rdzenie, 8 GB RAM, dysk 32 GB, płatnika profitia, 30 minut bezczynności i 30 dni retencji. Konfiguracja startowa MRiRW z §9.1 na `edb74a4d7950aa931b066fb38d725229b68120ba` dodaje lokalny SSH. Zgoda na dostęp do PHR potwierdzona przed utworzeniem. Natywne poświadczenie odczytuje PHR przez Git i API. Weryfikacja zapisu bez zmiany referencji przeszła. Porty 3001, 3002 i 3201 są prywatne.
+- **Wznowienie.** W `/workspaces/zsrir-development/sg2` sprawdzić aktualny `origin/main` i Kartę. W `/workspaces/zsrir-e2-t01-native-20261213/sg2` zachowano gałąź `sg2/zsrir-e2-t01-native-20261213`, BASE, HEAD i TREE z §10.1. Każdy checkout ma własny klon `sg2-phr` i konfigurację PMOS SG2. Po odtworzeniu zweryfikować profil, `pmos:verify-runtime` i istniejącą rejestrację E2-T01 w trybie odczytu. Do instalacji zależności SG Runtime używać `npm ci --install-links`. Oddzielić wygenerowane pliki Prisma od zmian źródłowych.
+- **Dalsza praca.** Przed wznowieniem funkcjonalnym porównać odzyskany kod z aktualną bazą i zastosować §9.4 pkt 3. Odtworzenie środowiska nie zmienia decyzji F3, nie dopuszcza Source i nie kwalifikuje snapshotu ani bazy.
