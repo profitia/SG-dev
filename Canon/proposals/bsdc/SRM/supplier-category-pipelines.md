@@ -4,6 +4,10 @@
 > **OWNER_APPROVED — zamrożona baza: [f75529c](https://github.com/profitia/SG-dev/blob/f75529c590c5dd4611223c949e5956e34d101e22/Canon/proposals/bsdc/SRM/supplier-category-pipelines.md).** Baza DEC-21 i historia publikacji pozostają zachowane. **E1 uruchomiony 2026-11-19, wynik dotychczasowy CZĘŚCIOWY; E2 NIE_ROZPOCZĘTY.** Późniejszy mandat i wiążąca delta drag and drop są zapisane oddzielnie w §6.5; nie zmieniają historycznej rewizji.
 > Jedna inicjatywa → jedna Karta z projektem, roadmapą, rejestrem i punktem wznowienia. Dokumentacja i dowody na GitHubie; bez lokalnych dokumentów na komputerze użytkownika.
 
+> **Stan na 13.12.2026 · C01 · SRM Development**
+> **E1 PARTIAL / OWNER_PAUSED od 19.11.2026 · E2 NOT_STARTED.** Obowiązuje [aktualny punkt wznowienia](#scp-recovery). Zgoda z 13.12 obejmuje wyłącznie tę Kartę i kontekst SDK.
+> **Legacy Continuity** dla kodu E1. **LOGICAL RESERVATION ONLY** dla [profilu SDK inicjatywy](#scp-sdk). Publikacja tej aktualizacji nie uruchamia produktu.
+
 | Pole | Wartość |
 | --- | --- |
 | initiativeId | BSDC-20261117-SUPPLIER-CATEGORY-PIPELINES |
@@ -15,6 +19,9 @@
 | Jedyny plik Karty | Canon/proposals/bsdc/SRM/supplier-category-pipelines.md |
 | Publikacja / ścieżka przyjęcia | [Karta na authority main](https://github.com/profitia/SG-dev/blob/main/Canon/proposals/bsdc/SRM/supplier-category-pipelines.md) przez [PR #1123](https://github.com/profitia/SG-dev/pull/1123); gałąź sg2/bsdc-srm-supplier-category-pipelines-20261117 |
 | Status / publikacja | OWNER_APPROVED; **PUBLISHED dla rewizji przyjętej na main** przez PR #1123; przed scaleniem gałęzi PR: PUBLICATION_PENDING. Publikacja PDR nie aktywuje normatywnego kanonu ani produktu. |
+| Aktualizacja wykonawcza | 2026-12-13 · [rejestr i zasady pracy](#scp-sdk) · bez zmiany zaakceptowanego zakresu DEC-21 i delty DEC-23 |
+| Codespace SRM wskazany przez Ownera | [srm-pmos-activation-jjxx6vpp9v4x2q9vr](https://srm-pmos-activation-jjxx6vpp9v4x2q9vr.github.dev/) · wspólny dla prac SRM, osobny worktree dla każdego zadania |
+| Stan historyczny poniżej | Metadane wykonania z listopada należy czytać łącznie z §5.4.2, §6.7 i §8.4. Późniejsza pauza ma pierwszeństwo. |
 | Utworzono / aktualizacja | 2026-11-17 / 2026-11-19, Europe/Warsaw |
 | Zweryfikowany main discovery | f8a422fe88cc0a6166a6401c7238803ec5c44761 |
 | Odczytana poprzednia rewizja Karty | Commit 6bca96beddfc5f6129b079fa053cacb8ef90c6c7, blob 4d1baeb039884c9b618fce4fbf3fd92d84821e9b |
@@ -494,6 +501,8 @@ Dowody muszą rozróżniać: test źródłowy/integracyjny, autoryzowany API liv
 
 ### 5.4. Rejestr realizacji etapów i tasków
 
+> **Kolejność zapisów.** Tabela i §5.4.1 zachowują stan z chwili DEC-24. Nowsze wyniki zapisano w §5.4.2, a obowiązujące ograniczenia w §6.7 i §8.4.
+
 Bieżący mandat produktu: **E1-T01–T05 / Development / FULL AUTOPILOT**, osobne polecenie właściciela z 2026-11-19 (DEC-22). Historyczny zakaz startu z DEC-21 pozostaje zapisem tamtej decyzji; aktualny mandat E1 go zastępuje tylko dla E1. E2 bez mandatu. **E1 nie spełnia DoD i nie jest gotowy do przekazania do E2.**
 
 | ID | Status | Początek / koniec | Wykonawczy taskId / owner / środowisko | PR / SHA / CI / deploy / test / odbiór | Braki i następny krok |
@@ -524,6 +533,41 @@ Każdy wykonawca aktualizuje fakty i dowody w tej samej Karcie; PMOS/PHR rozlicz
 
 **Continuity E1 — aktualizacja po DEC-24:** oba wcześniejsze zadania mają opublikowany i odczytany z GitHubu PHR: [SRM / PARTIAL_SUCCESS](https://github.com/profitia/project-history-repository/blob/09fb5702ffa1ae635a1193d28f177a70e3ae031c/history/2026/11/19/2026-11-19-06-55-23Z__srm-srm-bsdc-scp-e1-20261119/manifest.json) oraz [ARCHITECTURE / PARTIAL_SUCCESS](https://github.com/profitia/project-history-repository/blob/fac4f782f718407e5db9151bc30c172cf34382f2/history/2026/11/19/2026-11-19-06-38-59Z__architecture-arch-bsdc-scp-e1-access-20261119/manifest.json). Kanoniczny closeout ma CLOSEOUT_COMPLETE; to rozliczenie częściowej pracy, nie ukończenie E1. Historyczny błąd CREDENTIAL_MISSING ARCHITECTURE wynikał z uruchomienia bez standardowego środowiska sesji logowania Codespace. W standardowej sesji istniejące uwierzytelnienie działa; wznowiono **ten sam** pending bez nowego bootstrapu, zmiany jego treści lub pożyczania sekretu/grantu. Pending został zwolniony. Wcześniejszy wniosek o konieczności odnowienia dostępu przez administratora był przedwczesny; ten problem jest ROZWIĄZANY. Archiwa zachowano. Nowy task E1-T02 obejmuje dopiero przyjętą implementację po decyzji właściciela.
 
+#### 5.4.2. Zapis po ostatnim przebiegu E1 z 19.11.2026
+
+| Zakres | Ostatni potwierdzony wynik | Co pozostaje otwarte |
+| --- | --- | --- |
+| E1-T01–T04 | Częściowo wykonane. [SRM #1234](https://github.com/profitia/SG-dev/pull/1234) i [ARCHITECTURE #1245](https://github.com/profitia/SG-dev/pull/1245) zachowują kod domeny i producenta. [#1261](https://github.com/profitia/SG-dev/pull/1261) zatrzymano na `835dc89f7a126a6dc2ebeb061bd07f8722864d71`. Późniejszy [zapis recovery](#scp-recovery) ma 7 kolejnych commitów. | Dopuszczenie rzeczywistej delty, pełna kwalifikacja, adopcja kontraktu i działający zapis. Nie ma odbioru E1. |
+| E1-T05 | Wstrzymany przed instalacją i wydaniem. [Deklaracja odbiorcy](https://github.com/profitia/SG-dev/blob/54248b7ccfba0d155af04da593f66ae573e78fdc/apps/srm/deployment/supplier-pipelines-targets.json) ma stan `SOURCE_IMPLEMENTED_NOT_INSTALLED`. | Trwałość i izolacja w Development dla A1, A2 i B1. Brak aktywacji lub weryfikacji produktu w zadaniu z 13.12. |
+| E2-T01–T03 | Nie rozpoczęto. Zakres UI nadal wynika z DEC-23. | Osobny mandat E2, integracja AppShell, FINAL-01–10 i końcowy AS-BUILT. |
+
+<a id="scp-sdk"></a>
+
+#### 5.4.3. Kontekst wykonawczy ustanowiony 13.12.2026
+
+**Zadanie SRM** `SRM-BSDC-SCP-PDR-SDK-20261213` obejmuje rejestrację powiązania Karty z przestrzenią pracy i SDK oraz publikację dokumentacyjną. Zakres PMOS `governance`, środowisko `development`. Jedyna ścieżka zmiany to ta Karta. Obowiązuje chroniona ścieżka governance R4.
+
+| Dowód | Wartość |
+| --- | --- |
+| R0 aktualizacji | [main 6ed9010](https://github.com/profitia/SG-dev/commit/6ed90102615cb68fa7703d7932c28291d685826b) · drzewo `e12d5ada2a63a89f4434e619fd7d2fe3bc5f914b` · blob Karty `c9c2b2644d811d8ba673c39317d3d6a106873895` |
+| Profil pracy | `profitia/SG-dev` · `SRM` · `SG-dev Codespaces SRM` · `.devcontainer/srm/devcontainer.json` · Codespace `srm-pmos-activation-jjxx6vpp9v4x2q9vr` potwierdzony w GitHub i przez połączenie z przestrzenią SRM |
+| Izolacja tej aktualizacji | Gałąź `srm/scp-pdr-sdk-20261213`, worktree `/workspaces/srm-scp-pdr-sdk-20261213`, własny katalog PMOS i klon PHR `/workspaces/srm-scp-pdr-sdk-20261213-phr`. [PR tej gałęzi](https://github.com/profitia/SG-dev/pulls?q=is%3Apr+head%3Asrm%2Fscp-pdr-sdk-20261213). |
+| Karta · `profileId` = `reservationId` | `sdk-profile-61c38792db842a617a475e234f3caaccd17a1b4f92854aea73324937079975c8` |
+| Zadanie aktualizacji · `reservationId` | `sdk-task-3e00dbebe610afb6f811d550165315293e7f8df3f89b357dc0feb63eddccfb17` |
+| PMOS SRM | `srm_pmos` · rejestracja `cmxlioziy0000qarj6k3aaymq` · odczyt `running` podczas `--require-begin` · SHA-256 tego odczytu `2bc314114876c51fe96902d1e6e5f340f4dbc366f8107b02d7ef13fd651be817` |
+| Trwały ślad publikacji | [Historia PHR z 13.12](https://github.com/profitia/project-history-repository/tree/main/history/2026/12/13) pod tym samym taskId. W rozliczeniu PMOS/PHR zapisać dokładne PR, SHA, kontrole i niezależny odczyt wynikowego main. W profilu SRM MEMOROS jest wyłączony. |
+
+**Rezerwacja logiczna.** [Mostek Development](../../../../scripts/governance/development-bridge.mjs) odczytał jedną Kartę. Klucz profilu tworzą `profitia/sg-dev`, `development`, `SRM` i `initiativeId` z nagłówka. Ponowny odczyt po `pmos:begin` zwrócił tę samą tożsamość i zgodną rezerwację zadania. Nie znaleziono wcześniejszego powiązania w 11 historycznych rejestracjach SRM, historii PHR ani kwalifikowanego snapshotu tej inicjatywy. Rezerwacja Karty jest deterministyczna i pozostaje wspólna dla jej kolejnych zadań SRM. Rezerwacji zadania z 13.12 nie wolno przenieść na produkt.
+
+**Fizyczny Snapshot SDK — LOGICAL RESERVATION ONLY.** Na R0 żaden z 56 rekordów [rejestru Source](https://github.com/profitia/SG-dev/blob/6ed90102615cb68fa7703d7932c28291d685826b/Canon/registries/controlled-source-admissions-v1.json) nie obejmuje tej inicjatywy ani recovery. Istnieje historyczny kod, ale brakuje aktywnego zadania produktowego z właściwym powiązaniem PMOS, aktualnego kandydata z dokładną deltą względem zaufanego main i ważnego Source Admission dla tych samych wejść. Zmiana samej Karty nie jest taką deltą. Nie powstały deskryptor, `recordSha256`, kwalifikacja hosted ani dowód konsumpcji.
+
+**Dalsza praca po właściwej dyspozycji.** Zastosowanie mają aktualny [manifest](../../../registries/governance-manifest-v2.json) (na R0 v3.56.0), [Agent Execution §10](../../../v3.0-profitia-agent-execution-canon.md), [BSDC v1.3](../../../v1.3-business-solution-design-and-canonization-canon.md), [Launcher v1.3](../../../../docs/agent-instructions/bsdc-launcher-v1.3.md), [runbook](../../../runbooks/parallel-development-workspaces-v1.md) i [rozliczenie Snapshot SDK C01](../ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT.md). Business Outcome Engineering v1.1, Universal Project Execution v1.3 i Full Autopilot v2 obowiązują w granicach udzielonego mandatu. Kompletność A–F z §3 pozostaje zapisem przyjętej rewizji. Poniższe uzupełnienia E6 i ciągłości są prospektywne.
+
+1. **Izolacja.** Dla SCP używać wyłącznie wskazanego Codespace SRM. Przed zmianą sprawdzić istniejące worktrees, stan Git i aktywne rejestracje. Wznawiać własny otwarty task, a dla nowej pracy wydzielić osobną gałąź, worktree, zależności, stan PMOS i PHR. Zachować ślady innych zadań, w tym lokalne zmiany i pliki ignorowane. SG2 odpowiada za AppShell, ARCHITECTURE za wspólne kontrakty. Każdy zachowuje własne mandaty i dowody.
+2. **SDK.** Zachować Legacy Continuity dla dotychczasowej implementacji. Używać jednego SDK Core. Dla kwalifikującego się zadania Native potwierdzić przyjęty PDR, routing, rezerwację taska i odczyt PMOS. Dopiero po dopuszczeniu zweryfikować dokładne BASE, HEAD, TREE, ścieżki, bloby, tryby, zakres i ważność polityki. Materializować z tym samym `--sdk-candidate` i `--sdk-admission-id` w mostku z `--require-begin`. Zachować skróty, kwalifikację hosted, niezależną weryfikację w tym samym przebiegu i dowód użycia przez właściwego konsumenta.
+3. **Private Preview.** Dla odbioru interfejsu E2 potrzebny będzie prywatny podgląd. Uzgodnić wolny port w profilu SRM, widoczność Private i izolowane dane syntetyczne. Użyć właściwej sesji HUMAN, organizacji oraz istniejącego kontraktu dostępu SRM przez host AppShell. Sprawdzić zapis A1, odczyt A2 i odmowę B1. Nie udostępniać publicznie portu ani poświadczeń. Podgląd nie zastępuje odbioru w Development. Dla aktualizacji Karty nie uruchamia się Preview.
+4. **Selektywne CI/CD.** Iterować niezależnie do rzeczywistej kolizji. Przed integracją porównać zmiany kodu, kontraktów, danych i migracji. Odseparować tylko konfliktową część. Wykorzystać ważne dowody dla identycznych wejść i wykonać kontrole wymagane dla delty i wynikowego main. Wydanie wymaga własnego mandatu dla dokładnego SHA, potwierdzonego LKG, rollbacku i kontroli po wdrożeniu. Zamknięcie PMOS i odczyt PHR dotyczą każdego uprawnionego zadania osobno.
+
 ### 5.5. Lista końcowego odbioru
 
 | ID | Środowisko / zakres | Status | Rzeczywisty dowód |
@@ -541,6 +585,12 @@ Każdy wykonawca aktualizuje fakty i dowody w tej samej Karcie; PMOS/PHR rozlicz
 
 **Zamknięcie całości:** dopiero wszystkie FINAL-* i wymagane DoD etapów potwierdzone na rzeczywistych wersjach. Przedtem wynik pozostaje częściowy w razie braków. Ta Karta pozostaje aktualizowana także po zamknięciu samego projektowania BSDC.
 
+
+### 5.6. C01 i jeden kumulatywny AS-BUILT
+
+**`AS_BUILT_STATUS = PLANNED`.** C01 oznacza bieżący cykl tej inicjatywy. Zgodnie z BSDC v1.3 §6.5–6.6 rezultat `FINAL-AS-BUILT` należy do końcowego rozliczenia E2-T03 lub jawnie uzgodnionego zamknięcia w ograniczonym zakresie. Nie dodaje etapu ani nie zmienia kryteriów FINAL-01–10.
+
+SRM prowadzi dokumentację, a SG2 i ARCHITECTURE dostarczają dowody własnych części. Przewidziana ścieżka po potwierdzeniu routingu to `Canon/proposals/bsdc/SRM/BSDC-20261117-SUPPLIER-CATEGORY-PIPELINES-as-built.md`. W tym samym pliku utrzymywać stan początkowy i faktyczne działanie, zakres odbioru, odstępstwa, kontrakty, wdrożenia, utrzymanie i recovery. W tej sekcji zapisywać dla każdego cyklu wersję, datę, wynik, zakres odroczony oraz po weryfikacji link do niezmiennej rewizji i dowody przekazania do użytkowania. Na 13.12 nie było końcowego odbioru, publikacji AS-BUILT ani przekazania do eksploatacji.
 
 ## 6. Rejestr decyzji i rekomendacji
 
@@ -622,6 +672,14 @@ Przypiętą rewizję odczytano w bieżącym wykonaniu: 87 plików. Raport histor
 | Granice | Zgoda na zakres **nie zatwierdza jeszcze nowych dokładnych bajtów implementacji**, source admission, instalacji/migracji/grantów ani exact-SHA release GO. Nie uruchamia E2, nowej infrastruktury, płatnych providerów, Staging/Production ani przetwarzania poufnej treści ADP/dokumentów PORR. |
 | Freeze / historia | DEC-21 i f75529c590c5dd4611223c949e5956e34d101e22 pozostają bazą projektu i roadmapy; DEC-22/23 i wcześniejsze publikacje zachowane. Propozycja źródłowa nadal wymaga implementacji i właściwej adopcji, nie staje się samodzielnie ALLOW. |
 
+### 6.7. DEC-25 i późniejsza pauza Ownera
+
+19.11.2026 Owner zatwierdził [dokładny pakiet §7.5](https://github.com/profitia/SG-dev/blob/bf069096ec4517a26e1b788b4273bc2043cdae11/Canon/proposals/bsdc/SRM/supplier-category-pipelines.md) zgodnie z [zapisem DEC-25](https://github.com/profitia/SG-dev/blob/237a8b794f051beb1afc94b14b7bcb1617a0df0f/Canon/proposals/bsdc/SRM/supplier-category-pipelines.md). Zgoda obejmowała 49 dokładnych wersji plików o łącznym SHA-256 `0e8052dfe4dc72f568ac54f842dc213174f20ae585a46c27e11380ff0c88f740` oraz warunkową instalację trzech wskazanych SQL. Pozostają w mocy pierwotne ograniczenia, w tym maksymalnie 7 dni od zweryfikowanego potwierdzenia instalacji, bez automatycznego odnowienia. Zachować późniejszą poprawkę ACG z #1255.
+
+[Historyczny zapis w #1254](https://github.com/profitia/SG-dev/blob/49d79e01abac4c197c460178301e87ad034bbd41/Canon/proposals/bsdc/SRM/supplier-category-pipelines.md) zawiera §5.4.3–5.4.5 oraz propozycję 47 plików w §7.6 tamtej rewizji. DEC-25 nie obejmuje automatycznie tej propozycji, kolejnych poprawek CI ani dowolnego przyszłego transportu. Zachowujemy oryginały w historii. Nie scalamy starszej propozycji ani nie aktywujemy dostępu przez aktualizację Karty.
+
+**Późniejsza dyspozycja Ownera z 19.11 — PAUZA.** Po zakończeniu rozpoczętego CI wstrzymano nowe testy produktu, merge produktu, instalacje i wydania. Ta decyzja ma pierwszeństwo przed wcześniejszymi poleceniami kontynuacji. Mandat z 13.12 dotyczy tej Karty i kontekstu SDK, bez wznowienia E1, startu E2 lub walidacji C02 programu Snapshot SDK.
+
 ## 7. Otwarte zależności, realne ryzyka i granice twierdzeń
 
 ### 7.1. Brak ukrytych decyzji zakresowych
@@ -694,6 +752,8 @@ F3 ma USTALONE z dowodem decyzji względem konkretnej rewizji. Projekt i bazowy 
 
 ### 8.2. Punkt wznowienia
 
+> **Zapis historyczny sprzed pauzy.** Poniższe dyspozycje i odwołania do dawnych wersji dokumentują ówczesny stan. Bieżące zasady opisano w §5.4.3, a jedyny aktualny punkt wznowienia w [§8.4](#scp-recovery).
+
 - Jedyna centralna Karta: [ten sam plik na main](https://github.com/profitia/SG-dev/blob/main/Canon/proposals/bsdc/SRM/supplier-category-pipelines.md). Przed wznowieniem odczytać aktualny SHA/blob, dyspozycję i rejestr; nie tworzyć drugiej Karty.
 - Zamrożona baza DEC-21 nadal `f75529c590c5dd4611223c949e5956e34d101e22`; zapis akceptacji `092045191f960f63170d38c8ef7085c97ef85fee`; publikacja PR #1123 / merge `5a06749139f8a0a37d6946bf0b848e847132756a`. Późniejsze statusy nie zastępują tych źródeł.
 - A–F **29/29 USTALONE** to kompletność zaakceptowanego projektu, nie odbiór produktu. Późniejsze wiążące dyspozycje: DEC-22 (start E1), DEC-23 (pin MagicPath i drag and drop), DEC-24 (ograniczony zakres polityki E1-T02).
@@ -719,3 +779,18 @@ F3 ma USTALONE z dowodem decyzji względem konkretnej rewizji. Projekt i bazowy 
 - [Makieta ADP](https://www.magicpath.ai/files/465405993031966720) i [centralny Kanon SpendGuru](https://www.magicpath.ai/files/460628300646219776): identyfikatory komponentów i odczytane rewizje podano w §1.9. Makieta jest źródłem flow/stylu, a nie prawa dostępu, źródła statusu lub dowodu backendu.
 - Wcześniejsza konsultacja o PORR-owned danych/runtime/storage pozostawała propozycją. W tej Karcie została odtworzona i jawnie utrwalona jako rekomendacja §4.5/REC-06; nie przedstawia się jej jako aktywnego wpisu rejestru, utworzonego zasobu lub wykonanej migracji.
 
+
+<a id="scp-recovery"></a>
+
+### 8.4. Obowiązujący punkt wznowienia po pauzie
+
+**STOP. E1 pozostaje częściowy i wstrzymany, E2 nie rozpoczęto.** Wznowienie produktu wymaga odrębnej dyspozycji Ownera. Publikacja tej Karty i zakończenie zadania z 13.12 nie zmieniają tego stanu.
+
+| Element | Potwierdzony stan |
+| --- | --- |
+| Kod E1 | [`54248b7ccfba0d155af04da593f66ae573e78fdc`](https://github.com/profitia/SG-dev/commit/54248b7ccfba0d155af04da593f66ae573e78fdc) · drzewo `f66dfb1a9311047ed14a0b09a52b1a7a0521d20b` · gałąź `sg2/srm-scp-e1-native-ci-input-20261119` |
+| Dowody pauzy | [PHR SRM](https://github.com/profitia/project-history-repository/blob/fe9f388a2b400457a74a8c3a7686fa0468b074a3/history/2026/11/19/2026-11-19-17-58-49Z__srm-srm-bsdc-scp-e1-native-ci-20261119/handoff.md) i [PHR ARCHITECTURE](https://github.com/profitia/project-history-repository/blob/7beabfc605b85b128cfa2682f927d181c4d8f196/history/2026/11/19/2026-11-19-17-58-50Z__architecture-arch-bsdc-scp-e1-native-ci-20261119/handoff.md) · oba zamknięcia dotyczą częściowej kwalifikacji |
+| Ostatnie prywatne CI z 19.11 | Typecheck PASS, 1053/1057 PASS, 4 FAIL, 0 pominiętych. Odbiorca natywny i HTTP 20/20 PASS. Build i promocja nie zostały osiągnięte. |
+| Przyczyna wymagająca sprawdzenia po wznowieniu | Cztery kontrole odczytywały [historyczny plik SG2](https://github.com/profitia/SG-dev/blob/86ac900f2d93bced6fa2fe502f26aa14dd07ab31/apps/sg-runtime/operation-integration.json). GitHub zwraca blob `bcbca8f741066fd604f9ac33ef8367a9cf23cc1b`. W odczycie z 13.12 lokalny magazyn Git w Codespace SRM nie zawierał tego commita. Nie ponawiano testów E1. |
+
+**Po zniesieniu pauzy** zacząć od porównania recovery z bieżącym main i sprawdzenia dostępności oryginalnego obiektu w izolowanym checkoutcie. Przenosić wyłącznie uzasadnioną deltę właściwych ownerów, zachowując późniejsze zmiany równoległe. Nie przywracać starego SDK 1.38 jako runtime. Powtórzyć zależne kontrole w granicach mandatu. Powrót do wyboru modelu jest uzasadniony dopiero materialnym problemem zgodności lub zmianą celu. E2 pozostaje osobną decyzją.
