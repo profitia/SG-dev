@@ -564,7 +564,9 @@ Przy wznowieniu zastosować [Owner Development Wrapper](https://github.com/profi
 
 ### 8.4. Najbliższa czynność po odrębnym wznowieniu produktu
 
-Zacząć od porównania rzeczywistych wydań Runtime i Dashboard z R0 oraz zakresem #1512. Zweryfikować historyczne `401` i `BINDING_MISMATCH` dla właściwej sesji i organizacji. Po potwierdzeniu zgodności wykonać na prywatnym 3671 odbiór Brent ICE w ścieżce HUMAN FAST i jawnie wybranej FULL. Zachować wynik Brent 12/12. W granicach DEC-10 zweryfikować `forecast.request` w trybie UNMETERED, a dla DEC-09 ograniczyć SERVICE do jednego writera Brent `b_c1_cl` z kontrolą przyrostu, replay i NO_OP. Ponowić pomiar Findera względem P95 ≤ 3 s. Rozliczyć E1 przed decyzją o E2. **Tutaj STOP po przygotowaniu środowiska.**
+Zacząć od porównania rzeczywistych wydań Runtime i Dashboard z R0 oraz zakresem #1512. Osobno rozliczyć dwie historyczne blokady wydania z R0. Po HTTP 401 operator Runtime powinien potwierdzić dostęp do trzech paczek dla następnego buildu (3/3). Po `BINDING_MISMATCH` dla #1512 właściwy operator powinien porównać powiązania Dispatch i Source z dokładną rewizją oraz LKG. W tym zadaniu nie ponawiano tych prób. Zmiana powiązań i wydanie wymagają właściwych odrębnych uprawnień.
+
+Po potwierdzeniu zgodności usług wykonać na prywatnym 3671 odbiór Brent ICE w zwykłej sesji HUMAN właściwej organizacji. Sprawdzić domyślne FAST, jawne FULL w kanale, izolację i odmowy. Zachować wynik Brent 12/12. W granicach DEC-10 zweryfikować `forecast.request` w trybie UNMETERED, a dla DEC-09 ograniczyć SERVICE do jednego writera Brent `b_c1_cl` z kontrolą przyrostu, replay i NO_OP. Ponowić pomiar Findera względem P95 ≤ 3 s. Rozliczyć E1 przed decyzją o E2. **Tutaj STOP po przygotowaniu środowiska.**
 
 ---
 
