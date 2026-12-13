@@ -7,10 +7,10 @@
 | Nazwa istniejącej inicjatywy | Platform Knowledge — SpendGuru 2.0 |
 | Repozytorium / authority | profitia/SG-dev / main |
 | Stała ścieżka PDR | Canon/proposals/bsdc/ARCHITECTURE/platform-knowledge.md |
-| Status całej Karty | WORKING / NOT_ACCEPTED — rewizja v0.2 do formalnej decyzji F3. Akceptacje z 11.11 zachowują swój zakres. |
+| Akceptacja projektu i roadmapy | OWNER_ACCEPTED — projekt i roadmapa C01 wraz z Business DoD. [Decyzja F3 dla dokładnej rewizji v0.2](https://github.com/profitia/SG-dev/blob/cc53e7e6c434855233ed3819b9bc972bc9ec71c1/Canon/proposals/bsdc/ARCHITECTURE/platform-knowledge.md). C4 i F2 pozostają W_TRAKCIE. |
 | Status rozwiązania biznesowego | OWNER_APPROVED — kanon v1.0 rewizja 4 i harmonogram z 11.11.2026; nie oznacza odbioru produktu |
-| Stan wykonania produktu | CZĘŚCIOWY / PAUSED_BY_OWNER; TECHNICAL DEPLOYMENT SUCCESS nieosiągnięty |
-| Bieżący obszar BSDC | F — BSDC v1.3, utrwalenie Native Restart i przygotowanie projektu do decyzji Ownera. C4, F2 i F3 pozostają W_TRAKCIE. |
+| Stan wykonania produktu | CZĘŚCIOWY / E2-T07 WZNOWIONY. TECHNICAL DEPLOYMENT SUCCESS nieosiągnięty. |
+| Bieżący obszar BSDC | F3 rozliczone na dokładnej rewizji v0.2. Otwarte C4 i F2. Development wznowiony w zakresie E2-T07. |
 | Historyczny początek | Najpóźniej 2026-11-11: zaakceptowany kanon, harmonogram i rozpoczęta realizacja E1; wcześniejsza dokładna data koncepcji NIEUSTALONA |
 | Retrospektywne objęcie BSDC v1.2 | 2026-11-29, jawna decyzja Ownera; nie przypisuje BSDC pracom wykonanym wcześniej |
 | Utworzono / zaktualizowano | 2026-11-29 / 2026-12-13, Europe/Warsaw |
@@ -18,7 +18,7 @@
 | Owner biznesowy | Profitia / Tomasz Uściński |
 | Owner techniczny | Architecture Platform; integracje zachowują ownerów SG2, SRM, CIC i Identity |
 | Cykl | C01 — istniejący pierwszy cykl v1, nadal nieodebrany; adopcja metodologii nie tworzy C02 |
-| Bieżący mandat | Finalizacja przygotowania Development w modelu Native Restart, Snapshot SDK i Parallel Development. Karta BSDC v1.3 oraz closeout PMOS/PHR zadania przygotowawczego. |
+| Bieżący mandat | Wznowienie E2-T07 po closeout przygotowania Development. Obowiązuje model Native Restart, Snapshot SDK i Parallel Development. |
 | Wykonawca Development | [Codespace 55293573](https://super-duper-space-engine-97ppvrggx9g4397g4.github.dev/) · SG-dev Architecture · §8.1. |
 | Task przygotowania | ARCH-PK-NATIVE-PREP-20261213 · PMOS cmxm772240000wipj1oytc5jn · §8.1. |
 | Historyczny taskId adopcji BSDC | ARCH-PK-BSDC-RETROSPECTIVE-20261129 |
@@ -30,7 +30,7 @@
 | Planowana stała ścieżka AS-BUILT | Canon/proposals/bsdc/ARCHITECTURE/platform-knowledge-as-built.md — plan, pliku jeszcze nie utworzono |
 | AS_BUILT_STATUS | PLANNED |
 | FINAL-AS-BUILT | DO_POTWIERDZENIA; jawnie dodany przez Ownera 29.11.2026 |
-| Warunek wykonawczy | STOP. Niniejsza publikacja nie wznawia developmentu, testów produktu, migracji ani deploymentów |
+| Warunek wykonawczy | Aktualny mandat z 13.12 obejmuje wyłącznie E2-T07. Chronione aktywacje wymagają odrębnych, aktualnych dopuszczeń. STOP po rozliczeniu E2-T07. |
 
 ## 1. Potrzeba i oczekiwany Business Outcome
 
@@ -129,7 +129,7 @@ Statusy odnoszą się do ustaleń projektowych i jakości ich udokumentowania, n
 | E6 | Pełna roadmapa i rejestr w PDR, FINAL-AS-BUILT | USTALONE | §5 obejmuje wszystkie etapy/taski/DoD/zależności, historię wykonania, odbiór i jeden plan AS-BUILT. Rozszerzenie jawnie zatwierdzone przez Ownera 29.11 |
 | F1 | Decyzje, ograniczenia i niepewności | USTALONE | §6/7 zachowują decyzje historyczne, zakresy GO, wyniki negatywne i granice świeżości |
 | F2 | Spójność całego PDR z kanonami, routingiem i UX | W_TRAKCIE | Baza biznesowa i routing dokumentu zgodne; pełnego dowodu UI z C4 brakuje. Nie deklarujemy pełnej zgodności wszystkich warstw na podstawie samej publikacji Karty |
-| F3 | Zapis akceptacji projektu i roadmapy w jednej Karcie | W_TRAKCIE | Dokładne historyczne akceptacje projektu/roadmapy z 11.11 zachowano w §6. Zintegrowana Karta v0.2 zawiera projekt i roadmapę w tej samej rewizji. Oczekuje formalnej akceptacji Ownera dokładnego commitu i bloba po odczycie z main (§8.1). |
+| F3 | Zapis akceptacji projektu i roadmapy w jednej Karcie | USTALONE | Dokładne historyczne akceptacje projektu/roadmapy z 11.11 zachowano w §6. Owner 13.12.2026 zaakceptował zintegrowany projekt i roadmapę C01 z Business DoD. [Rewizja v0.2](https://github.com/profitia/SG-dev/blob/cc53e7e6c434855233ed3819b9bc972bc9ec71c1/Canon/proposals/bsdc/ARCHITECTURE/platform-knowledge.md) · commit cc53e7e6c434855233ed3819b9bc972bc9ec71c1 · blob 21803f4a25de502bbbfac5876523dd95e922a1a2. C4 i F2 zachowują własne otwarte kryteria. |
 | F4 | Handoff do właściwej egzekucji | USTALONE | §8: taski E2-T01–08, pause journal, źródła, realne blokery, obowiązujący wrapper i osobny mandat |
 
 **Podsumowanie: 26 USTALONE, 3 W_TRAKCIE; A 4/4, B 4/4, C 4/5, D 6/6, E 6/6, F 2/4.** Brakujące potwierdzenie UI i akceptacja całej nowej Karty nie są zamaskowane jako pełne zakończenie BSDC ani jako ponowna konsultacja przyjętego projektu.
@@ -423,6 +423,13 @@ Identyfikatory kanonu i pakietów R3–R7 zachowano. Prefiks RETRO-Dxx poniżej 
 
 **PD-05 — zakres zgody a readiness.** Wszystkie GO zachowują swój dokładny source/scope/okres/rolę/zasób. Upływ czasu lub nowe main może wymagać odświeżenia zależnego dowodu/zgody, ale nie oznacza ponownego projektowania. Pauza oraz dzisiejszy zakaz wykonania mają pierwszeństwo przed historyczną dyspozycją ciągłej realizacji.
 
+### 6.2. Decyzje Ownera z 13.12.2026
+
+| Decyzja | Zakres | Powiązanie |
+| --- | --- | --- |
+| 01 · F3 | **OWNER_ACCEPTED** · projekt rozwiązania, roadmapa C01 i Business DoD z zaakceptowanej rewizji v0.2. C4 i F2 pozostają W_TRAKCIE. Odbiory produktu zachowują własne kryteria. | [Zaakceptowana Karta](https://github.com/profitia/SG-dev/blob/cc53e7e6c434855233ed3819b9bc972bc9ec71c1/Canon/proposals/bsdc/ARCHITECTURE/platform-knowledge.md) · commit `cc53e7e6c434855233ed3819b9bc972bc9ec71c1` · blob `21803f4a25de502bbbfac5876523dd95e922a1a2` · host `6b1d9156-23f4-83eb-b45b-d92fdad96d39` |
+| 02 · Wznowienie | Owner wznawia wyłącznie E2-T07 w Development, w modelu Native Restart, Snapshot SDK i Parallel Development. Kwalifikacja Source, wydania, migracje, bindingi, LKG i odpłatne wywołania zachowują bramki właściwych właścicieli. | Codespace `55293573` · `ARCH-PK-E2-T07-20261213` · PMOS `cmxm7vb2b0000x9t2wrqki8dc` · rezerwacja `sdk-task-ec9b3298b63bd64c91fff024eabbd39f1ef05e9e730059612deb63054b23748f` · SHA-256 odczytu `4a145173448d1dc564e8b93c1d9bac82162ee88e5863d4c0cdbe041e893c3de6` |
+
 ## 7. Pozostałe prace, ograniczenia i rzeczywiste blokery
 
 | Kwestia | Co wiadomo / czego nie potwierdzono | Owner i warunek |
@@ -455,7 +462,7 @@ Nie ma podstaw do ogłoszenia pełnego sukcesu Platform Knowledge. Historyczne C
 
 ### 8.1. Native Restart i gotowość Development — 13.12.2026
 
-Owner zlecił Native Restart w tym samym C01 i w tej samej Karcie. Decyzja obejmuje przygotowanie wykonawcy. Produkt zachowuje status **PAUSED_BY_OWNER**. E1 jest zakończony, E2 ma zachowane wyniki częściowe, a E3 wymaga osobnego mandatu. Kanon biznesowy v1.0 rew. 4, roadmapa, zakres funkcjonalny oraz Business DoD z §5 obowiązują w dotychczasowym zakresie.
+Owner zlecił Native Restart w tym samym C01 i w tej samej Karcie. Pierwotna decyzja obejmowała przygotowanie wykonawcy w stanie **PAUSED_BY_OWNER**. Bieżące wznowienie E2-T07 wynika z decyzji 02 w §6.2. E1 jest zakończony, E2 ma zachowane wyniki częściowe, a E3 wymaga osobnego mandatu. Kanon biznesowy v1.0 rew. 4, roadmapa, zakres funkcjonalny oraz Business DoD z §5 obowiązują w dotychczasowym zakresie.
 
 | Element | Stan po weryfikacji |
 | --- | --- |
@@ -468,13 +475,15 @@ Owner zlecił Native Restart w tym samym C01 i w tej samej Karcie. Decyzja obejm
 
 #### Powiązanie Snapshot SDK
 
-- **Karta i rezerwacja.** Zachowano `sdk-profile-ed63e715c98b06a439b6e10b6756e953504c4038b731af5349ec5cb0b37f3064` udokumentowany w [dowodzie PHR z 09.12](https://github.com/profitia/project-history-repository/blob/7cbbde59c5dba0d8b4b40731165bcb2352f3e2a1/reports/2026/12/09/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E3/REAL-CARD-AND-PMOS-LIFECYCLE.json). Formalna akceptacja zintegrowanej Karty oraz roadmapy wiąże dokładny commit i blob z main. Karta zachowuje `WORKING / NOT_ACCEPTED` do decyzji F3.
+- **Karta i rezerwacja.** Zachowano `sdk-profile-ed63e715c98b06a439b6e10b6756e953504c4038b731af5349ec5cb0b37f3064` udokumentowany w [dowodzie PHR z 09.12](https://github.com/profitia/project-history-repository/blob/7cbbde59c5dba0d8b4b40731165bcb2352f3e2a1/reports/2026/12/09/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E3/REAL-CARD-AND-PMOS-LIFECYCLE.json). Formalna akceptacja zintegrowanej Karty oraz roadmapy wiąże dokładny commit i blob z main. Od 13.12.2026 decyzja 01 w §6.2 spełnia F3 dla zaakceptowanej rewizji projektu i roadmapy.
 - **Task przygotowania.** `ARCH-PK-NATIVE-PREP-20261213` · PMOS `cmxm772240000wipj1oytc5jn` · task reservation `sdk-task-48b5edcb2fbe075effeb4e0b6f964acb07aaf90dc52e3c8a51d44d68a7042aa5` · SHA-256 odczytu PMOS po begin `86f06ba6e2116b565b4b44dcc6f6b96be42bb7bcdcc748983ae412d6eee48c40`. Rezerwacja opisuje przygotowanie. Przyszłe wznowione zadanie techniczne będzie powiązane z tym samym profilem SDK przez własny autorytatywny odczyt PMOS.
 - **Source Admission.** R7 `ARCHITECTURE:ARCH-PK-STAGE2-TECHNICAL-CONT-20261117` wygasło 24.11.2026 o 23:59 UTC. Kandydat produktu zostanie ustalony z R7 po osobnej dyspozycji E2-T07. Na zaufanym main GSL rozliczy rzeczywiste BASE/HEAD/TREE, zatwierdzoną Kartę, task i aktualną rejestrację oraz komplet ścieżek, blobów, trybów i właścicieli potrzebnej delty. Zakres wniosku obejmie tylko te pliki, których wymagają faktyczne wejścia E2-T07.
 - **Fizyczny Snapshot SDK.** Brak dopuszczonego kandydata produktu przy dokumentacyjnej aktualizacji PDR. Zachowana rezerwacja logiczna, brak `recordSha256`. Po uzyskaniu realnego Source wykonawca używa istniejącego mostka z `--require-begin --sdk-candidate <HEAD> --sdk-admission-id <id>`, a następnie przeprowadza hosted qualification i niezależną weryfikację tego samego run/attempt zgodnie z [runbookiem](../../../runbooks/parallel-development-workspaces-v1.md). Status obu kontroli na etapie przygotowania to `NOT_RUN`.
 - **Parallel Development.** Odrębny Codespace, gałąź i przypięty snapshot dla dopuszczonego taska. Przy współbieżności najpierw sprawdzić rzeczywiste przecięcia ścieżek, kontraktów i polityk. Merge przez chroniony workflow z rygorem aktualnego main, wymaganymi kontrolami i readbackiem resulting main. Zmiana PDR pozostaje jedyną deltą przygotowania.
 
 #### Punkt rozpoczęcia E2-T07
+
+Decyzja 02 została udzielona 13.12.2026 (§6.2). Zadanie E2-T07 przebiega pod tożsamością ARCH-PK-E2-T07-20261213. Instrukcja poniżej zachowuje kolejność recovery i dopuszczeń.
 
 Po odrębnej dyspozycji Ownera przyjąć istniejący C01 w jego rzeczywistym punkcie **E2-T07**. Odczytać R0 i odtworzyć checkpoint R7 we właściwym prywatnym kontekście, sprawdzić oryginalne dowody i aktualność zależności oraz istniejące PR-y #1208 i #1214. Zweryfikować stan naprawy authority-base ACG i dokładny zakres kandydata. Po dopuszczeniu Source, kwalifikacji i odtworzeniu gotowości Preview przeprowadzić brakujące kroki E2E zgodnie z §5.2–5.4. Priorytet obejmuje przejście VERIFY oraz publish, search, CIC/ACG i withdraw z wymaganymi odmowami, stanami i dowodami. Operacje release, migracje i wezwania dostawców wymagają stosowalnych mandatów, LKG i budżetu przy rzeczywistym kandydacie. E2-T08 zachowuje pełny formalny DoD.
 
