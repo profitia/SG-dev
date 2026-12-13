@@ -1,14 +1,14 @@
-# Karta Projektu BSDC v1.1 — Precomputed Forecasts / Benchmark Finder — Karta 1.0
+# Karta Projektu BSDC v1.3 — Precomputed Forecasts / Benchmark Finder — Karta 1.0
 
 **SpendGuru SG2 · Karta Projektu 1.0 · 23 listopada 2026**
 
 > **Zakres bezwzględny: DEVELOPMENT ONLY.** Karta obejmuje zaprojektowanie, wdrożenie, uruchomienie, automatyczną eksploatację i odbiór funkcji w zarejestrowanym środowisku **SG2 Development**. Nie jest kartą wydania na inne środowiska, promocji danych ani aktywacji odrębnego środowiska aplikacyjnego. Takie działania podlegają osobnym zasadom i nie są warunkiem ukończenia tego przedsięwzięcia.
 >
-> **OWNER_APPROVED / PUBLISHED / FINAL — KARTA 1.0 z aneksem Ownera.** Aktualny zakres obejmuje 10 benchmarków w SG2 Development. Pierwotną zaakceptowaną podstawę wskazuje metryka, zmianę zakresu opisuje §0, a stan wykonania i mandat — §5.4.
+> **OWNER_APPROVED / PUBLISHED / FINAL — KARTA 1.0 z aneksem Ownera.** Aktualny zakres obejmuje 10 benchmarków w SG2 Development. Pierwotną zaakceptowaną podstawę wskazuje metryka, zmianę zakresu opisuje §0, a stan wykonania i mandaty opisują §5.4 oraz §8. **Aktualizacja operacyjna z 13.12.2026** dotyczy środowiska i rezerwacji SDK. Punkt wznowienia określa §8.4.
 
 | Metryka | Ustalenie |
 | --- | --- |
-| `initiativeId` | `BSDC-20261123-SG2-PRECOMPUTED-FORECASTS` — identyfikator zaakceptowanej inicjatywy |
+| `initiativeId` | `BSDC-20261123-SG2-PRECOMPUTED-FORECASTS` |
 | `projectKey`, profil prowadzący | `SG2` / SG Runtime, SG2 Platform, Forecast Operations w granicach swoich właścicieli |
 | Repozytorium / authority | [`profitia/SG-dev`](https://github.com/profitia/SG-dev) / `main`; historyczna rewizja discovery: `ed2eebb1ccacbaab66978fb60ab0cfbe140a4858` |
 | Lokalizacja PDR | `Canon/proposals/bsdc/SG2/BSDC-20261123-SG2-PRECOMPUTED-FORECASTS.md` — zaakceptowana ścieżka publikacji w authority `main` |
@@ -18,6 +18,8 @@
 | Liczba etapów | **2:** E1 pilot, E2 kompletne działanie i odbiór Development |
 | Liczba tasków | **9:** E1-T01–T04 oraz E2-T01–T05 |
 | Kryteria końcowe | **FINAL-01–FINAL-10**, wyłącznie dla Development |
+| Cykl i dokumentacja | C01 · AS_BUILT_STATUS = PLANNED · FINAL-AS-BUILT otwarte (§5.6) · LCC_STATUS = NOT_STARTED (§5.7) |
+| Środowisko i SDK | [Precomputed Forecast – development](https://improved-zebra-r4jj9q55w56jcx9wx.github.dev/) · prywatny port 3671 · rezerwacja logiczna potwierdzona (§8) |
 | Decyzja Ownera o starcie | E1 rozpoczęto odrębnym mandatem Ownera. E2 wymaga odrębnej decyzji po rozliczeniu E1 |
 
 ## 0. Rejestr kluczowych decyzji projektowych
@@ -94,7 +96,7 @@ Wymagany rekord kwalifikacji: biznesowy instrument → provider ID → giełda/r
 
 **Reguła bootstrapu:** dla każdej przyjętej tożsamości `series × model × cadence × semantics × horizon × method/policy version` najpierw ustalić `EXISTS`, zgodność, `REUSABLE`, świeżość i wynik autoryzowanego odczytu. Dopiero brakujące lub nieaktualne kwalifikowane fragmenty liczyć w granicach dopuszczonej polityki. Te kody są etykietami diagnostycznymi, nie nową publiczną enumeracją.
 
-## 3. Pełna checklista BSDC v1.1 — 29 kryteriów A–F
+## 3. Pełna checklista BSDC v1.3 — 29 kryteriów A–F
 
 Statusy robocze: `USTALONE`, `W_TRAKCIE`, `DO_USTALENIA`, `NIE_DOTYCZY`, `ZABLOKOWANE`. `USTALONE` wskazuje ustalenie projektowe, nie właścicielską akceptację ani wykonany test. Warunki, których dowód powstanie w E1/E2, nie stają się wsteczną blokadą podpisania planu.
 
@@ -124,7 +126,7 @@ Statusy robocze: `USTALONE`, `W_TRAKCIE`, `DO_USTALENIA`, `NIE_DOTYCZY`, `ZABLOK
 | E3 | USTALONE | Profil, ograniczenia Source/E1, osobny mandat na E1 i E2, owner-only tylko gdy konieczny. |
 | E4 | USTALONE | Testy business/readback/negative/CI/live delta i pełny scenariusz użytkownika. |
 | E5 | W_TRAKCIE | Szacunki kosztu i czasu wykonania wynikną z reprezentatywnej próby E1; bez fikcyjnych dat. |
-| E6 | USTALONE | Roadmapa END-TO-END, zadania, ownerzy, DoD, STOP, rejestr i `FINAL-*` w **tej samej Karcie**. |
+| E6 | USTALONE | Roadmapa END-TO-END, zadania, ownerzy, DoD, STOP, rejestr i `FINAL-*` w **tej samej Karcie**. Plan FINAL-AS-BUILT z właścicielem, stałą ścieżką i odczytem po publikacji w §5.6. |
 | F1 | USTALONE | Decyzje, fakty, hipotezy, granice i ryzyka w §0, §2 i §6. |
 | F2 | W_TRAKCIE | Karta jest w dopuszczonej lokalizacji SG2; routing i adopcja kontraktów implementacyjnych do ponownej weryfikacji przed mutacją kodu. |
 | F3 | USTALONE | Owner zaakceptował pierwotną Kartę 1.0, roadmapę E1–E2 i FINAL-01–10, a następnie zmianę zakresu w §0. Rewizja bazowa jest wskazana w metryce. Nie stanowi to mandatu wykonawczego. |
@@ -224,6 +226,8 @@ Wszystkie `FINAL-01–10` muszą być potwierdzone na rzeczywistym SG2 Developme
 | **FINAL-08** | **Rozszerzalność portfela.** | Już licencjonowana i dopuszczona seria kontrolna spoza portfela 10 benchmarków albo odwracalny fixture bez danych prywatnych przechodzi kwalifikację, Current, Verification i deltę tym samym pipeline’em. Próba nie wykorzystuje HWWI, nie dodaje serii do portfela i nie wymaga zakupu nowego źródła. |
 | **FINAL-09** | **E1, licencja i izolacja przy minimalnym tarciu, także po zmianie organizacji.** | Dla ważnej sesji i praw do nowej organizacji serwer automatycznie weryfikuje jej kontekst i autoryzuje `forecast.read` **bez dodatkowego interaktywnego potwierdzenia**; stary kontekst nie może autoryzować nowej organizacji. Dla braku praw w nowej organizacji, obcego zasobu/roli, cofniętego grantu lub wygasłej sesji następuje odmowa lub rzeczywiście wymagane ponowne uwierzytelnienie; bez ujawnienia danych poprzedniej lub obcej organizacji. Test obejmuje **oba wyniki przełączenia organizacji**, revocation/recency i izolację cache/żądania. Zachować licencję oraz brak niedozwolonych pól w logach/ACG. |
 | **FINAL-10** | **Faktycznie uruchomione i odebrane Development.** | Zgodne SHA, CI, działający runtime i worker, powiązanie właściwego Neon Development, automatyczny job i monitoring, dowody `FINAL-01–09`, pozytywny end-to-end UX, recovery, rzeczywisty szacunek miesięcznego kosztu oraz decyzja Ownera o odbiorze. |
+
+Dodatkowe kryterium formalnego zamknięcia FINAL-AS-BUILT opisuje §5.6. Business DoD FINAL-01–10 pozostaje bez zmian.
 
 ### 5.2. Etapy i numerowane taski wykonawcze
 
@@ -441,6 +445,10 @@ Owner przyjął kolejność „jeden kompletny benchmark, potem skalowanie”. W
 - **Stan wdrożenia · CZĘŚCIOWY.** Odczyt SG2 Development wykazał `forecast.request` w trybie `FIXED` z 32 przyjęciami na 100, a Source `sg2.forecast.queue` i `sg2.forecast.worker` w `METERED`, odpowiednio 55/1 000 i 7 310/20 000. To stan przed zmianą i zapis zużycia. DEC-10 znosi te kwoty po kwalifikacji i aktywacji, bez zerowania liczników. Wyniki 12/12 pozostają ważne dla utrwalonej historii.
 - **Warunki przyjęcia.** Architecture Platform odpowiada za rozszerzenie wspólnego rejestru `forecast.request`. SG Runtime przygotowuje zgodność kolejki i workerów z istniejącym Source `UNMETERED`. Tryb ma zachować wymagane dopuszczenia, odmowy, historię, pomiar i replay w obu bazach Development. Po odbiorze należy zmierzyć pierwszy automatyczny przyrost i `NO_OP` Brent według DEC-09. Granica 3671, 503, P95 i odbiór E1 pozostają otwarte.
 
+#### Przygotowanie środowiska · 13.12.2026
+
+SG2-FORECASTS-PDR-SDK-ADOPTION-20261213 obejmuje wyłącznie governance. Zachowane dowody E1, stan Codespace, rezerwacje i punkt wznowienia zestawia §8. Bez zmiany wyników i mandatów E1/E2.
+
 ### 5.5. Końcowy scenariusz odbioru
 
 Uprawniony użytkownik z aktywną sesją otwiera istniejący Benchmark Finder **w Development**. Bez powtórnych pytań Clerk/E1 przełącza się między dopuszczonymi seriami i modelami; widzi wcześniej przygotowane Current i historię Verification z prawidłowo oznaczoną proweniencją. **Przełączenie na inną organizację z aktualnym grantem skutkuje serwerową weryfikacją nowego kontekstu i poprawnym odczytem bez ponownego interaktywnego logowania; brak prawa do wybranej organizacji albo wygasła sesja skutkują odmową.** Stary kontekst i cache nie ujawniają danych między organizacjami. Odczyt wszystkich przyjętych wariantów/horyzontów ma status `READY` przez właściwą, serwerowo uprawnioną projekcję. W ścieżce wyboru nie uruchamia się fitting ani nowe pobranie Source. Zapisany Forecast jest realnie odczytywany przez działającą kategorię kosztową i adapter ACG w granicach uprawnień. **Po naturalnym przyroście rynkowym** trwały proces Dev aktualizuje wyniki automatycznie i bez duplikacji, **w dotrzymanym cut-off i terminie gotowości zatwierdzonym przy rozliczeniu E1**. `NO_OP` oznacza potwierdzony brak nowego lawful wejścia i celów do weryfikacji; brak oczekiwanej publikacji, odmowa lub błąd Source są raportowane osobno. Owner otrzymuje dowody `FINAL-01–10` i ocenia całość.
@@ -457,6 +465,22 @@ Uprawniony użytkownik z aktywną sesją otwiera istniejący Benchmark Finder **
 | FINAL-08 | OCZEKUJE NA ODBIÓR | — |
 | FINAL-09 | OCZEKUJE NA ODBIÓR | — |
 | FINAL-10 | OCZEKUJE NA ODBIÓR | — |
+
+### 5.6. AS-BUILT i historia zamkniętych cykli
+
+| Cykl Forecasts | Baza przyjęta przez Ownera | BUSINESS_OUTCOME | Closeout cyklu | FINAL-AS-BUILT |
+| --- | --- | --- | --- | --- |
+| C01 · otwarty | [Karta 1.0](https://github.com/profitia/SG-dev/blob/b819bcc77b3b7efb2db06c3d630980c4ea47bc01/Canon/proposals/bsdc/SG2/BSDC-20261123-SG2-PRECOMPUTED-FORECASTS.md) i decyzje z §0 oraz §5.4 | Częściowy, wykonanie E1 wstrzymane, E2 nierozpoczęty | Otwarty | `AS_BUILT_STATUS = PLANNED`, bez freeze |
+
+**FINAL-AS-BUILT** należy do E6. Odpowiada za niego agent prowadzący SG2 przy zamknięciu E2-T05 lub w dopuszczonym epilogu zamknięcia cyklu. W razie świadomego ograniczenia zakresu przez Ownera dokumentuje decyzję, faktycznie odebrany zakres i niespełnione kryteria. Dowody gromadzi w §5.4. Pozostają dwa etapy, dziewięć zadań i niezmienione FINAL-01–10.
+
+Planowana stała ścieżka to `Canon/proposals/bsdc/SG2/BSDC-20261123-SG2-PRECOMPUTED-FORECASTS-as-built.md`. Pierwsza wersja v1.0 opisze stan wyjściowy, użytkowników i rzeczywiste scenariusze, porównanie wyników z baseline wraz z metodą pomiaru, architekturę Runtime i Dashboard, kontrakty, dane, bezpieczeństwo i izolację tenantów, integracje, eksploatację i odtworzenie, instrukcję dla developera, dowody, ograniczenia i historię zmian. Metryka powiąże wersję i datę freeze z PDR, odebraną rewizją oraz faktycznymi wydaniami i deploy ID. Luki oznaczyć `NOT_VERIFIED`, wyłączenia uzasadnić.
+
+Warunkiem PASS jest kontrola kompletności i zgodności z dowodami wg BSDC §6.5, chroniona publikacja na `main`, odczyt pliku i pełnego SHA, potwierdzenie odsyłaczy w obie strony oraz wpis wersji, daty, zakresu i linku przypiętego do commita w tym rejestrze. Kolejne cykle aktualizują ten sam plik i wskazują poprzedni freeze. Przy `PERSISTENCE_BLOCKED` zachować materiał, przyczynę i krok naprawy. Formalne zamknięcie pozostaje otwarte, wynik biznesowy rozlicza się osobno.
+
+### 5.7. Live Check & Correction
+
+`LCC_STATUS = NOT_STARTED` dla Forecasts w SG2 Development. Brak przekazania do eksploatacji i wyznaczenia właściciela eksploatacji. Punktem odniesienia do wznowienia jest R0 (§8), odbiór FINAL-01–10 pozostaje otwarty. Przy przekazaniu zapisać datę, podstawę, właściciela, zakres i zweryfikowaną wersję, status odbioru i otwarte kryteria. Rejestr obserwacji jest pusty. Każdy rzeczywisty wpis w tym miejscu otrzyma ID, cykl, datę, źródło, wpływ, klasyfikację, właściciela, dowód, status, decyzję, mandat oraz powiązane zadanie i wynik.
 
 ## 6. Decyzje, koszty i otwarte ryzyka
 
@@ -479,11 +503,11 @@ Uprawniony użytkownik z aktywną sesją otwiera istniejący Benchmark Finder **
 
 ## 7. Punkt wznowienia / zgodność z governance
 
-To jest **centralna Karta Projektu BSDC 1.0**, zaakceptowana przez Ownera jako jedna baza projektu, roadmapy E1–E2, checklisty A–F, rejestru wykonania i `FINAL-01–10`. Zgodnie z [Launcherem BSDC v1.1](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/bsdc-launcher-v1.1.md) przy wznowieniu należy odczytać najnowszą rewizję tej samej Karty na GitHubie. **Nie tworzyć duplikatu.** E1 rozpoczęto na wcześniejszy jawny mandat. Po jego rozliczeniu i wskazanych decyzjach Ownera uruchomienie E2 wymaga osobnego mandatu `URUCHOM ETAP E2`. E2 kończy się działającym, odebranym Development; inne środowiska nie są warunkiem odbioru. Przyjęta baza projektu i roadmapy nie zmienia się bez jawnej decyzji Ownera; rejestr wykonania i dowody aktualizuje się w tej samej Karcie.
+To jest **centralna Karta Projektu BSDC 1.0**, zaakceptowana przez Ownera jako jedna baza projektu, roadmapy E1–E2, checklisty A–F, rejestru wykonania i `FINAL-01–10`. Zgodnie z [Launcherem BSDC v1.3](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/bsdc-launcher-v1.3.md) przy wznowieniu należy odczytać najnowszą rewizję tej samej Karty na GitHubie. **Nie tworzyć duplikatu.** E1 rozpoczęto na wcześniejszy jawny mandat. Po jego rozliczeniu i wskazanych decyzjach Ownera uruchomienie E2 wymaga osobnego mandatu `URUCHOM ETAP E2`. E2 kończy się działającym, odebranym Development; inne środowiska nie są warunkiem odbioru. Przyjęta baza projektu i roadmapy nie zmienia się bez jawnej decyzji Ownera; rejestr wykonania i dowody aktualizuje się w tej samej Karcie.
 
 **Status A–F:** A — projekt i decyzje metryczne; B — analiza reuse, fakty do weryfikacji E1; C — scenariusze i UX; D — routing i właściciele do preflight; E — kompletna roadmapa 2-etapowa z 9 taskami; F — pierwotna Karta 1.0 i aneks zakresu zatwierdzone przez Ownera; obowiązuje etapowy mandat wykonawczy z §5.4.
 
-**Ostatnia decyzja Ownera (02.12.2026):** DEC-10 określa tryb UNMETERED dla Forecasts w SG2 Development oraz utrzymuje izolowany zakres Brent ICE dla automatyzacji DEC-09. Portfel 10 i pozostałe kryteria odbioru zachowują zatwierdzony zakres. **Następny krok:** zachować wyniki 12/12 Brent. Zakwalifikować i przyjąć wspólny kontrakt E1 `forecast.request` oraz zgodną adopcję Source kolejki i workerów według DEC-10. Kontynuować izolowany cykl Brent, przyjęcie pakietu 3671 i ponowny pomiar Findera po dopuszczonym wydaniu według §5.4. E2 jest `NIE_ROZPOCZĘTY` i wymaga osobnego mandatu.
+**Historyczna decyzja produktowa Ownera (02.12.2026):** DEC-10 określa tryb UNMETERED dla Forecasts w SG2 Development oraz utrzymuje izolowany zakres Brent ICE dla automatyzacji DEC-09. Portfel 10 i pozostałe kryteria odbioru zachowują zatwierdzony zakres. **Krok planowany wówczas (aktualizacja w §8.4)** zachować wyniki 12/12 Brent. Zakwalifikować i przyjąć wspólny kontrakt E1 `forecast.request` oraz zgodną adopcję Source kolejki i workerów według DEC-10. Kontynuować izolowany cykl Brent, przyjęcie pakietu 3671 i ponowny pomiar Findera po dopuszczonym wydaniu według §5.4. E2 jest `NIE_ROZPOCZĘTY` i wymaga osobnego mandatu.
 
 ### Dedykowany Codespace — metadane operacyjne
 
@@ -491,14 +515,56 @@ To jest **centralna Karta Projektu BSDC 1.0**, zaakceptowana przez Ownera jako j
 
 ### Materiały normatywne
 
-- [BSDC Canon v1.1](https://github.com/profitia/SG-dev/blob/main/Canon/v1.1-business-solution-design-and-canonization-canon.md) — 29 kryteriów A–F i E6.
-- [BSDC Launcher v1.1](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/bsdc-launcher-v1.1.md) — jedna wersjonowana Karta i osobne mandaty etapów.
+Przy wznowieniu zastosować [Owner Development Wrapper](https://github.com/profitia/pmos-starter-kit/blob/owner-prompts/owner-development-wrapper.md), [AGENTS.md](https://github.com/profitia/SG-dev/blob/main/AGENTS.md) i aktywny [Governance Manifest](https://github.com/profitia/SG-dev/blob/main/Canon/registries/governance-manifest-v2.json) w kolejności ładowania dla SG2. W dniu 13.12.2026 obowiązują poniższe odniesienia i ich zatwierdzeni następcy.
+
+- [BSDC Canon v1.3](https://github.com/profitia/SG-dev/blob/main/Canon/v1.3-business-solution-design-and-canonization-canon.md), [Launcher v1.3](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/bsdc-launcher-v1.3.md) i [Universal Project Execution v1.3](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/profitia-universal-project-execution-v1.3.md).
+- [Agent Execution Canon v3.0](https://github.com/profitia/SG-dev/blob/main/Canon/v3.0-profitia-agent-execution-canon.md), [adapter SG2](https://github.com/profitia/SG-dev/blob/main/Canon/adapters/sg2-project-adapter-v1.md) i [Parallel Development Workspaces](https://github.com/profitia/SG-dev/blob/main/Canon/runbooks/parallel-development-workspaces-v1.md).
+- [Snapshot SDK & Parallel Development](https://github.com/profitia/SG-dev/blob/main/Canon/proposals/bsdc/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT.md), [AS-BUILT](https://github.com/profitia/SG-dev/blob/main/Canon/proposals/bsdc/ARCHITECTURE/bsdc-20261208-snapshot-sdk-parallel-development-as-built.md) i [późniejsze zamknięcie C01](https://github.com/profitia/project-history-repository/blob/0cecc00bb3f604050eb4116242f321a7f0857485/reports/2026/12/10/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E5/CLOSEOUT/C01-FORMAL-CLOSEOUT.json). Zachować historyczny HOLD O-06 z freeze oraz późniejszy PASS w granicach C01. Kwalifikacja in vitro nie przesądza o wyniku Forecasts.
 - [Business Outcome Engineering v1.1](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/business-outcome-engineering-v1.1.md).
-- [Universal Project Execution v1.2](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/profitia-universal-project-execution-v1.2.md).
 - [Full Autopilot v2.0](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/full-autopilot-v2.md) — unikanie dodatkowych bramek i zbędnych Clerk/E1.
 - [Operation Context & Access Contract](https://github.com/profitia/SG-dev/blob/main/Canon/v1.0-operation-context-and-access-contract.md) — serwerowe decyzje i fail-closed.
 - [History alignment](https://github.com/profitia/SG-dev/blob/main/apps/sg-runtime/FORECAST_HISTORICAL_DATA_ALIGNMENT_CONTRACT.md) — semantyka PIT i ochrony historii.
 - [Aktywna topologia SG2](https://github.com/profitia/SG-dev/blob/main/Canon/registries/sg2-environment-topology-v1.json) — w tym projekcie użyta wyłącznie do identyfikacji Development.
+
+### Odniesienia historyczne dla przyjętych rewizji
+
+- [BSDC Canon v1.1](https://github.com/profitia/SG-dev/blob/main/Canon/v1.1-business-solution-design-and-canonization-canon.md) — 29 kryteriów A–F i E6.
+- [BSDC Launcher v1.1](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/bsdc-launcher-v1.1.md) — jedna wersjonowana Karta i osobne mandaty etapów.
+- [Universal Project Execution v1.2](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/profitia-universal-project-execution-v1.2.md).
+
+## 8. Punkt wznowienia Forecasts · 13.12.2026 · SG2 Development
+
+**Decyzja Ownera obejmuje przygotowanie środowiska i aktualizację PDR.** Stan po przygotowaniu pozwala wznowić pracę od preflight kolejnego dopuszczonego zadania. E1-T04 pozostaje częściowy, wykonanie produktowe wstrzymane. E2 pozostaje `NIE_ROZPOCZĘTY`. Bez automatycznych obliczeń, płatnych zapytań, CAS, migracji, wydania produktu i otwarcia C02 architektury SDK.
+
+### 8.1. Tożsamość i stan rezerwacji
+
+| Element | Potwierdzony stan |
+| --- | --- |
+| Workspace | [Precomputed Forecast – development](https://improved-zebra-r4jj9q55w56jcx9wx.github.dev/) · `improved-zebra-r4jj9q55w56jcx9wx` · `profitia/SG-dev` · `main` · `SG2` · `TARGET_ENVIRONMENT=development` · `.devcontainer/sg2/devcontainer.json` |
+| Preview | [Port 3671](https://improved-zebra-r4jj9q55w56jcx9wx-3671.app.github.dev/) przekierowany jako `Private`. Przy kontroli brak procesu nasłuchującego. Aplikacji, sesji ani scenariusza produktowego w tym zadaniu nie uruchamiano. |
+| Rezerwacja logiczna Karty | Istniejący profil odzyskany przez Development Bridge. `profileId` i `reservationId` Karty są równe `sdk-profile-fd7e4bd25b3cbe2aa852dd8532f9a98892a4fb3aa633520c5aedc3623b025554`. Klucz tworzą repozytorium, środowisko, profil i `initiativeId` z metryki. |
+| Bieżące zadanie | `SG2-FORECASTS-PDR-SDK-ADOPTION-20261213` · governance · PMOS `cmxlk1irz00009h9ka6bn0516` · `reservationId` zadania `sdk-task-3dd68149ab022ae306134daefa70d3b6b60cbdd418f50ffe010d8ff622173304`. Odczyt po begin potwierdził zgodność z profilem Karty. |
+| Source i snapshot | Zmiana obejmuje wyłącznie PDR. Brak nowej delty produktowej z dokładnym kandydatem i ważnym Source Admission. Wszystkie sześć odnalezionych historycznych dopuszczeń Forecasts wygasło, również wpisy oznaczone `ACTIVE`. |
+| Materializacja / kwalifikacja / konsumpcja Native | Brak fizycznego snapshotu dla tego zadania. Nie wykonano kwalifikacji ani konsumpcji. Brak nowego `recordSha256`. SHA dokumentacji i odcisk odczytu PMOS nie są odciskiem snapshotu. |
+
+### 8.2. Legacy Continuity i zachowane dowody
+
+- [R0 z 08.12.2026](https://github.com/profitia/project-history-repository/blob/8c4b681f3d91126c5c903df533b159ae2b5753b1/reports/2026/12/08/SG2/SG2-BSDC-PRECOMPUTED-FORECASTS-E1-T04-3671/R0-AS-IS/R0.md) pozostaje punktem odtworzenia dla `SG2-BSDC-PRECOMPUTED-FORECASTS-E1-T04-3671` (PMOS `cmxa4enll0000i4o18d44iffs`). Oryginalny checkout `sg2/arch-parallel-c01-forecasts-preview-20261129` pozostał na `dda2ff9124d9d747bbcff410e57f5c4bc6b418d7`. Zachowano zastane worktree, gałęzie i trzy lokalne pliki. Ich kopię porównano z oryginałami. To odrębne zabezpieczenie od historycznych paczek R0.
+- Pilotaż SDK-01 w [PR #1442](https://github.com/profitia/SG-dev/pull/1442) ma [kwalifikację i niezależną weryfikację](https://github.com/profitia/SG-dev/actions/runs/47645289737) dla 1724 wejść. Oryginał próby 1, artefakt `15985478738`, ma `recordSha256=112e9e95c829e2a5a5285af3e5d832f680b662baef4d64658acdd4e669a95954`. Zapis ma `initiativeId=null` i brak `sdkIdentityBinding`. Zachowujemy wynik task-only dla tamtej rewizji, bez migracji i przypisania go nowym zadaniom.
+- [Dowody historyczne](https://github.com/profitia/SG-dev/actions/runs/47646666565) obejmują 1408/1408 oraz Finder Monitor 47/47. [PR #1512](https://github.com/profitia/SG-dev/pull/1512) zintegrowano jako [800546511df73ec07e4b7491a7a7221329259034](https://github.com/profitia/SG-dev/commit/800546511df73ec07e4b7491a7a7221329259034), [CI 47680973984](https://github.com/profitia/SG-dev/actions/runs/47680973984) zakończyło się sukcesem. Zachować te wyniki w ich zakresie. Odbiór bieżącego Preview i zgodność faktycznie wydanej pary usług pozostają odrębnymi kontrolami.
+
+### 8.3. Nowe zadania korzystają z Native Snapshot SDK
+
+1. Odczytać aktualny PDR z `main`, właściwy handoff PMOS/PHR, R0 oraz stan gałęzi i plików. Potwierdzić mandat, routing, uprawnienia i środowisko. Odzyskać właściwą rejestrację przy kontynuacji. Dla nowego zadania wykonać preflight z `--project SG2`, `--initiative-id`, `--sdk-card`, rzeczywistym `--task-id` i ścieżkami zakresu, następnie wymagany `pmos:begin` i odczyt `--require-begin`. Wspólny SDK Core wyznacza jeden profil Karty oraz osobne rezerwacje i niezmienne snapshoty dla poszczególnych zadań.
+2. Iterować w tym Codespace w osobnym worktree i na gałęzi zadania. Zachować bazę, lokalne zmiany i prywatną konfigurację. Dla realnej delty właściwy GSL rozlicza Source na zaufanym `main` wg §10.4 Agent Execution Canon. Sprawdzić PDR, PMOS, task, profil, rezerwację, granice uprawnień, pliki, bloby, tryby, zakres i ważność. Standardowe okno nowych dopuszczeń Ownera to 168 godzin od faktycznej aktywacji w granicach uprawnień. Nie przedłuża ono wygasłych wpisów.
+3. Wyłącznie dla zgodnych wejść uruchomić mostek z `--require-begin --sdk-candidate <pełny HEAD> --sdk-admission-id <ID>`. Porównać BASE/HEAD/TREE, `profileId`, `reservationId`, polityki, pochodzenie i `recordSha256`. Ponownie użyć wyłącznie zgodnego, integralnego rekordu. Każdą zmianę wejść rozliczyć przed użyciem. Dla odbioru Preview potwierdzić prywatność, rewizję, działającą sesję, rolę, granice organizacji i rzeczywisty scenariusz.
+4. Przed dispatch odświeżyć authority, dokładny PR, SHA, ważność Source i zależności. W `platform-contracts-ci.yml` z `main` wybrać `validate-task-sdk-snapshot`, `candidate_pr`, `expected_sha` i `source_admission_id`. W jednym run/attempt skontrolować `task-sdk-qualification`, `task-sdk-independent-verification` i oryginał `task-sdk-snapshot-<attempt>`. Dla obsługiwanego odbiorcy SG2 użyć `validate-sg2` z tymi samymi selektorami i `task_sdk_run_id`. Konsumpcję potwierdza zgodny odcisk w artefakcie i faktyczny odczyt workera we właściwym teście.
+5. Przed integracją porównać wspólną bazę, kontrakty TS/SQL, deskryptory, pliki, zależności i właścicieli współdzielonych zmian. Wyłączyć tylko kolidujące zadania. Przeliczyć drzewo, zachować oryginalne FAIL i odnowić dowody dotknięte zmianą. Zastosować chroniony PR, strict, wymagane kontrole, weryfikację drzewa i CI po merge. Przy regresji ocenić chroniony revert w aktualnej kompozycji.
+6. Przed ewentualnym wydaniem osobno potwierdzić mandat, LKG każdej usługi, SHA i deploy ID, pełną deltę, build, konfigurację, rollback i smoke. Odtwarzać R0 w odrębnym checkoutcie po zabezpieczeniu nowych prac. Rollback runtime wymaga potwierdzonego LKG i ponownej weryfikacji. Zaktualizować tę Kartę, zapisać `pmos:save` i odczytać wynik PMOS, PHR i MEMOROS wg profilu. Po przerwaniu dokończyć istniejącą publikację pod tym samym ID.
+
+### 8.4. Najbliższa czynność po odrębnym wznowieniu produktu
+
+Zacząć od porównania rzeczywistych wydań Runtime i Dashboard z R0 oraz zakresem #1512. Zweryfikować historyczne `401` i `BINDING_MISMATCH` dla właściwej sesji i organizacji. Po potwierdzeniu zgodności wykonać na prywatnym 3671 odbiór Brent ICE w ścieżce HUMAN FAST i jawnie wybranej FULL. Zachować wynik Brent 12/12. W granicach DEC-10 zweryfikować `forecast.request` w trybie UNMETERED, a dla DEC-09 ograniczyć SERVICE do jednego writera Brent `b_c1_cl` z kontrolą przyrostu, replay i NO_OP. Ponowić pomiar Findera względem P95 ≤ 3 s. Rozliczyć E1 przed decyzją o E2. **Tutaj STOP po przygotowaniu środowiska.**
 
 ---
 
