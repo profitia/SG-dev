@@ -4,9 +4,10 @@
 |---|---|
 | initiativeId | BSDC-20261122-ZSRIR-BENCHMARK-FINDER |
 | projectKey / profil prowadzący | SG2 / SG Runtime |
-| Rewizja i data | v0.5, 13.12.2026 · organizacja Development · baza biznesowa v0.4, 22.11.2026 |
-| Bieżący mandat | Przygotowanie SG2 / Native Snapshot SDK w §9. STOP przed wznowieniem funkcjonalnym. OWNER_APPROVED dotyczy F3 v0.4. |
+| Rewizja i data | v0.6, 13.12.2026 · Native Restart E2-T01 · baza biznesowa v0.4, 22.11.2026 |
+| Bieżący mandat | E2-T01 w SG2 Development (§10). STOP przed E2-T02. |
 | Status projektu i roadmapy | OWNER_APPROVED |
+| Akceptacja projektu i roadmapy | OWNER_ACCEPTED · wyłącznie F3 v0.4 z 22.11.2026, decyzja i dokładna rewizja w §3 |
 | Właściciel decyzji biznesowej | Właściciel SG2 |
 | Repozytorium i authority | profitia/SG-dev, main |
 | Ścieżka Karty | Canon/proposals/bsdc/SG2/BSDC-20261122-ZSRIR-BENCHMARK-FINDER.md |
@@ -299,3 +300,26 @@ Przed rejestracją sprawdzono 16 powiązanych wpisów PMOS SG2, historię PHR, r
 3. Uruchomić walidację, Bridge i profilowy lifecycle według runbooka. Dopiero po dopuszczeniu przez GSL zweryfikować dokładny PDR, właścicieli, zakres, ważność, BASE, HEAD, TREE, bloby i tryby. Materializacja wymaga `--require-begin --sdk-candidate <HEAD> --sdk-admission-id <id>`. Powiązać kwalifikację hosted, niezależną weryfikację w tej samej próbie, `recordSha256` i dowód konsumpcji właściwego klienta SG2.
 4. **Preview dopiero przy mandacie produktowym.** Porty 3001 (Runtime), 3002 (Dashboard) i 3201 (PMOS) mają widoczność Private. Nie uruchomiono aplikacji ani odbioru. Przed podglądem potwierdzić wolny port, dokładny prywatny origin, wersję, sesję HUMAN i organizację. Sprawdzić obsługę dostawcy w istniejących API Findera i Market Data, w tym `/api/benchmark/analytics-series`. Zachować rozdzielenie źródeł i zakresów uprawnień. Pobrania SERVICE przez Source/external-call wymagają osobnego dopuszczenia. Zweryfikować uprawniony odczyt i odmowę poza zakresem. Zachować dowód bez sekretów.
 5. Odbiór FINAL-01–05 w Development nadal wymaga rzeczywistej publikacji MRiRW, śladu do Findera oraz regresji Macrobond. **E6 / FINAL-AS-BUILT** należy rozliczyć w końcowym zamknięciu zakresu E3 w jednym kumulatywnym dokumencie tej funkcjonalności. Zachować historię w tej Karcie oraz odrębne dopuszczenia do integracji i wydania.
+
+## 10. Native Restart E2-T01 · wpis wykonawczy v0.6 · 13.12.2026
+
+### 10.1. Mandat i tożsamość
+
+Owner wznowił wyłącznie E2-T01 w Development. Nazwa pola akceptacji w metryce odzwierciedla zapisaną w §3 decyzję F3 z 22.11.2026. Nadal obowiązują zamrożone v0.4, DEC-01, DEC-02, GOV-01 i identyfikatory etapów. Rewizja v0.6 nie zatwierdza wyników zadania. [Przygotowanie v0.5](https://github.com/profitia/SG-dev/pull/1547) zamknięto w [PHR](https://github.com/profitia/project-history-repository/commit/7cbbde59c5dba0d8b4b40731165bcb2352f3e2a1). Ponowny odczyt MEMOROS dla `cmxljg38902xn1glbnr59bat5` potwierdził `knowledge_ready` o 07:44:58 UTC. Nie otwierano tej rejestracji ponownie.
+
+| Pole | E2-T01 |
+|---|---|
+| R0 oraz Source BASE | `5595b6d752dc318b28a9277fddbe11b083c6552f` na `profitia/SG-dev` |
+| Przestrzeń | Codespace z §9.1, ID `54688714`, osobny checkout `/workspaces/zsrir-e2-t01-native-20261213/sg2`, osobne PMOS i klon PHR profilu SG2 |
+| Task PMOS | `SG2-BSDC-ZSRIR-E2-T01-NATIVE-20261213`, rejestracja `cmxllohok00008gac2m00rdj4`, odczyt `running` przed wykonaniem |
+| Rezerwacja Karty i profileId | `sdk-profile-b437204f366625f6494c179cfda65546fe12d54e3303099a6a4de38b635243f9` |
+| Rezerwacja wykonania | `sdk-task-78763a2099f992c758ed1abff78ceea3d79b43b737b0509fd9591cd469d486b6` |
+| Source do oceny GSL | [17bf66a0](https://github.com/profitia/SG-dev/commit/17bf66a05a6918dfad9bd91a7fe2527d30bfe63c), drzewo `a2c546ba3c16ba435f9e1938063a312eca136854`, cztery pliki SG Runtime, SG2-BASE-001 |
+
+### 10.2. Próba i warunki odbioru
+
+- Model i funkcje SQL są identyczne z #1302. Test kontrolowanego zapisu sprawdza dodatkowo odciski obu SQL, wykonywanego testu i manifestu pakietu przy natywnej konsumpcji. `test:operation-context` zachowuje obie próby Discovery UNMETERED. Uruchamia ZSRIR raz, przez `test:market-history`.
+- Izolowany PostgreSQL 18.7 w Codespace, wyłącznie dane syntetyczne. ZSRIR 6/6 obejmuje migrację, rollback, dwie granice okresu, pochodzenie, efekt Source, replay, korekty, odmowy i niezależny zapis Macrobond. Bieżące testy Market History 22/22 obejmują SQL035 i instalator po uzupełnieniu brakującego klienta psql. Historyczne 9/9 i 25/25 przed i po zachowują zakres z §7–8.
+- Zachowano dowód 6/6 z zarządzanego Neon w §8 dla niezmienionego modelu i ścieżki zapisu. Odczyt metadanych 13.12 wykazał ten sam projekt i gałąź, wznowienie compute 30.11 i archiwizację 07.12. Dawne potwierdzenie usunięcia opisuje stan historyczny. Ponowne użycie bazy wymaga potwierdzenia aktualnego celu, izolacji i mandatu jej właściciela.
+- Prywatny Preview jest niestosowalny do próby SQL i uprawnień bez interfejsu. Właściwym odbiorcą jest proces testowy SG2. Nie pobierano ani nie importowano historii E1. Zapis do docelowego Market Data, E2-T02, E2-T03, E3 i wydania pozostają poza mandatem.
+- Punkt kontrolny przed GSL. Obowiązuje §9.4 pkt 3 i odrębne przyjęcie dokładnego Source na zaufanym `main`. Rezerwacja nie potwierdza kwalifikacji. Dopiero zgodność z bieżącą bazą, kwalifikacja hosted, niezależna weryfikacja, konsumpcja przez SG2, kontrole integracyjne i rozliczenie decyzji właściciela bazy pozwolą ocenić E2-T01. Bez reaktywacji #1304 ani przyjmowania #1316.
