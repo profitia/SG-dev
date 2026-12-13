@@ -109,6 +109,17 @@ const fixture = {provider_code:'ZSRIR',provider_series_id:series, category_code:
   normalization_version:'zsrir-e1-t03-v1.0',revision:1,revision_ref:'sha256:'+hash('r1')}
 
 test('controlled ZSRIR staging, Source publication and read separation on an isolated SG2 database', async t => {
+  // Bind the SQL actually handed to PostgreSQL to the native SG2 worker's verified view.
+  if (process.env.TASK_SDK_RUNTIME_INPUT_DIGEST) {
+    const {acceptedSdkCurrentSourceDigests} = await import('../../../packages/platform-contracts/test/organisation-sdk-compatibility.mjs')
+    const inputs = acceptedSdkCurrentSourceDigests()
+    for (const [file, bytes] of [
+      ['tests/zsrir-history.integration.test.mjs', read('./zsrir-history.integration.test.mjs')],
+      ['prisma-market-data/rehearsals/zsrir-e2-t01/schema.sql', model],
+      ['prisma-market-data/private-write/004-zsrir-history.sql', writer],
+      ['package.json', read('../package.json')],
+    ]) assert.equal(inputs['apps/sg-runtime/' + file], hash(bytes), file)
+  }
   const {url,receipt,root,database} = await connection()
   const admin = new Client({connectionString:url.href})
   const sessions = []
