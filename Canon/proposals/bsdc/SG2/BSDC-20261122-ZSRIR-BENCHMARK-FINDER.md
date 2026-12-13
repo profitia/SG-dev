@@ -4,7 +4,8 @@
 |---|---|
 | initiativeId | BSDC-20261122-ZSRIR-BENCHMARK-FINDER |
 | projectKey / profil prowadzący | SG2 / SG Runtime |
-| Rewizja i data | v0.4, 22.11.2026 |
+| Rewizja i data | v0.5, 13.12.2026 · organizacja Development · baza biznesowa v0.4, 22.11.2026 |
+| Bieżący mandat | Przygotowanie SG2 / Native Snapshot SDK w §9. STOP przed wznowieniem funkcjonalnym. OWNER_APPROVED dotyczy F3 v0.4. |
 | Status projektu i roadmapy | OWNER_APPROVED |
 | Właściciel decyzji biznesowej | Właściciel SG2 |
 | Repozytorium i authority | profitia/SG-dev, main |
@@ -12,7 +13,7 @@
 | Rewizja źródeł audytu v0.2 | f75c6a5a170dd4b6597f67ab9790722657a1ef35 |
 | Status rewizji Karty | Zamrożona baza projektu i roadmapy: v0.4, commit `c5d9120db40596b8f267b7a908afb2a232fc76da`, blob `29e919aceb8f94ecc517299bc639c5529bbf8731`. Decyzja F3 zapisana w tej Karcie. |
 | Środowisko pierwszego pełnego odbioru | Development — zatwierdzone dla FINAL-01–05 przez właściciela |
-| Mandat | F3 zatwierdzone. E1 ZAKOŃCZONY w zakresie zaakceptowanego CSV i kontraktu v1.0. DEC-02 potwierdza właścicielskie uprawnienie do retencji, przetwarzania, wykorzystania w aplikacji klienckiej, udostępniania wyników normalizacji i Production. Dla tego zakresu brak ponownej bramki zgody na użycie danych. E2-T01 autoryzowany do próby po dopuszczeniu ownera bazy; E2-T02 i E3 nierozpoczęte, osobne bramki techniczne bez zmian. |
+| Mandat historyczny v0.4 | F3 zatwierdzone. E1 ZAKOŃCZONY w zakresie zaakceptowanego CSV i kontraktu v1.0. DEC-02 potwierdza właścicielskie uprawnienie do retencji, przetwarzania, wykorzystania w aplikacji klienckiej, udostępniania wyników normalizacji i Production. Dla tego zakresu brak ponownej bramki zgody na użycie danych. E2-T01 autoryzowany do próby po dopuszczeniu ownera bazy; E2-T02 i E3 nierozpoczęte, osobne bramki techniczne bez zmian. |
 
 ## 1. Cel biznesowy i zakres
 
@@ -223,6 +224,7 @@ Wszystkie FINAL mają status DO_POTWIERDZENIA. Terminy, koszty i przepustowość
 | E3 | NIE_ROZPOCZĘTY | SG Runtime / SG2 | — |
 | E3-T01 | NIE_ROZPOCZĘTY | SG Runtime / SG2 | — |
 | E3-T02 | NIE_ROZPOCZĘTY | SG Runtime / SG2, właściciel odbioru | — |
+| SG2-BSDC-ZSRIR-NATIVE-PREP-20261213 | Rezerwacja logiczna potwierdzona | SG2 / Governance Source Layer | §9 · dedykowany Codespace, PMOS i Bridge. Historia i statusy E1–E3 bez zmian. |
 
 Po istotnych decyzjach i rozliczeniu tasku lub etapu aktualizować ten sam plik, z następnym krokiem i brakami. Dla SG2 Development zachować właściwe PMOS, MEMOROS i PHR. Opublikowane pakiety PHR w history/ potwierdzać odczytem i linkować z Karty. Pełne dane i CSV pozostają w zatwierdzonym środowisku chmurowym. Dowody zawierają ograniczone przykłady, digests i fakty wymagane do odbioru. [Profil SG2](https://github.com/profitia/SG-dev/blob/main/Canon/adapters/sg2-project-adapter-v1.md) · [PHR](https://github.com/profitia/project-history-repository/tree/main/history/) · [Wrapper wykonawczy](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/profitia-universal-project-execution-v1.2.md)
 
@@ -249,3 +251,51 @@ Po istotnych decyzjach i rozliczeniu tasku lub etapu aktualizować ten sam plik,
 - Dokładne dopuszczenie obejmuje cztery bloby źródła `c23570b293922334cf26460e765c20b6920e3ac6`. Rekord #1304 ma wyłącznie ten zakres. Bramka zwykłego przyjęcia zgłasza `CONTROLLED_VALIDATION_REQUIRED_FOR_EXACT_SHA` dla commita `58be05464f2e6a0f74ab9eb54509b4fc830c7a3a`. Zwykły tryb odtwarza `LOCAL_DEPENDENCY_REJECTED` na tym samym lockfile z main, a pliku rejestru nie można dopuszczać jako zwykłego źródła. Brak kwalifikującego kontrolowanego CI dla PR #1302. E2-T01 pozostaje CZĘŚCIOWY, E2-T02 NIE_ROZPOCZĘTY. [PR #1304](https://github.com/profitia/SG-dev/pull/1304) · [Bramka CI](https://github.com/profitia/SG-dev/actions/runs/45167644412/job/137668646455)
 
 **Punkt wznowienia.** Kontrakt bazowy przyjęty do E1-T02. [GOV-01 aktywny](https://github.com/profitia/SG-dev/issues/1285). Zrzut, kwity Source i odtwarzalny zbiór przejściowy dostępne w prywatnym buckecie `sg2-zsrir-e1-t02`. Wykaz GET i POST rozliczony. E1-T03 ZAKOŃCZONY. Zatwierdzony CSV wraz z manifestem kwalifikacji i materiałem do uzupełnień w prywatnym magazynie Development. [Odbiór E1-T03](https://github.com/profitia/project-history-repository/commit/aafbdd8f2184adbbb0b7135af5bee8dd455e9c7b). E1 ZAKOŃCZONY przez decyzję właściciela DEC-02. E2-T01 CZĘŚCIOWY. Właściciel dopuścił próbę modelu. Próba SQL i regresja Macrobond przeszły w izolowanym PostgreSQL. [SQL modelu](https://github.com/profitia/SG-dev/blob/b202bff360efc6c348b12e4522698ba52c0b5110/apps/sg-runtime/prisma-market-data/rehearsals/zsrir-e2-t01/schema.sql) i [testy](https://github.com/profitia/SG-dev/blob/b202bff360efc6c348b12e4522698ba52c0b5110/apps/sg-runtime/prisma-market-data/rehearsals/zsrir-e2-t01/verify.sql) zachowano w dokładnym commicie próby poza `main`. Kontrolowany CI zakończył się `LOCAL_DEPENDENCY_REJECTED` przed uruchomieniem aplikacyjnych testów kandydata w CI. [Wynik bramki CI](https://github.com/profitia/SG-dev/actions/runs/45156424309/job/137630426819). Próba na zarządzanym Neon ukończona na pustym projekcie tymczasowym. Dopuszczenie trusted-main w #1304 czeka na dowód kontrolowanego CI dla commita metadanych. [PR #1302](https://github.com/profitia/SG-dev/pull/1302) zachowuje dokładnego kandydata i metadane PROPOSED dla istniejącej ścieżki Source Admission. Zwykły kontroler odtwarza LOCAL_DEPENDENCY_REJECTED także na niezmienionym lockfile z main. Dokończenie próby Neon i przyjęcie kontrolowanej ścieżki zapisu ZSRIR poprzedzają decyzję o E2-T02. E2-T02 i E3 pozostają NIE_ROZPOCZĘTE; techniczne warunki importu i wydania nadal obowiązują. F3 zachowuje zamrożoną rewizję v0.4. [Rozliczenie PHR](https://github.com/profitia/project-history-repository/commit/bc4d5ed2659ffe80e98c07a5ab6793b9e9e88d49) · [Kanon BSDC v1.1](https://github.com/profitia/SG-dev/blob/main/Canon/v1.1-business-solution-design-and-canonization-canon.md) · [Launcher](https://github.com/profitia/SG-dev/blob/main/docs/agent-instructions/bsdc-launcher-v1.1.md)
+
+## 9. Development ZSRIR · rewizja v0.5 · 13.12.2026
+
+**WZNÓW BSDC 1.3 · przygotowanie środowiska SG2.** Owner zlecił przejście na Native Snapshot SDK w tej Karcie i potwierdzenie możliwości Native Restart. Cel kupca, kontrakt, [freeze v0.4](https://github.com/profitia/SG-dev/blob/c5d9120db40596b8f267b7a908afb2a232fc76da/Canon/proposals/bsdc/SG2/BSDC-20261122-ZSRIR-BENCHMARK-FINDER.md), F3, DEC-01, DEC-02, GOV-01 oraz FINAL-01–05 pozostają w mocy. Poniższy wpis określa bieżący stan przygotowania. Zapisy §3 i §8 o próbach i dopuszczeniach opisują ich historyczny zakres.
+
+### 9.1. Rejestr przygotowania i izolacja
+
+| Pole | Stan potwierdzony 13.12.2026 |
+|---|---|
+| Zadanie · właściciel | `SG2-BSDC-ZSRIR-NATIVE-PREP-20261213` · SG2 / SG Runtime, zakres `governance` · jedyny cel Git to niniejsza Karta, routing Governance Source Layer / ALIGNED |
+| Środowisko | [ZSRIR](https://c03-mrirw-private-development-q7wwrj5565jj24wx5.github.dev/) · `c03-mrirw-private-development-q7wwrj5565jj24wx5` · ID 54688714 · `profitia/SG-dev` · West Europe · 2 rdzenie, 8 GB RAM, dysk 32 GB · płatnik profitia, bezczynność 30 min, retencja 30 dni |
+| Profil | `.devcontainer/sg2/devcontainer.json` · SpendGuru 2.0 / SG-dev · Development · Node 24 · [manifest 3.56.0](../../../registries/governance-manifest-v2.json) |
+| Zachowany punkt wejścia | `/workspaces/SG-dev` · `sg2/c03-p0-mrirw-private-workspace-20261201` · `edb74a4d7950aa931b066fb38d725229b68120ba`. Historyczny task `SG2-ARCH-DEV-RELEASE-OPT-20261121-C03-P0-MRIRW` dotyczy devcontainera i zachowuje własny status. |
+| R0 przygotowania | [main przed zmianą](https://github.com/profitia/SG-dev/commit/8d18d147f334761eeb8f286fd247f5aa4ab558eb) · TREE `19aa36dc80671c834d4eb9d0e803dc5beff1222d` · [Karta wejściowa](https://github.com/profitia/SG-dev/blob/8d18d147f334761eeb8f286fd247f5aa4ab558eb/Canon/proposals/bsdc/SG2/BSDC-20261122-ZSRIR-BENCHMARK-FINDER.md) · blob `350a52ef62f96bfd9ccb4d6dbeebede888e85b1f` |
+| Izolacja | `/workspaces/zsrir-native-prep-20261213/sg2` · gałąź `sg2/zsrir-native-prep-20261213` · osobne zależności, konfiguracja, `.context`, `.pmos` i klon PHR `/workspaces/zsrir-native-prep-20261213/sg2-phr`. W tym Codespace istnieje również odrębny worktree Economic Calendar. Nie współdzielić jego stanu, portów ani danych. |
+| Dowód gotowości | Walidacja manifestu, profil i konfiguracja, routing, PMOS runtime i Development Bridge z `--require-begin` przeszły na R0. Po równoległej zmianie w SRM odświeżono wyłącznie bazę i wymagane kontrole. |
+
+### 9.2. Native Snapshot SDK · punkt rezerwacji
+
+[Runbook](../../../runbooks/parallel-development-workspaces-v1.md) · [Karta SDK](../ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT.md) · [AS-BUILT SDK](../ARCHITECTURE/bsdc-20261208-snapshot-sdk-parallel-development-as-built.md) · [odbiór C01](https://github.com/profitia/project-history-repository/blob/0cecc00bb3f604050eb4116242f321a7f0857485/reports/2026/12/10/ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARALLEL-DEVELOPMENT-C01-E5/CLOSEOUT/C01-FORMAL-CLOSEOUT.json). ZSRIR używa wspólnego SDK Core. Zakres tej pracy nie obejmuje C02 architektury.
+
+| Powiązanie | Wartość odczytana z Bridge / PMOS |
+|---|---|
+| Karta | `profitia/sg-dev` · `development` · `SG2` · `BSDC-20261122-ZSRIR-BENCHMARK-FINDER` · ścieżka z metryki |
+| `profileId` i logiczne `reservationId` Karty | `sdk-profile-b437204f366625f6494c179cfda65546fe12d54e3303099a6a4de38b635243f9` |
+| `reservationId` zadania przygotowania | `sdk-task-2f6cd754756f7dbd1ba1dc864de7cd0e5f6cb247be8b15300c6afda500324214` |
+| Rejestracja PMOS | `cmxlizmkg0000jypif9wnr6ux` · `running` w chwili weryfikacji · odcisk odczytu `c2abcaa7f55e2587637e060531e2b4c10c8b3bf59ba26ae23de70f7c75e9d041` |
+| Klucz publikacji PHR | `SG2:SG2-BSDC-ZSRIR-NATIVE-PREP-20261213` · stan końcowy ustala odczyt zamknięcia PMOS, potwierdzenia MEMOROS i rzeczywistego commita PHR |
+
+Przed rejestracją sprawdzono 16 powiązanych wpisów PMOS SG2, historię PHR, rejestr Source i dostępne dowody. Brak wcześniejszej rezerwacji Native przygotowania i brak potwierdzonego snapshotu ZSRIR w wariancie task-only lub Native. Rezerwację Karty wylicza mostek. Jej profil jest zgodny z trwałą rezerwacją taska. Przy ponowieniu dla tej samej tożsamości należy sprawdzić istniejącą rejestrację.
+
+**Wynik przygotowania SDK · rezerwacja logiczna.** Na R0 brak aktywnego Source Admission z rzeczywistą deltą tego zadania. Nie powstał fizyczny snapshot, zestaw BASE/HEAD/TREE snapshotu, `recordSha256`, kwalifikacja hosted ani wynik niezależnego weryfikatora. Odcisk rejestracji powyżej dotyczy wyłącznie odczytu PMOS. Tożsamość bieżącego zadania nie uprawnia do realizacji E2-T01.
+
+### 9.3. Zachowanie dorobku i granice Native Restart
+
+- **E1 zakończony.** Zachować [odbiór CSV](https://github.com/profitia/project-history-repository/commit/aafbdd8f2184adbbb0b7135af5bee8dd455e9c7b), 125 827 obserwacji, SHA-256 `c8f434296e4b28e21c2a86e3c7954e8b7668a8a7cb46b9152a5e3b02ca8e382e`, manifesty, ślad źródłowy i 142 345 odłożonych kluczy z przyczynami. Obowiązuje atrybucja MRiRW. Bez ponownego pozyskania danych i bez ponawiania DEC-02.
+- **E2-T01 częściowy · MERGE_HOLD.** [Rejestr historyczny](https://github.com/profitia/project-history-repository/commit/f23b7c0eef5ed4302d86f2b8f53456692478482f), [#1301](https://github.com/profitia/SG-dev/pull/1301) i [#1302](https://github.com/profitia/SG-dev/pull/1302) pozostają źródłem kodu i wyników §7–8. Wszystkie cztery bloby są identyczne między `c23570b293922334cf26460e765c20b6920e3ac6` a transportem `a7e4b76ffea3273490b5109c075ca6d161abd840`. Na R0 zmienił się również skrypt `test:operation-context` w `apps/sg-runtime/package.json`. Przy przyszłej integracji trzeba uwzględnić obie zmiany. Zachować SQL 9/9, regresję Macrobond 25/25 przed i po oraz izolowaną próbę Neon 6/6 w ich oryginalnym zakresie.
+- **Dopuszczenie historyczne.** [#1304](https://github.com/profitia/SG-dev/pull/1304) · `58be05464f2e6a0f74ab9eb54509b4fc830c7a3a` dotyczy poprzedniej tożsamości `SG2-BSDC-ZSRIR-E2-T01-20261123`. Okno zaproponowanego rekordu wygasło 24.11.2026 o 12:42:40 CET. [#1316](https://github.com/profitia/SG-dev/pull/1316) pozostaje w MERGE_HOLD. Zachować [odmowę CI](https://github.com/profitia/SG-dev/actions/runs/45167644412). Bez reaktywacji, zmiany polityki ani przejęcia PR.
+- **Native Restart · PARTIAL.** Potwierdzono przypisanie rezerwacji w tej samej Karcie. Przeniesienie kodu i konsumpcja SDK czekają na osobny mandat funkcjonalny oraz przyjęte wejścia. Legacy Continuity zachowuje historyczną ścieżkę i jej ograniczenia. Native Restart zachowuje cel, ID biznesowe, wyniki i źródła, a przyszłe wykonanie dostaje własny task PMOS i własny dowód. Brak dowodu nieprzenoszalności modelu danych. W razie materialnej kolizji zatrzymać zależny zakres, zachować rewizje i przekazać różnicę do Control & Recovery 00.
+- **STOP.** E2-T02 pozostaje NO-GO. E2-T03 i E3 są nierozpoczęte. Bez zmian w Market Data, instalacji, importu, UI, wdrożeń ani przyjęcia produktu. Instalacja modelu i role docelowego zapisu wymagają osobnego rozstrzygnięcia przez właściciela bazy. SG Runtime / Market Data odpowiada za ZSRIR zgodnie z GOV-01. Source, Identity/E1, GSL i właściciel SDK zachowują własne kompetencje.
+
+### 9.4. Preview, wznowienie i recovery
+
+1. **Po odrębnej dyspozycji Ownera** odczytać bieżący `main`, tę Kartę, jej F3, rejestr PMOS i PHR. Sprawdzić stan przestrzeni oraz inne worktree. W razie utraty checkoutu odtworzyć odrębny katalog w tym samym Codespace z opublikowanego SHA i porównać z R0 oraz obecną bazą. Nie resetować cudzej pracy. Dla tej samej niedokończonej operacji kontynuować właściwą rejestrację. Dla kolejnego wykonania zachować powiązanie z Kartą i nadać odrębną tożsamość wykonawczą.
+2. Odtworzyć izolowane powiązanie SG2, prywatny klon PHR i konfigurację PMOS z chronionego źródła tego profilu. Sprawdzić dostęp GitHub do PHR, w tym zapis, oraz MEMOROS. Przy inicjalizacji natywny klient Codespace zwrócił 403 dla PHR. Odczyt historii umożliwił uwierzytelniony klient GitHub i zweryfikowany klon na `8c4b681f3d91126c5c903df533b159ae2b5753b1`. Stan dostępu potwierdzać ponownie przy wznowieniu.
+3. Uruchomić walidację, Bridge i profilowy lifecycle według runbooka. Dopiero po dopuszczeniu przez GSL zweryfikować dokładny PDR, właścicieli, zakres, ważność, BASE, HEAD, TREE, bloby i tryby. Materializacja wymaga `--require-begin --sdk-candidate <HEAD> --sdk-admission-id <id>`. Powiązać kwalifikację hosted, niezależną weryfikację w tej samej próbie, `recordSha256` i dowód konsumpcji właściwego klienta SG2.
+4. **Preview dopiero przy mandacie produktowym.** Porty 3001 (Runtime), 3002 (Dashboard) i 3201 (PMOS) mają widoczność Private. Nie uruchomiono aplikacji ani odbioru. Przed podglądem potwierdzić wolny port, dokładny prywatny origin, wersję, sesję HUMAN i organizację. Sprawdzić obsługę dostawcy w istniejących API Findera i Market Data, w tym `/api/benchmark/analytics-series`. Zachować rozdzielenie źródeł i zakresów uprawnień. Pobrania SERVICE przez Source/external-call wymagają osobnego dopuszczenia. Zweryfikować uprawniony odczyt i odmowę poza zakresem. Zachować dowód bez sekretów.
+5. Odbiór FINAL-01–05 w Development nadal wymaga rzeczywistej publikacji MRiRW, śladu do Findera oraz regresji Macrobond. **E6 / FINAL-AS-BUILT** należy rozliczyć w końcowym zamknięciu zakresu E3 w jednym kumulatywnym dokumencie tej funkcjonalności. Zachować historię w tej Karcie oraz odrębne dopuszczenia do integracji i wydania.
