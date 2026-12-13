@@ -12,9 +12,9 @@
 | Karta | `Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-PRICE-CHANGE-INDEX.md` |
 | Ostatni zapis przed v0.2 | [v0.1 · 16197609](https://github.com/profitia/SG-dev/blob/16197609c5643224826d390de507113210b8f80a/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-PRICE-CHANGE-INDEX.md) · blob `ed692108962aa907324592993d76eb8e6d3feddd` |
 
-**Gdzie skończyliśmy.** 13.12.2026 Owner przypisał nową przestrzeń wyłącznie PCI i zlecił aktualizację Karty, konfigurację Development oraz przygotowanie Native SDK. Potwierdzono izolację, zależności, rejestrację PMOS, rezerwacje i prywatność portu. Odczyt rynkowy w nowej przestrzeni czeka na powiązanie jej adresu z Identity/E1. Dotychczasowy PCI-T01 pozostaje częściowy.
+**Gdzie skończyliśmy.** 13.12.2026 Owner rozszerzył mandat przygotowania PCI o jedną nową maszynę z kanonicznym kontenerem SG2. Działa Codespace `55293411`. Potwierdzono przypisanie pliku, rzeczywisty obraz, profil, izolację, natywny dostęp PHR, R0 i prywatność 3672. Przywrócono konfigurację i kontekst PMOS dla SG2. Kontrola runtime i odczyt rejestracji przeszły. Odczyt rynkowy w tej przestrzeni czeka na powiązanie adresu z Identity/E1 i Source. PCI-T01 pozostaje częściowy.
 
-**Następny krok i decyzje.** Owner ocenia łącznie deltę projektu oraz roadmapę C01 na dokładnej rewizji i blobie. Wymagane osobno są upoważnienie właściwych właścicieli do podłączenia nowego adresu oraz uruchomienie etapu. Publikacja tej propozycji nie zmienia statusu F3. STOP przed wznowieniem funkcjonalnym.
+**Następny krok i decyzje.** Owner ocenia deltę projektu oraz roadmapę C01 na dokładnej rewizji i blobie. Odrębne decyzje dotyczą podłączenia docelowego adresu do Source Hub oraz uruchomienia etapu. Publikacja tej propozycji zachowuje otwarte F3. STOP przed wznowieniem funkcjonalnym.
 
 ## Cel, odbiorcy i granice
 
@@ -30,17 +30,38 @@ Zakres formalizacji obejmuje istniejący konsument PCI, utrzymanie dedykowanego 
 
 | Element | Stan potwierdzony 13.12.2026 |
 | --- | --- |
-| Przydział | [PCI – Price Change Index](https://cuddly-space-chainsaw-7vggq6jjwjrqcprx7.github.dev/) · `cuddly-space-chainsaw-7vggq6jjwjrqcprx7` · ID 55288158 · `profitia/SG-dev` · tylko PCI. Historyczne `sg2-pci-c01-q7wwrj556rrrfxwg7` pozostaje zatrzymane, bez zmian danych i dostępu. |
-| Oryginalny checkout | `/workspaces/SG-dev` · czysty `main` na `6ed90102615cb68fa7703d7932c28291d685826b` przy wejściu. Pracę prowadzić w odrębnym worktree poniżej. |
+| Przydział | [PCI — Price Change Index SG2 Development](https://jubilant-disco-v6xx49jjw47724q6.github.dev/) · `jubilant-disco-v6xx49jjw47724q6` · ID `55293411` · `profitia/SG-dev` · tylko PCI. Instancja `55288158` jest niedostępna dla konta `profitia`. Historyczne `sg2-pci-c01-q7wwrj556rrrfxwg7` pozostaje bez zmian. |
+| Oryginalny checkout | `/workspaces/SG-dev` · czysty `main` przy utworzeniu na `fa777aceb66dc20366b2642ed79ed2a406fb5434`. Autorytatywny `main` w chwili odtworzenia worktree to `a70bd41962dfbae21a6188082177d9036f56c941`. |
 | R0 przygotowania | [main](https://github.com/profitia/SG-dev/commit/c5123f5332e406319cfc241bc20fe45d379c1aa3) `c5123f5332e406319cfc241bc20fe45d379c1aa3` · TREE `d67aed7273ad81b7e061da594c477e88e9f416f0` · blob Karty v0.1 z metryki. [Historia zmian Karty](https://github.com/profitia/SG-dev/commits/main/Canon/proposals/bsdc/SG2/BSDC-20261201-SG2-PRICE-CHANGE-INDEX.md). |
-| Izolacja | `/workspaces/pci-native-prep-20261213/sg2` · `sg2/pci-native-prep-20261213` · lokalne `apps/pmos/.pmos`, `.context`, konfiguracja i zależności. Osobny klon PHR `/workspaces/pci-native-prep-20261213/sg2-phr` na `main`. |
-| Konfiguracja | Profil [SG2](../../../../.devcontainer/sg2/devcontainer.json) · SpendGuru 2.0 / SG-dev · Node 24 · kontrola konfiguracji i PMOS runtime PASS. GitHub nie wskazuje wybranego devcontainera. Powiązanie ustawiono w worktree, bez przebudowy maszyny. PHR przez uprawniony transport operatora, bez trwałego tokena. Domyślna sesja Codespace zwracała 404 dla PHR. |
-| Zależności | PMOS, SG Runtime i Dashboard z lockfile, lokalne pakiety przez `--install-links`, wygenerowane klienty Prisma. Odtwarzalny wynik generatora Market Data SG Runtime zachowany w `/workspaces/pci-native-prep-20261213/market-data-client` poza śledzonymi plikami. Przy starcie produktu wygenerować klienta w izolowanym katalogu uruchomieniowym. |
-| Prywatny Preview | [Origin 3672](https://cuddly-space-chainsaw-7vggq6jjwjrqcprx7-3672.app.github.dev) · GitHub `private` · próba anonimowa HTTP 401. Po wznowieniu sprawdzić ponownie port, widoczność i sesję. Brak odbioru aplikacji na tym adresie. |
-| Dostęp danych | W `profitia_e1_authority.source_components` stwierdzono 0 aktywnych wpisów dla nowego originu. Istniejący `sg2-pci-codespace-development` wskazuje stary adres, ważność do 30.12.2026 02:31:52 UTC w chwili odczytu. Nie przenosić kluczy ani praw. Identity/E1 i Source sprawdzają tożsamość komponentu, dokładny origin, klucz, receiver, organizację, ważność i zakres przed świeżą próbą. |
-| Koszt i retencja | West Europe, 2 vCPU / 8 GB / 32 GB, płatnik profitia, bezczynność 30 min, retencja 30 dni. Kontrolować naliczanie czasu i dysku, po użyciu zatrzymywać wolną przestrzeń. Nie opierać recovery na samej retencji. Brak potwierdzonego kosztu jednostkowego. |
+| Izolacja | `/workspaces/pci-native-prep-20261213/sg2` · HEAD `a70bd41962dfbae21a6188082177d9036f56c941` · TREE `c581a76fadf73448619f134a2a68920d05f67352`. Dowody przygotowania pozostają w źródłowych rewizjach i PHR. Odrębny `/workspaces/pci-native-prep-20261213/sg2-phr` na `main`. `apps/pmos/.env.local` ma tryb `0600`. PMOS i lokalny kontekst są odrębne od głównego checkoutu. |
+| Konfiguracja | [SG-dev SG2](../../../../.devcontainer/sg2/devcontainer.json) · Debian 12 Bookworm, Node `v24.24.0`, npm `11.21.3`. Potwierdzono pięć zmiennych SG2 na poziomie kontenera i instalację PMOS z generatorami Prisma. Natywny odczyt i próba zapisu PHR przeszły. `--require-config`, `pmos:verify-runtime` i odczyt istniejącego taska przeszły. Użyto ograniczonej roli SG2 dla Development. |
+| Zależności | PMOS i klienci Prisma z lockfile w nowym worktree. Zależności i generator produktu uruchamiać według [runbooka](../../../runbooks/parallel-development-workspaces-v1.md) w izolowanym katalogu uruchomieniowym przed odbiorem aplikacji. |
+| Prywatny Preview | [Origin 3672](https://jubilant-disco-v6xx49jjw47724q6-3672.app.github.dev/) · `private` w panelu Ports · anonimowy GET zwrócił 302. Ponownie potwierdzić przekierowanie i sesję po wznowieniu. Brak odbioru aplikacji na tym adresie. |
+| Dostęp danych | Ważne dopuszczenie Source Hub dla originu `https://jubilant-disco-v6xx49jjw47724q6-3672.app.github.dev` nie zostało ustanowione w tej operacji. Historyczne powiązanie `sg2-pci-codespace-development` dotyczy starego adresu. Właściwi właściciele Identity/E1 i Source weryfikują adres, klucz, odbiorcę, organizację, ważność i zakres przed próbą danych. |
+| Koszt i retencja | West Europe, 2 vCPU / 8 GB / 32 GB, płatnik profitia. Utworzono jedną maszynę na podstawie decyzji Ownera. Limit bezczynności 30 min, retencja 30 dni. Kontrolować naliczanie czasu i dysku. Brak danych o kwocie rozliczenia. |
 
 **Start i odtworzenie.** Otworzyć podany Codespace i wskazany worktree, porównać HEAD, status, gałąź, stan PMOS i PHR z ostatnią publikacją. Przy utracie dysku odtworzyć w autoryzowanym środowisku z R0 oraz właściwego zapisu Karty, zachowując cudze zmiany. Odtworzyć profil według runbooka, sprawdzić Git i PHR, wykonać `development-workspace.mjs check --project SG2 --require-config` z właściwego katalogu. Wygasłe prawa pozostawić zamknięte. Przy konflikcie wstrzymać tylko zależną operację i przekazać dowody do Control & Recovery 00.
+
+### Odbiór docelowej instancji 55293411 · 13.12.2026
+
+**DEV_CONTAINER_CONFIGURATION: CORRECTED.** GitHub utworzył nową instancję z jawnym wyborem `.devcontainer/sg2/devcontainer.json`. Faktyczna konfiguracja `read-config.json` potwierdza nazwę SG-dev SG2, ścieżkę i obraz `mcr.microsoft.com/devcontainers/base:bookworm`. Flaga projektu i profil SG2 przeszły kontrolę. Włączenie terminala w zaufanym folderze ograniczono do tej instancji po potwierdzeniu Ownera.
+
+**Dostęp PHR.** Natywne poświadczenie odczytało prywatne repozytorium i poprzedni pakiet PCI przez HTTP 200. Klon PHR oraz `git push --dry-run` przeszły, a ponowny odczyt potwierdził brak zdalnej gałęzi testowej. Odczytany PHR HEAD to `e721c7a16a76c51300aa5b61c3e09f62d44a72b1`, a suma pakietu pierwotnego przygotowania `100810143c1530cfcf022e2d174748e219c16eecbbb782d758062457083d7af6`. Klucz nowego rozliczenia PHR to `SG2:SG2-PCI-DEVCONTAINER-VERIFICATION-20261213`. Poprzednie rozliczenie przygotowania pozostaje zamknięte.
+
+### Weryfikacja poprzedniej instancji 55288158 · 13.12.2026
+
+**Historyczny wynik BLOCKED dla `55288158`.** Wymagany [SG-dev SG2](../../../../.devcontainer/sg2/devcontainer.json) ma blob `13fd5f333e8c3cdab4c193a543275fd597e57ad5`. GitHub uruchomił konfigurację domyślną. Przed weryfikacją i po niej działał **Universal**. Weryfikacja skorygowała ocenę gotowości. Nie przebudowano maszyny.
+
+| Kontrola | Odczyt w Development |
+| --- | --- |
+| Przypisanie GitHub | `GET /user/codespaces/cuddly-space-chainsaw-7vggq6jjwjrqcprx7` zwrócił `devcontainer_path = null`. Lista dostępnych konfiguracji repozytorium zawiera `.devcontainer/sg2/devcontainer.json`. |
+| Faktyczny start | W `/workspaces/.codespaces/.persistedshare/creation.log` o 09:57:58 UTC widnieje `mcr.microsoft.com/devcontainers/universal`. W `shared/read-config.json` pod `/workspaces/.codespaces` widnieje domyślne `.devcontainer/devcontainer.json`. W `shared/merged_devcontainer.json` obraz to `mcr.microsoft.com/vscode/devcontainers/universal:latest`. System to Ubuntu 24.04.5. SG2 wymaga `mcr.microsoft.com/devcontainers/base:bookworm`. |
+| Node i środowisko | Node.js `v24.22.2` spełnia wymóg 24. W środowisku kontenera brak pięciu wartości SG2 dla projektu, workspace, wykonawcy, środowiska docelowego i MEMOROS. Wydzielony worktree dostarcza odpowiednio `SpendGuru 2.0`, `SG-dev`, `codespaces`, `development`, `required`. Kontrola `--require-config` i PMOS runtime przeszły. Po wznowieniu port 3672 potwierdzono jako `private`. Anonimowy GET zwrócił 302 do github.dev. |
+| Uprawnienia | W sesji natywnej API repozytorium SG-dev zwróciło 200, prywatnego PHR 404. `permissions_check` dla SG2 na main zwrócił `accepted=false`. Brak potwierdzonego natywnego dostępu PHR. Odczyt operatorski potwierdził oryginalny pakiet. Brak podstaw, by przypisać konkretnej osobie odmowę zgody. |
+| Zachowanie pracy | Oryginalny task `SG2-BSDC-PCI-NATIVE-PREP-20261213` pozostaje `completed`, a closeout ma stan `CLOSEOUT_COMPLETE`. Potwierdzono identyfikatory SDK, MEMOROS ACK i [oryginalny PHR](https://github.com/profitia/project-history-repository/tree/c8b71976f4822115399b94fb65c106d563a6e887/history/2026/12/13/2026-12-13-09-06-25Z__sg2-sg2-bsdc-pci-native-prep-20261213). Rewizję sprzed weryfikacji zachowuje [PR #1548](https://github.com/profitia/SG-dev/pull/1548). Wpis techniczny weryfikacji `SG2-PCI-DEVCONTAINER-VERIFICATION-20261213` dotyczy wyłącznie dowodu środowiskowego. Nie otwiera etapu. |
+| Wpływ | R0, historia, rezerwacja projektu i istniejące powiązania pozostają ważne. Snapshot nadal `NOT_MATERIALIZED`. Brak podstaw do kwalifikacji lub konsumpcji. Weryfikacja działania produktu wymaga prawidłowego środowiska, odrębnego dopuszczenia Source Hub, F3 i mandatu etapu. |
+
+**Zgodny sposób odtworzenia.** GitHub stosuje wybór konfiguracji przy tworzeniu Codespace. Zwykła przebudowa istniejącego Codespace nie nadaje uprawnień do PHR. Przy ponownym odtworzeniu użyć kanonicznego pliku SG2 na aktualnym `main`, zachować autoryzację ograniczoną do `contents:write` do PHR i potwierdzić rzeczywiste parametry na nowej maszynie. Odtworzyć wyłącznie wymagane elementy z Git oraz PMOS/PHR.
 
 ## Rezerwacje i kwalifikacja SDK
 
@@ -52,7 +73,7 @@ Obowiązuje [wspólny SDK Core](../ARCHITECTURE/BSDC-20261208-SNAPSHOT-SDK-PARAL
 | Logiczne `profileId` i `reservationId` Karty | `sdk-profile-c6a0ebc76668d6426e3292f8a92dbcdba691b2ea4b3c2cbd65818c0b4442b4eb` |
 | `reservationId` zadania przygotowania | `sdk-task-b2dec794363d6cc3b923c37c34c34b040fd2265700f9184802b49c7721603e5c` |
 | Odcisk odczytu PMOS | `82fd8cdc449f197eeb5f17b2cda71326757a7ca03494d17dc7677370fef61758` · zgodność potwierdzona przez `assertRegisteredTaskSdkReservation`. |
-| Dowód rozliczenia | Klucz PHR `SG2:SG2-BSDC-PCI-NATIVE-PREP-20261213`. Status końcowy ustalić po zapisie PMOS, potwierdzeniu MEMOROS i odczycie commita w [PHR](https://github.com/profitia/project-history-repository/tree/main/history/2026/12/13). |
+| Dowód rozliczenia | Klucz PHR `SG2:SG2-BSDC-PCI-NATIVE-PREP-20261213`. Stan `CLOSEOUT_COMPLETE` potwierdzony przez PMOS, MEMOROS ACK i odczyt [commita PHR](https://github.com/profitia/project-history-repository/commit/c8b71976f4822115399b94fb65c106d563a6e887). |
 
 Przed rejestracją sprawdzono 29 powiązanych wpisów PMOS, historię PHR, rejestr Source i wyniki GitHub. Historyczny `C03-E7-1345-PCI` ma własną rezerwację `sdk-task-5673d7772b4b1d252fbd0aecbeba6585861f4ad20288b88c8664f912bb49e956` dla `ARCH-DEV-RELEASE-OPT-20261121`. [#1518](https://github.com/profitia/SG-dev/pull/1518) pozostaje na HOLD, [run 47899772784](https://github.com/profitia/SG-dev/actions/runs/47899772784) anulowano. `SG2:C03-E7-1345-PCI` wygasło 09.12.2026 o 21:00 UTC mimo pola ACTIVE. Te prace pozostają odrębne.
 
@@ -66,7 +87,7 @@ Dla istniejących prac zachować Legacy Continuity. Dla nowego kwalifikowanego z
 
 | Etap i zadanie | Stan i odpowiedzialność | Zakres, zależność oraz dowód DoD |
 | --- | --- | --- |
-| Przygotowanie 13.12.2026 | `CZĘŚCIOWY` · SG2 / GSL · ID i PMOS powyżej, start rejestracji 08:02 UTC | R0, izolacja, kontrola profilu, port i rezerwacje potwierdzone. Pozostają akceptacja delty oraz związanie nowego adresu przez Identity/E1 i Source. Ostateczny wynik publikacji i czas rozliczenia wyznacza wpis PHR. |
+| Przygotowanie 13.12.2026 | `CZĘŚCIOWY` · SG2 / GSL · środowisko odtworzono, kontener SG2, R0, port i dostęp PHR potwierdzone. Konfiguracja i integralność PMOS potwierdzone na nowej maszynie. Użyto istniejącej rejestracji weryfikacji. F3 i związanie docelowego adresu przez Identity/E1 i Source pozostają otwarte. |
 | C01 / E1 · prywatny pilot i odbiór | Pilot `CZĘŚCIOWY` · SG2 Product Governance. Wznowienie E1 `NIE_ROZPOCZĘTY` | Po decyzji F3 i osobnym poleceniu Ownera. Wynik etapu obejmuje wszystkie stosowalne FINAL, dostępne dowody i rozliczenie braków. Full Autopilot w granicach uruchomionego etapu. |
 | E1-T01 · PCI-T01 | `CZĘŚCIOWY` · SG Runtime, Identity/E1, Source | Historyczny [Brent ICE](https://github.com/profitia/project-history-repository/commit/249f3a0f4a6fce3cc78d35c2f00adc02de1a8c41) z 01.12. Nowy adres wymaga dopuszczenia. Po wznowieniu sprawdzić prywatny port, legalny odczyt, izolację i odmowę. Zapisać rzeczywiste SHA, źródło, datę, wynik oraz brak zapisu do wspólnej historii. |
 | E1-T02 · PCI-T02 | `NIE_ROZPOCZĘTY` · SG Runtime / SG2 PCI | Po T01 porównać stan bazowy z potrzebą użytkownika. Przy potwierdzonej różnicy sprawdzić wyłącznie odwracalną poprawkę w prywatnym Preview. Dowód obejmuje porównanie wyniku, brak regresji i brak wpływu na inne projekty. Przy braku różnicy udokumentować wynik i uzgodnić rozliczenie bez sztucznej zmiany. |
@@ -101,7 +122,7 @@ Poniższy zapis aktualizuje ocenę checklisty v1.2 zachowanej w części history
 | C1–C3, C5 | USTALONE · Finder, struktura, zakup, BQL, wynik lub odmowa zgodnie z FINAL. Otwarta pozostaje ocena użyteczności przez kupca. |
 | C4 | NIE DOTYCZY delty technicznej · produkt SG Runtime oraz historyczna symulacja zachowują odrębne ścieżki. Przy realnej zmianie UI sprawdzić aktualne wzorce MagicPath, stany i responsywność. |
 | D1–D3 | USTALONE · drzewo poniżej. Resolver na R0 potwierdził `ALIGNED` dla Karty i planowanego AS-BUILT (SG2-BASE-019), hosta (SG2-BASE-001), UI i demo (SG2-PCI-BASE-001/002). Brak nowej ścieżki produktu. |
-| D4–D6 | W TRAKCIE · kontrakty, prywatność, zależności i recovery określone. Nowy origin wymaga potwierdzenia Identity/E1 i Source. Brak zgody na rozszerzenie grantów, kosztów i promocję. |
+| D4–D6 | W TRAKCIE · zatwierdzone zasoby Development, kontrakty, prywatność i recovery określone. Kontener SG2 i natywne uprawnienia PHR potwierdzone. Docelowy origin wymaga potwierdzenia Identity/E1 i Source. Brak zgody na dalsze granty i promocję. |
 | E1–E5 | USTALONE W PROPOZYCJI · etap, kolejność, zakres, odpowiedzialność, dowody, warunki przerwania i koszty powyżej. |
 | E6 | GOTOWE DO OCENY · jedna roadmapa, trzy zachowane taski, rejestr, DoD etapu i cyklu, FINAL-AS-BUILT oraz LCC. |
 | F1–F2 | USTALONE · decyzja z 13.12 dotyczy przygotowania. Zachować historię, [aktywny BSDC](../../../v1.3-business-solution-design-and-canonization-canon.md), routing i istniejące kanony. |
