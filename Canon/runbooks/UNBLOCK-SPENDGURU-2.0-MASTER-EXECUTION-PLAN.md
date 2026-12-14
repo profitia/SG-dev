@@ -1,6 +1,6 @@
 # Unblock SpendGuru 2.0 — Master Execution Plan
 
-**Wersja 1.0.1 · 14 grudnia 2026 · aktualizacja wykonawcza D0**
+**Wersja 1.0.2 · 14 grudnia 2026 · aktualizacja wykonawcza D0**
 
 **Termin odbioru · 29 grudnia 2026 · D+15 · Staging**
 
@@ -16,7 +16,9 @@ Owner zaakceptował v1.0. PR #1559 po świeżej kwalifikacji opublikował na `ma
 | **Minimum Identity/E1 i Limits** | Identity ma potwierdzony zasób Development. W odczycie nie znaleziono docelowego procesu Identity na Staging. Limits Staging ma wyłącznie `build_failed`, a jego branch `br-fragrant-voice-b9316y6k` jest `archived`. Właściciele Identity i Limits ustalają minimalny peer i zgodny odbiorca uprawnień. Dopuszczone operacje mają pozostać UNMETERED przy zachowaniu entitlementu, izolacji i granic dostawców. [Limits Staging](https://dashboard.render.com/web/srv-dbi5eu0m7kps73bupujg). |
 | **ECR, Newsfeed i Source Hub** | Render nadal pokazuje zawieszone API ECR i Newsfeed na Development. Oba wskazane branche Staging, Newsfeed `br-frosty-cell-b9hzdh6e` i Source Hub `br-snowy-breeze-bahrkgrr`, mają status `archived`. W spisie Render nie znaleziono działających osobnych usług Staging tych producentów. Właściciele ustalają, co można odzyskać w dotychczasowym zakresie i jaki minimalny target jest niezbędny. [Źródłowa macierz](../registries/newsfeed-source-hub-environment-baseline-v1.json). |
 | **Finder D3** | Aktualny Render Development potwierdził LKG `c51a89d8619a9d61105c9d1aa8b54644fe390d0a` / `dep-dc88umh5efls73diovhg` i dwie nieudane próby kandydata `4aff43c981603ca0474a28bd8db0c16282148f31`. Pakiet wymaga dopięcia dokładnej poprawki `dispatch`, zgodności z SQL017, ważnego Source i rollbacku przed próbą. [Historia wydań](https://dashboard.render.com/web/srv-dapa3tid0e5s73f8bc5g/events). |
-| **Pojemność** | Faktyczny start i równoczesny stan `Available` potwierdzono dla Identity 54726273 i Findera 54882781. API nie podaje profilu aktywnego kontenera Findera. Osobne odczyty operatorów pozostają konieczne przed pracą interaktywną. Dwie maszyny stanowią wykazane minimum, a limit i obsada 4–5 ról są niepotwierdzone. Dalsza praca kodowa może rozpocząć się w izolowanych worktrees. PI WIP chroni jego właściciel przy wznowieniu. [Codespaces](https://github.com/codespaces). |
+| **Pojemność** | Dwa dedykowane Codespaces działały równocześnie. GitHub odrzucił start trzeciego z komunikatem o limicie aktywnych instancji. Po zakończeniu pomiaru zwolniono wyłącznie uruchomiony na jego potrzeby Finder 54882781 i w tym slocie uruchomiono PI 54688872. Efektywna pojemność zaobserwowana na D0 to dwa sloty. Verify/Preview rezerwować wyłącznie dla prac wymagających Codespace. Równoległy kod wykonywać w rozłącznych worktrees. Obsadę 4–5 ról potwierdzać niezależnie od limitu. [Codespaces](https://github.com/codespaces). |
+
+WIP PI z HEAD `edb74a4d7950aa931b066fb38d725229b68120ba` zabezpieczono w prywatnym katalogu odzyskiwania na trwałym wolumenie Codespace, poza checkoutem. Kopia zawiera pakiet jednego lokalnego commita, pliki różnic i archiwum plików nieśledzonych. Porównanie roboczego HEAD i zmian oraz weryfikacja sum kontrolnych przeszły. Właściciel PI podejmuje zmianę kodu z zachowaniem tego punktu odzyskania.
 
 D1 i D2 obowiązują. D3 oraz D4 pozostają zależne od dokładnych pakietów i właściwych autoryzacji operacji. Pozycje wymagające nowego dostępu, zasobu lub kosztu wracają do Ownera po potwierdzeniu konkretnej delty. STOP LOSS 17 i 23.12 oraz termin 29.12.2026 pozostają wiążące. Powyższy stan potwierdza prace nad gotowością środowiska, a odbiór funkcjonalny sześciu priorytetów pozostaje otwarty.
 
