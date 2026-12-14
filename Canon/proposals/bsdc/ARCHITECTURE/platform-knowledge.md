@@ -481,6 +481,17 @@ Owner zlecił Native Restart w tym samym C01 i w tej samej Karcie. Pierwotna dec
 - **Fizyczny Snapshot SDK.** Brak dopuszczonego kandydata produktu przy dokumentacyjnej aktualizacji PDR. Zachowana rezerwacja logiczna, brak `recordSha256`. Po uzyskaniu realnego Source wykonawca używa istniejącego mostka z `--require-begin --sdk-candidate <HEAD> --sdk-admission-id <id>`, a następnie przeprowadza hosted qualification i niezależną weryfikację tego samego run/attempt zgodnie z [runbookiem](../../../runbooks/parallel-development-workspaces-v1.md). Status obu kontroli na etapie przygotowania to `NOT_RUN`.
 - **Parallel Development.** Odrębny Codespace, gałąź i przypięty snapshot dla dopuszczonego taska. Przy współbieżności najpierw sprawdzić rzeczywiste przecięcia ścieżek, kontraktów i polityk. Merge przez chroniony workflow z rygorem aktualnego main, wymaganymi kontrolami i readbackiem resulting main. Zmiana PDR pozostaje jedyną deltą przygotowania.
 
+#### E2-T07 · Decyzja Ownera i stan aktywacji 13.12.2026
+
+| Obszar | Stan i dowód |
+| --- | --- |
+| Decyzja 01 | Owner zaakceptował `SOURCE_VALIDATION_ONLY` dla [PR #1555](https://github.com/profitia/SG-dev/pull/1555), ośmiu plików `PK-BASE-001` i oryginalnego wniosku SHA-256 `7e5835f2bf070b8c6e0bca4dd46477da5ee58ed9bf2d79668499f30315fefc69`. Koniec okna 16.12.2026, 23:59 CET. Techniczne dopuszczenie GSL oczekuje na chronioną publikację na trusted main. |
+| Kandydat | BASE `2bebe28d51b8040ac0f32b28344aa56df007c786` · HEAD `0e0000f54e021ba29184f879103e17979c0267be` · TREE `79a2c670e06a65d10a075ce5bf3a7fedb4a4e449`. [CI kandydata z PostgreSQL i pgvector](https://github.com/profitia/SG-dev/actions/runs/49152213409) zakończyło się pomyślnie. |
+| Native SDK | Powiązanie PDR, PMOS i rezerwacji z dokładnym Source zapisano w [dowodzie PHR](https://github.com/profitia/project-history-repository/blob/c905908d95392a96c55221fe6c10552c095f9f80/reports/2026/12/13/ARCHITECTURE/ARCH-PK-E2-T07-20261213/E2-T07-ACTIVATION-CHECKPOINT.json). Fizyczna materializacja, kwalifikacja i niezależna weryfikacja oczekują na dopuszczenie GSL. |
+| Decyzja 02 | Warunkowa aktywacja Development obejmuje wąskie SQL002, dokładne wydanie istniejących API i Workera, prywatny Preview ze zwykłą rolą operatora oraz jeden rzeczywisty E2E w istniejącym limicie. Obowiązują pozytywna kwalifikacja SDK, niezależna weryfikacja i właściwe dopuszczenia techniczne. |
+| Gotowość | Odcisk SQL001 w Neon odpowiada R6 i kandydatowi. Obie zwykłe role zwracają pusty deskryptor E1, a endpoint gotowości E1 Identity Development zwraca 503. SQL002, wydanie, Preview i rzeczywisty E2E oczekują. Szczegóły i wyjściowy ACL w [dowodzie PHR](https://github.com/profitia/project-history-repository/blob/c905908d95392a96c55221fe6c10552c095f9f80/reports/2026/12/13/ARCHITECTURE/ARCH-PK-E2-T07-20261213/E2-T07-ACTIVATION-CHECKPOINT.json). |
+| Wznowienie | Codespace `55293573` · `/workspaces/pk-e2-t07-20261213/activation-checkpoint.json`. PMOS `cmxm7vb2b0000x9t2wrqki8dc` pozostaje otwarty. Kolejność to potwierdzenie GSL, kwalifikacja Native SDK, przywrócenie właściwego powiązania E1 i aktywacja objęta decyzją 02. |
+
 #### Punkt rozpoczęcia E2-T07
 
 Decyzja 02 została udzielona 13.12.2026 (§6.2). Zadanie E2-T07 przebiega pod tożsamością ARCH-PK-E2-T07-20261213. Instrukcja poniżej zachowuje kolejność recovery i dopuszczeń.

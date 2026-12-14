@@ -3,7 +3,7 @@ import {PLATFORM_KNOWLEDGE_STAGE2_SRM_TARGET_PROVENANCE} from './controlled-pack
 import {PLATFORM_KNOWLEDGE_STAGE2_PI_COMPOSITION_PROVENANCE} from './controlled-package-ci.mjs';
 import {tmpdir as knowledgePolicyTmpdir} from 'node:os';
 import {PLATFORM_KNOWLEDGE_STAGE2_REPAIR_PROVENANCE} from './controlled-package-ci.mjs'
-import {publicProofContract,currentSdkProofContext,checkAdmittedPackages} from './controlled-package-ci.mjs'
+import {publicProofContract,currentSdkProofContext,checkAdmittedPackages,hasOnlySourceAdmissionsChange} from './controlled-package-ci.mjs'
 import {GV_01B_REVIEW,GV_01B_REVIEW_ID,MANIFEST_SUCCESSOR_1102_REVIEW,verifyGv01bProofTarget} from './controlled-package-ci.mjs'
 import {PLATFORM_KNOWLEDGE_STAGE2_REVIEW,PLATFORM_KNOWLEDGE_STAGE2_PROVENANCE,assertKnowledgeStage2Entry,knowledgeStage2TrustedPredecessor,currentProofContract} from './controlled-package-ci.mjs'
 import {createExecutionCheckout,assertExecutionCheckout,assertPristineSourceInput} from './controlled-package-ci.mjs'
@@ -66,6 +66,40 @@ test('ECR admits only its exact published CIC artifact for SG2 while preserving 
  assert.equal(CIC_ANALYTICAL_PIN.version,'1.3.0');assert.equal(CIC_ANALYTICAL_M2_PIN.version,'1.5.1')
  assert.deepEqual(CIC_ANALYTICAL_ECR_PIN,{version:'1.6.0',resolved:'https://npm.pkg.github.com/download/@profitia/cic-core/1.6.0/6201251ccac36d5d207f87dfdd40a1547c351753',integrity:'sha512-F2Kkx37hkbqaa8JKkChrrpLsK/9C92lJYwxw5Rl2s97MZZsLfaQCQQmwjwKvwoj34YdIT7tbZ1TOElhf63GckQ=='})
  assert.deepEqual(PRIVATE_PACKAGES,['@profitia/advisory-widget','@profitia/cic-core','@profitia/cic-procurement'])
+})
+
+test('only an existing source admissions registry edit can use the trusted main package policy', () => {
+  const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'admission-registry-delta-')))
+  const git = (...args) => execFileSync('git', args, {cwd: temp, encoding: 'utf8', stdio: 'pipe'}).trim()
+  const file = 'Canon/registries/controlled-source-admissions-v1.json'
+  const commit = message => {
+    git('add', '-A')
+    git('commit', '-qm', message)
+    return git('rev-parse', 'HEAD')
+  }
+  try {
+    git('init', '-q')
+    git('config', 'user.name', 'Local test')
+    git('config', 'user.email', 'test@example.com')
+    fs.mkdirSync(path.dirname(path.join(temp, file)), {recursive: true})
+    fs.writeFileSync(path.join(temp, file), '{"records":[]}\n')
+    const base = commit('Authority fixture')
+    fs.writeFileSync(path.join(temp, file), '{"records":[{"id":"test"}]}\n')
+    const registryOnly = commit('Registry-only fixture')
+    assert.equal(hasOnlySourceAdmissionsChange(temp, base, registryOnly), true)
+    assert.equal(hasOnlySourceAdmissionsChange(temp, base, base), false)
+    assert.equal(hasOnlySourceAdmissionsChange(temp, registryOnly, base), false)
+    assert.equal(hasOnlySourceAdmissionsChange(temp, 'main', registryOnly), false)
+
+    fs.writeFileSync(path.join(temp, 'unrelated.mjs'), 'export const value = 1\n')
+    assert.equal(hasOnlySourceAdmissionsChange(temp, base, commit('Mixed delta')), false)
+    git('checkout', '--quiet', '--detach', registryOnly)
+    fs.unlinkSync(path.join(temp, file))
+    fs.symlinkSync('unrelated.mjs', path.join(temp, file))
+    assert.equal(hasOnlySourceAdmissionsChange(temp, base, commit('Mode change')), false)
+  } finally {
+    fs.rmSync(temp, {recursive: true, force: true})
+  }
 })
 
 test('only trusted main workflow accepts owner execution, including push', () => {

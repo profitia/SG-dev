@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {sdkSourceContext,CURRENT_SDK_SOURCE_RECORD} from '../../packages/platform-contracts/test/sdk-source-context.mjs'
-import {CURRENT_SDK_SOURCE_REGRESSION_TESTS,trustedApplicationContinuity,findTrustedAdmission,trustedAdmissionById,assertSourceAdmission,assertSourceCheckout,assertWorkflowPackageCredential,classifyPackageFailure,credentialFree,sourceAdmissionDigest,assertSourceValidationProof} from './development-execution.mjs'
+import {ADMISSIONS_PATH,CURRENT_SDK_SOURCE_REGRESSION_TESTS,trustedApplicationContinuity,findTrustedAdmission,trustedAdmissionById,assertSourceAdmission,assertSourceCheckout,assertWorkflowPackageCredential,classifyPackageFailure,credentialFree,sourceAdmissionDigest,assertSourceValidationProof} from './development-execution.mjs'
 import assertAcgSource from 'node:assert/strict'
 // PROPOSAL ONLY: exact seven-file SG2 notification continuation; no generic UI admission.
 export const APPSHELL_NOTIFICATION_REVIEW=Object.freeze({
@@ -8874,6 +8874,22 @@ export function checkAdmittedPackages(root,authorityRoot=controlRoot(),reviewedL
   assertManifestPolicy(readJson(path.join(app,'package.json')),readJson(path.join(authorityApp,'package.json')),flags)
   return app
 }
+export function hasOnlySourceAdmissionsChange(root, baseSha, candidateSha) {
+  if (!shaPattern.test(baseSha ?? '') || !shaPattern.test(candidateSha ?? '')) return false
+  const git = (...args) => executionGit(root, ['--no-replace-objects', ...args])
+  try {
+    git('merge-base', '--is-ancestor', baseSha, candidateSha)
+  } catch {
+    return false
+  }
+  const diff = git('diff-tree', '--no-commit-id', '--no-renames', '--no-abbrev', '-r',
+    baseSha, candidateSha)
+  const [entry, pathname] = diff.split('\t')
+  return pathname === ADMISSIONS_PATH
+    && /^:100644 100644 [a-f0-9]{40} [a-f0-9]{40} M$/.test(entry)
+    && !diff.includes('\n')
+}
+
 function checkCandidate(root = candidateRoot()) {
   const c = assertTrustedContext(context()), state = readJson(statePath())
   if (state.controlSha !== c.controlSha || state.runId !== process.env.GITHUB_RUN_ID || !shaPattern.test(state.sha) || execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim() !== state.sha) fail('CANDIDATE_CHECKOUT_MISMATCH')
@@ -8903,6 +8919,20 @@ function checkCandidate(root = candidateRoot()) {
     return {state,app:checkAdmittedPackages(root,controlRoot(),currentSdkSourceAdmissionPolicy(sourceRecord)?.reviewedLocalPackages),sourceRecord,genericSource:true}
   }
   if(!state.admission&&state.sha===c.controlSha)return {state,app:checkAdmittedPackages(root),genericSource:true}
+  if (!state.admission && hasOnlySourceAdmissionsChange(root, c.controlSha, state.sha)) {
+    // All SG2 inputs are identical to the trusted base. Keep the candidate
+    // proof, but validate it against the current SDK instead of a legacy view.
+    assertPristineSourceInput(root, state.sha)
+    const sdk = currentSdkProofContext(root)
+    if (sdk) {
+      const app = checkAdmittedPackages(root, controlRoot())
+      currentSdkMetadataProofContract(state.receipt, sdk.record)
+      if (JSON.stringify(readJson(path.join(app, 'operation-integration.json'))) !== JSON.stringify(state.receipt)) {
+        fail('CONTRACT_PROVENANCE_MISMATCH')
+      }
+      return {state, app}
+    }
+  }
   const app = path.join(root, 'apps/sg-runtime'),complete=assertCompleteFunctionalProvenance(root), recurring=assertPrivateRecurringProvenance(root), reviewedPrivateRecurring=!!recurring,reviewedLifecycle=!!registrationLifecycleCanonicalRead(root)
   const candidateLock = readJson(path.join(app, 'package-lock.json'))
   assertPackagePolicy(candidateLock, readJson(path.join(controlRoot(), 'apps/sg-runtime/package-lock.json')), fs.readFileSync(path.join(app, '.npmrc'), 'utf8'),{reviewedPrivateRecurring,reviewedCompleteFunctional:!!complete,reviewedLifecycle})
