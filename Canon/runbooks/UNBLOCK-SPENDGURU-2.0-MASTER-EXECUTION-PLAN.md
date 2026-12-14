@@ -1,10 +1,24 @@
 # Unblock SpendGuru 2.0 — Master Execution Plan
 
-**Wersja 1.0 · 14 grudnia 2026 · D0**
+**Wersja 1.0.1 · 14 grudnia 2026 · aktualizacja wykonawcza D0**
 
 **Termin odbioru · 29 grudnia 2026 · D+15 · Staging**
 
-**Stan programu · gotowy do równoległego rozpoczęcia w granicach mandatów · pełny odbiór Staging zagrożony**
+**Stan programu · EXECUTION GO · Staging & Integration rozpoczęte · pełny odbiór Staging zagrożony**
+
+## Aktualizacja D0 po decyzji Ownera
+
+Owner zaakceptował v1.0. PR #1559 po świeżej kwalifikacji opublikował na `main` dokładnie zaakceptowany dokument. D1 obejmuje sześć wskazanych priorytetów w ich istniejących Kartach i profilach. D2 rozpoczęto w zakresie istniejących zasobów. Pierwsze zadania z §2 przekazuje się właściwym wątkom. Nie ma jeszcze potwierdzenia ich uruchomienia. [Zaakceptowana v1.0](https://github.com/profitia/SG-dev/blob/6c0e3586e318c68001389485d2f3589365dc72c3/Canon/runbooks/UNBLOCK-SPENDGURU-2.0-MASTER-EXECUTION-PLAN.md) · [Kwalifikacja #1559](https://github.com/profitia/SG-dev/actions/runs/49361143397) · [RECOVERY PASS](https://github.com/profitia/SG-dev/pull/1559#issuecomment-7709245856).
+
+| Obszar | Dowód i najbliższa czynność |
+|---|---|
+| **Staging & Integration** | SG2 Runtime i SRM Runtime zwracają HTTP 200 z `environment=staging`, a dashboard PORR odpowiada po przekierowaniu. W Render potwierdzono LKG Runtime SG2 `dep-dbtfstfavr4c73ajvhc0`, dashboard `dep-dcckme3tqb8s73fk6vug`, SRM `dep-dbu559gn74is73ffd3k0`. Branche Neon SG2/SRM są `ready`. Oba środowiska GitHub mają reviewerów. Na SG2 istnieje pięć deklaracji sekretów hooków, ich wartości i skuteczność pozostają poza tym odczytem. Test chronionego, dokładnego targetu release oraz routing Limits łącznie 10/10 PASS. Następna czynność to powiązanie poszczególnych kandydatów z konkretnymi usługami i migracjami. [SG2 Stage](https://dashboard.render.com/web/srv-daclno3m8hqs73bb7rrg) · [SRM Stage](https://dashboard.render.com/web/srv-db496b3tqb8s73eh5sfg). |
+| **Minimum Identity/E1 i Limits** | Identity ma potwierdzony zasób Development. W odczycie nie znaleziono docelowego procesu Identity na Staging. Limits Staging ma wyłącznie `build_failed`, a jego branch `br-fragrant-voice-b9316y6k` jest `archived`. Właściciele Identity i Limits ustalają minimalny peer i zgodny odbiorca uprawnień. Dopuszczone operacje mają pozostać UNMETERED przy zachowaniu entitlementu, izolacji i granic dostawców. [Limits Staging](https://dashboard.render.com/web/srv-dbi5eu0m7kps73bupujg). |
+| **ECR, Newsfeed i Source Hub** | Render nadal pokazuje zawieszone API ECR i Newsfeed na Development. Oba wskazane branche Staging, Newsfeed `br-frosty-cell-b9hzdh6e` i Source Hub `br-snowy-breeze-bahrkgrr`, mają status `archived`. W spisie Render nie znaleziono działających osobnych usług Staging tych producentów. Właściciele ustalają, co można odzyskać w dotychczasowym zakresie i jaki minimalny target jest niezbędny. [Źródłowa macierz](../registries/newsfeed-source-hub-environment-baseline-v1.json). |
+| **Finder D3** | Aktualny Render Development potwierdził LKG `c51a89d8619a9d61105c9d1aa8b54644fe390d0a` / `dep-dc88umh5efls73diovhg` i dwie nieudane próby kandydata `4aff43c981603ca0474a28bd8db0c16282148f31`. Pakiet wymaga dopięcia dokładnej poprawki `dispatch`, zgodności z SQL017, ważnego Source i rollbacku przed próbą. [Historia wydań](https://dashboard.render.com/web/srv-dapa3tid0e5s73f8bc5g/events). |
+| **Pojemność** | Faktyczny start i równoczesny stan `Available` potwierdzono dla Identity 54726273 i Findera 54882781. API nie podaje profilu aktywnego kontenera Findera. Osobne odczyty operatorów pozostają konieczne przed pracą interaktywną. Dwie maszyny stanowią wykazane minimum, a limit i obsada 4–5 ról są niepotwierdzone. Dalsza praca kodowa może rozpocząć się w izolowanych worktrees. PI WIP chroni jego właściciel przy wznowieniu. [Codespaces](https://github.com/codespaces). |
+
+D1 i D2 obowiązują. D3 oraz D4 pozostają zależne od dokładnych pakietów i właściwych autoryzacji operacji. Pozycje wymagające nowego dostępu, zasobu lub kosztu wracają do Ownera po potwierdzeniu konkretnej delty. STOP LOSS 17 i 23.12 oraz termin 29.12.2026 pozostają wiążące. Powyższy stan potwierdza prace nad gotowością środowiska, a odbiór funkcjonalny sześciu priorytetów pozostaje otwarty.
 
 ## 1. Cel biznesowy i zasady
 
