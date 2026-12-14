@@ -16990,6 +16990,112 @@
           "surfaceId": "SG2-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-PK-E2-T07-20261213",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-PK-E2-T07-20261213",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "https://github.com/profitia/SG-dev/blob/385083fd66f7dfb8628b4466d3364eec7a9df28f/Canon/proposals/bsdc/ARCHITECTURE/platform-knowledge.md#L488",
+      "sourceSha": "0e0000f54e021ba29184f879103e17979c0267be",
+      "baseSha": "2bebe28d51b8040ac0f32b28344aa56df007c786",
+      "validFrom": "2026-12-13T20:25:36.218Z",
+      "validUntil": "2026-12-16T22:59:00Z",
+      "files": [
+        {
+          "path": "apps/platform-knowledge-runtime/db/migrations/002-worker-audit-retention.sql",
+          "blob": "ee3b598c33ec19225529c8a8b71cade608a8c28e",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "PK-BASE-001"
+        },
+        {
+          "path": "apps/platform-knowledge-runtime/src/database.mjs",
+          "blob": "48015c76aedb6a25fc4c5b48efaa02e7b15cff9c",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "PK-BASE-001"
+        },
+        {
+          "path": "apps/platform-knowledge-runtime/src/extraction.mjs",
+          "blob": "32fc44383136e2af645fd148a96190c887946108",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "PK-BASE-001"
+        },
+        {
+          "path": "apps/platform-knowledge-runtime/src/knowledge.mjs",
+          "blob": "686cf4158296cf631c130cd96a92c88132c5eab8",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "PK-BASE-001"
+        },
+        {
+          "path": "apps/platform-knowledge-runtime/src/processing.mjs",
+          "blob": "1d248ec6932eaedef9d19c2a12388e8697db5892",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "PK-BASE-001"
+        },
+        {
+          "path": "apps/platform-knowledge-runtime/src/server.mjs",
+          "blob": "a14ad4871b094e81ad52fec0094326f6b6f6106c",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "PK-BASE-001"
+        },
+        {
+          "path": "apps/platform-knowledge-runtime/test/database.test.mjs",
+          "blob": "32d3631c0d45560e2c8c33a2798cca31178a997d",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "PK-BASE-001"
+        },
+        {
+          "path": "apps/platform-knowledge-runtime/test/runtime-acceptance.test.mjs",
+          "blob": "e17b574c3436376ecf582518bc6f1d0bbdb09400",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "PK-BASE-001"
+        }
+      ],
+      "sdkIdentityBinding": {
+        "schemaVersion": "1.0",
+        "initiativeId": "BSDC-20261129-ARCH-PLATFORM-KNOWLEDGE",
+        "pdr": {
+          "path": "Canon/proposals/bsdc/ARCHITECTURE/platform-knowledge.md",
+          "commit": "2bebe28d51b8040ac0f32b28344aa56df007c786",
+          "blob": "326d73d2e1c650d89ae699992cb19a3057f5a185"
+        },
+        "pmos": {
+          "projectKey": "ARCHITECTURE",
+          "taskId": "ARCH-PK-E2-T07-20261213",
+          "profileId": "sdk-profile-ed63e715c98b06a439b6e10b6756e953504c4038b731af5349ec5cb0b37f3064",
+          "reservationId": "sdk-task-ec9b3298b63bd64c91fff024eabbd39f1ef05e9e730059612deb63054b23748f",
+          "executionStatus": "running",
+          "readbackSha256": "4a145173448d1dc564e8b93c1d9bac82162ee88e5863d4c0cdbe041e893c3de6",
+          "verifiedAt": "2026-12-13T19:17:31Z"
+        }
+      }
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
