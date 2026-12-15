@@ -161,6 +161,7 @@ if (process.env.IDENTITY_RUNTIME_ENABLED === 'true') {
       const store=createOrganisationStore({...common,...ports,acceptanceCohort,verifiedCohortInvitations:cohortInvitations==='true',...(connections.accessProjectionSchemaDigest?{accessProjectionSchemaDigest:connections.accessProjectionSchemaDigest}:{}),lifecycleSchemaDigest:connections.lifecycleSchemaDigest,
         ...(selfServiceFrom===undefined?{}:{selfServiceFrom}),
         ...(connections.invitationManagementSchemaDigest?{invitationManagementSchemaDigest:connections.invitationManagementSchemaDigest}:{}),
+        ...(connections.membershipRevocationSchemaDigest?{membershipRevocationSchemaDigest:connections.membershipRevocationSchemaDigest}:{}),
         encryptionKey:Buffer.from(process.env.IDENTITY_EMAIL_ENCRYPTION_KEY,'hex'),keyId:e.keyId,
         workspaceTargetId:connections.workspaceTargetId,workspaceRouteKey:connections.workspaceRouteKey,findRecipients:createOrganisationRecipientLookup(client)})
       const workspacePeerFlag=process.env.IDENTITY_ORGANISATION_WORKSPACE_PEER_ENABLED

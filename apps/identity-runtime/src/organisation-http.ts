@@ -31,6 +31,7 @@ export interface OrganisationConversationSurface {
   checkSlug(request: Request, input: unknown): ReturnType<OrganisationOnboardingApi['checkSlug']>
   savePersonalCategories(request: Request, input: unknown): ReturnType<OrganisationOnboardingApi['savePersonalCategories']>
   sendInvitations(request: Request, input: unknown): ReturnType<OrganisationOnboardingApi['sendInvitations']>
+ revokeMembership?(request:Request,input:unknown):Promise<Readonly<{status:string}>>
   activation(request: Request): ReturnType<OrganisationOnboardingApi['activation']>
 }
 

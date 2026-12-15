@@ -14,7 +14,7 @@ import {createIdentityProvisioner} from '../../../packages/platform-contracts/sr
 import {createOrganisationOnboardingDraftBackend,organisationOnboardingSchemaDigest} from '../../../packages/platform-contracts/src/organisation-profile.mjs'
 import {organisationInvitationTokenHash} from '../../../packages/platform-contracts/src/organisation-invitations.mjs'
 import {organisationBootstrapSchemaDigest} from '../../../packages/platform-contracts/src/organisation-bootstrap.mjs'
-import {organisationLifecycleSchemaDigest,organisationAccessProjectionSchemaDigest,organisationInvitationManagementSchemaDigest,openOrganisationInvitation,createOrganisationLifecycleBackend} from '../../../packages/platform-contracts/src/organisation-lifecycle.mjs'
+import {organisationLifecycleSchemaDigest,organisationAccessProjectionSchemaDigest,organisationInvitationManagementSchemaDigest,organisationMembershipRevocationSchemaDigest,organisationEmailKey,openOrganisationInvitation,createOrganisationLifecycleBackend} from '../../../packages/platform-contracts/src/organisation-lifecycle.mjs'
 import {organisationInstallationSources,organisationRuntimeFunctionGrants} from '../scripts/install-organisation-lifecycle.mjs'
 import {ORGANISATION_LIFECYCLE_OPERATIONS} from '../../../packages/platform-contracts/src/operation-context.mjs'
 import {emailSchemaDigest} from '../dist/src/email-store.js'
@@ -251,6 +251,75 @@ test('native organisation store commits real scoped categories and idempotent in
   assert.equal(memberships.length,2);assert(memberships.every(m=>m.status==='ACTIVE'));assert(memberships.some(m=>m.organisation_id===elsewhere))
   assert.equal((await stores.other.snapshot(actors.other.request('GET'))).organisation.organisationId,oid)
  })
+ await t.test('only the authorized founder can revoke a membership created by an accepted invitation',async()=>{
+  const digest=organisationMembershipRevocationSchemaDigest()
+  await db.admin.query(fs.readFileSync(new URL('../../../packages/platform-contracts/migrations/profile/018-organisation-membership-revocation.sql',import.meta.url),'utf8'))
+  await db.admin.query('INSERT INTO profitia_profile.organisation_membership_revocation_installation VALUES(true,$1)',[digest])
+  await db.admin.query("UPDATE profitia_profile.organisation_lifecycle_policies SET operations=operations||jsonb_build_array('organisation.membership.revoke'::text) WHERE login_role='identity_b1_runtime'")
+  await db.admin.query('GRANT EXECUTE ON FUNCTION profitia_profile.organisation_membership_revocation_descriptor(),profitia_profile.organisation_lifecycle_revoke_membership(text,bigint,text,uuid) TO identity_b1_runtime')
+  for(const id of ['owner','new'])await db.admin.query(
+   "INSERT INTO profitia_access.permission_grants(grant_id,application_id,organisation_id,user_id,effect,operation,feature) VALUES($1,$2,$3,$4,'ALLOW','organisation.membership.revoke','organisation_admin')",
+   [randomUUID(),cfg.applicationId,oid,userIds[id]])
+  const makeStore=id=>createOrganisationStore({...common,client:actors[id].client,membershipRevocationSchemaDigest:digest})
+  const founder=makeStore('owner')
+  await founder.ready()
+  await db.admin.query(
+   'INSERT INTO profitia_profile.organisation_user_context(user_id,organisation_id) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET organisation_id=excluded.organisation_id',
+   [userIds.owner,oid])
+  assert.equal((await founder.snapshot(get())).organisation?.organisationId,oid)
+  const revoke=(id,conversation,input)=>{
+   const handler=createHttpHandler({configuration:cfg},{},null,null,null,null,null,null,null,{},{conversation})
+   return handler(new Request(cfg.origin+'/v1/account/organisation-onboarding/membership-revocation',{
+    method:'POST',headers:actors[id].request('POST').headers,body:JSON.stringify(input),
+   }))
+  }
+  const email='membership-revocation-target@example.test'
+  const batch=await founder.sendInvitations(post(),{commandId:randomUUID(),emails:[email]})
+  assert.equal(batch.items[0].status,'ENQUEUED')
+  const delivery=(await db.admin.query(
+   "SELECT invitation_id,encrypted_payload FROM profitia_profile.organisation_invitation_outbox JOIN profitia_profile.organisation_invitations USING(invitation_id) WHERE organisation_id=$1 AND recipient_key=$2 AND organisation_invitation_outbox.status='PENDING'",
+   [oid,organisationEmailKey(email,common.proofKey)])).rows[0]
+  const accepted=delivery.invitation_id
+  const proof=openOrganisationInvitation(delivery.encrypted_payload,{key,keyId:'test-key-1',invitationId:accepted}).email.token
+  const recipient=clerkFixture('user_revocationTarget'),readRecipient=recipient.client.users.getUser
+  recipient.client.users.getUser=async subject=>({...await readRecipient(subject),primaryEmailAddressId:'primary',
+   emailAddresses:[{id:'primary',emailAddress:email,verification:{status:'verified'}}]})
+  const recipientRequest=method=>{
+   const request=recipient.request(method)
+   if(method==='POST')request.headers.set('content-type','application/json')
+   return request
+  }
+  const {userId:recipientId}=await createIdentityProvisioner(db.options(recipient)).ensureAccount(recipientRequest('POST'))
+  const recipientStore=createOrganisationStore({...common,client:recipient.client})
+  const secondOrganisation=randomUUID()
+  await db.admin.query("INSERT INTO profitia_access.organisations(organisation_id,status) VALUES($1,'ACTIVE')",[secondOrganisation])
+  await db.admin.query("INSERT INTO profitia_access.memberships(organisation_id,user_id,status,source_ref,expires_at) VALUES($1,$2,'ACTIVE','test-revocation-other',clock_timestamp()+interval '1 day')",[secondOrganisation,recipientId])
+  assert.deepEqual(await recipientStore.acceptInvitation(recipientRequest('POST'),{commandId:randomUUID(),proof}),{status:'ACCEPTED'})
+  const command={commandId:randomUUID(),invitationId:accepted}
+  assert.equal((await revoke('owner',owner,command)).status,503)
+  assert.equal((await revoke('new',makeStore('new'),command)).status,403)
+  const foreignOrganisation=(await db.admin.query("SELECT organisation_id FROM profitia_profile.organisation_profiles WHERE slug='test-foreign-cohort'")).rows[0].organisation_id
+  const foreignInvitation=randomUUID()
+  await db.admin.query(
+   "INSERT INTO profitia_profile.organisation_invitations(invitation_id,organisation_id,inviter_user_id,recipient_key,token_hash,status,created_at,expires_at,accepted_by,accepted_at) SELECT $1,$2,$3,$4,$5,'ACCEPTED',t,t+interval '7 days',$6,t FROM (SELECT clock_timestamp() AS t) instant",
+   [foreignInvitation,foreignOrganisation,userIds.suspended,randomBytes(32).toString('hex'),randomBytes(32).toString('hex'),recipientId])
+  assert.deepEqual(await (await revoke('owner',founder,{commandId:randomUUID(),invitationId:foreignInvitation})).json(),{status:'MEMBERSHIP_UNAVAILABLE'})
+  const membership=()=>db.admin.query('SELECT organisation_id,status FROM profitia_access.memberships WHERE user_id=$1 ORDER BY organisation_id',[recipientId]).then(r=>r.rows)
+  const before=await membership()
+  assert.equal(before.length,2)
+  assert(before.every(row=>row.status==='ACTIVE'))
+  const beforeGrants=(await db.admin.query('SELECT * FROM profitia_access.product_grants ORDER BY application_id,organisation_id,product')).rows
+  const response=await revoke('owner',founder,command)
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{status:'MEMBERSHIP_REVOKED'})
+  assert.deepEqual(await (await revoke('owner',founder,command)).json(),{status:'MEMBERSHIP_REVOKED'})
+  assert.deepEqual(await (await revoke('owner',founder,{...command,invitationId:foreignInvitation})).json(),{status:'COMMAND_CONFLICT'})
+  assert.deepEqual(await membership(),before.map(row=>row.organisation_id===oid?{...row,status:'SUSPENDED'}:row))
+  assert.deepEqual((await db.admin.query('SELECT * FROM profitia_access.product_grants ORDER BY application_id,organisation_id,product')).rows,beforeGrants)
+  assert.deepEqual(await recipientStore.acceptInvitation(recipientRequest('POST'),{commandId:randomUUID(),proof}),{status:'MEMBERSHIP_REQUIRES_REVIEW'})
+  assert.notEqual((await recipientStore.snapshot(recipientRequest('GET'))).organisation?.organisationId,oid)
+  await assert.rejects(recipientStore.activation(recipientRequest('GET')),denied)
+ })
  await t.test('the enrolled founder can invite an unregistered address and only its subsequently verified account can join',async()=>{
   const email='join-after-otp@example.test'
   assert.equal(subjects.has(email),false)
@@ -419,6 +488,8 @@ test('native organisation store commits real scoped categories and idempotent in
   assert.equal((await recipientStore.snapshot(recipientRequest('GET'))).organisation.organisationId,outcome.organisationId)
   assert.equal(lookups,1)
  })
+
+
 })
 
 import {createOrganisationServiceConnections} from '../dist/src/organisation-store.js'
