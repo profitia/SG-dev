@@ -82,6 +82,7 @@ const organisationLifecycleRules=Object.freeze({
  'organisation.procurement.write':rule('organisation_admin','user_procurement_profile','USER_IN_ORGANISATION_PRIVATE','WRITE'),
  'organisation.invitation.create':rule('organisation_admin','organisation_invitation_batch','ORGANISATION_PRIVATE','WRITE'),
  'organisation.invitation.accept':rule('organisation_admin','organisation_invitation_acceptance','ACCOUNT_PRIVATE','WRITE',null,'ACCOUNT'),
+ 'organisation.membership.revoke':rule('organisation_admin','organisation_membership_revocation','ORGANISATION_PRIVATE','WRITE'),
  'organisation.activation.read':rule('organisation_admin','organisation_activation','ORGANISATION_PRIVATE','READ'),
  'organisation.access.synchronise':rule('organisation_admin','organisation_access_projection','ORGANISATION_PRIVATE','WRITE'),
 })
@@ -376,11 +377,16 @@ export function createOperationExecutor(options) {
   if(options.knowledgeSchemaDigest!==undefined&&['organisationBootstrapSchemaDigest','organisationLifecycleSchemaDigest'].some(k=>options[k]!==undefined))throw TypeError('Optional Knowledge and organisation authorities must remain isolated')
   const knowledgeAdopted=validateKnowledgeAdoption(options)
   const lifecycleDigest=options.organisationLifecycleSchemaDigest
+ const membershipRevocationDigest=options.organisationMembershipRevocationSchemaDigest
+ const membershipRevocationAdopted=options.application?.operations?.includes('organisation.membership.revoke')===true
+ if(membershipRevocationAdopted!==(membershipRevocationDigest!==undefined)
+  ||membershipRevocationAdopted&&(lifecycleDigest===undefined||!/^[a-f0-9]{64}$/.test(membershipRevocationDigest)))
+  throw TypeError('Explicit organisation membership revocation adoption required')
   if(lifecycleDigest!==undefined&&(!/^[a-f0-9]{64}$/.test(lifecycleDigest)
     ||['organisationBootstrapSchemaDigest','recurringSchemaDigest','assistantSchemaDigest','requestQuotaSchemaDigest','locationAdmissionSchemaDigest','reportAdmissionSchemaDigest'].some(k=>options[k]!==undefined)
     ||options.application?.environment!=='development'||options.application?.profileId!=='SPENDGURU_SAAS'||options.application?.organisationId!==null
     ||options.application?.features?.join(',')!=='organisation_admin'||!options.application?.operations?.length
-    ||options.application.operations.some(op=>!ORGANISATION_LIFECYCLE_OPERATIONS.includes(op))))throw TypeError('Explicit isolated Development organisation lifecycle adoption required')
+    ||options.application.operations.some(op=>!ORGANISATION_LIFECYCLE_OPERATIONS.includes(op)&&op!=='organisation.membership.revoke')))throw TypeError('Explicit isolated Development organisation lifecycle adoption required')
 
   if(options.recurringSchemaDigest!==undefined&&(!/^[a-f0-9]{64}$/.test(options.recurringSchemaDigest)
     ||['organisationBootstrapSchemaDigest','assistantSchemaDigest','requestQuotaSchemaDigest','requestBenchmarkQuotaSchemaDigest','locationAdmissionSchemaDigest','reportAdmissionSchemaDigest'].some(k=>options[k]!==undefined)))throw TypeError('Explicit isolated private-recurring schema adoption required')

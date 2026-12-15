@@ -5,7 +5,7 @@ import {checkOrganisationConversationRequest} from './organisation-http.js'
 import type {AccessQuery,AccessStoreBinding} from '@profitia/platform-contracts/access-store'
 import type {OperationContext} from '@profitia/platform-contracts/operation-context'
 import {ORGANISATION_LIFECYCLE_OPERATIONS,OperationDenied,type OrganisationLifecycleOperation} from '@profitia/platform-contracts/operation-context'
-import {createOrganisationLifecycleBackend,createOrganisationLifecycleSql,organisationLifecycleSchemaDigest,organisationAccessProjectionSchemaDigest,organisationEmailKey,sealOrganisationInvitation,organisationInvitationManagementSchemaDigest,type OrganisationLifecycleUnit} from '@profitia/platform-contracts/organisation-lifecycle'
+import {createOrganisationLifecycleBackend,createOrganisationLifecycleSql,organisationLifecycleSchemaDigest,organisationAccessProjectionSchemaDigest,organisationEmailKey,sealOrganisationInvitation,organisationInvitationManagementSchemaDigest,organisationMembershipRevocationSchemaDigest,type OrganisationLifecycleUnit} from '@profitia/platform-contracts/organisation-lifecycle'
 import {createOrganisationInvitationProof,organisationInvitationTokenHash} from '@profitia/platform-contracts/organisation-invitations'
 import {normalizeOrganisationSlug,normalizeCompanyRecord,normalizeCompanySelection,normalizeInvitationEmail,normalizePolishNip,suggestOrganisationSlug,OrganisationProfileError} from '@profitia/platform-contracts/organisation-profile'
 import {ProfileConflict} from '@profitia/platform-contracts/user-profile'
@@ -112,7 +112,7 @@ export function createOrganisationRecipientLookup(client:unknown){
 export function createOrganisationStore(options:{
  configuration:RuntimeConfiguration;client:RuntimeSdk;binding:AccessStoreBinding;schemaDigest:string;lifecycleSchemaDigest:string;proofKey:Uint8Array
  encryptionKey:Uint8Array;keyId:string;transact:ReturnType<typeof accountTransactions>;independentQuery:AccessQuery
- accessProjectionSchemaDigest?:string;invitationManagementSchemaDigest?:string;deploymentId:string;configurationVersion:string;companySource:OrganisationCompanySource;workspaceAccess:OrganisationWorkspaceAccess
+ accessProjectionSchemaDigest?:string;invitationManagementSchemaDigest?:string;membershipRevocationSchemaDigest?:string;deploymentId:string;configurationVersion:string;companySource:OrganisationCompanySource;workspaceAccess:OrganisationWorkspaceAccess
  workspaceTargetId:string;workspaceRouteKey:string;findRecipients:(emails:readonly string[])=>Promise<ReadonlyMap<string,string|null>>;now?:()=>number
  acceptanceCohort?:ReturnType<typeof readOrganisationAcceptanceCohort>;verifiedCohortInvitations?:boolean;selfServiceFrom?:string
 }):OrganisationStore{
@@ -125,12 +125,15 @@ export function createOrganisationStore(options:{
  const ensureDevelopmentPackage=options.workspaceAccess.ensureDevelopmentPackage?.bind(options.workspaceAccess)
  if(readEntitlements ? options.accessProjectionSchemaDigest!==organisationAccessProjectionSchemaDigest() : options.accessProjectionSchemaDigest!==undefined)throw Error('ACCESS_PROJECTION_CONFIGURATION_REQUIRED')
  if(options.invitationManagementSchemaDigest!==undefined&&options.invitationManagementSchemaDigest!==organisationInvitationManagementSchemaDigest())throw Error('INVITATION_MANAGEMENT_CONFIGURATION_REQUIRED')
+ if(options.membershipRevocationSchemaDigest!==undefined&&options.membershipRevocationSchemaDigest!==organisationMembershipRevocationSchemaDigest())throw Error('MEMBERSHIP_REVOCATION_CONFIGURATION_REQUIRED')
  const sql=createOrganisationLifecycleSql({binding:options.binding,issuer:configuration.issuer,schemaDigest:options.schemaDigest,proofKey,now})
  const backend=(request?:Request)=>createOrganisationLifecycleBackend({client:verifiedEmailClient(options.client),binding:options.binding,schemaDigest:options.schemaDigest,proofKey,
+  ...(options.membershipRevocationSchemaDigest?{membershipRevocationSchemaDigest:options.membershipRevocationSchemaDigest}:{}),
   independentQuery:options.independentQuery,now,transact:(run,limits)=>options.transact(run,limits,request?.signal),
   identityApplication:{appId:configuration.applicationId,environment:configuration.environment,issuer:configuration.issuer,authorizedParties:[request&&peerOperationIdentityRequest(request)?new URL(peerOperationIdentityRequest(request)!.url).origin:configuration.origin]},
   application:{appId:configuration.applicationId,profileId:'SPENDGURU_SAAS',environment:configuration.environment,deploymentId:options.deploymentId,
-   configurationVersion:options.configurationVersion,identityIssuer:configuration.issuer,organisationId:null,features:['organisation_admin'],operations:ORGANISATION_LIFECYCLE_OPERATIONS.filter(op=>op!=='organisation.access.synchronise'||readEntitlements!==undefined)}})
+   configurationVersion:options.configurationVersion,identityIssuer:configuration.issuer,organisationId:null,features:['organisation_admin'],operations:[...ORGANISATION_LIFECYCLE_OPERATIONS.filter(op=>op!=='organisation.access.synchronise'||readEntitlements!==undefined),
+    ...(options.membershipRevocationSchemaDigest?['organisation.membership.revoke' as const]:[])]}})
  const cohort=options.acceptanceCohort
  const inviteAdmission=options.verifiedCohortInvitations===true
  if(inviteAdmission&&(!cohort||configuration.environment!=='development'))throw Error('COHORT_INVITATION_CONFIGURATION_REQUIRED')
@@ -188,7 +191,7 @@ export function createOrganisationStore(options:{
   await one(unit.query,'SELECT profitia_profile.organisation_lifecycle_admit($1,$2,$3,$4::uuid,$5::bigint,$6) AS policy',
    [c.operation,c.resourceId,c.payloadDigest,c.organisationId,proof.until,proof.signature])
  }
- async function commit(unit:OrganisationLifecycleUnit,functionName:'enqueue'|'enqueue_managed'|'manage_invitation'|'accept'|'company_store',payload:unknown){
+ async function commit(unit:OrganisationLifecycleUnit,functionName:'enqueue'|'enqueue_managed'|'manage_invitation'|'accept'|'company_store'|'revoke_membership',payload:unknown){
   await renew(unit)
   const body=JSON.stringify(payload),proof=await sql.attest(unit.query,{operation:unit.context.operation+'.commit',principal:unit.context.actorId,
    issuer:createHash('sha256').update(body).digest('hex'),expiresAt:Math.min(Date.parse(unit.expiresAt),Date.parse(unit.context.actor.expiresAt))})
@@ -251,6 +254,10 @@ export function createOrganisationStore(options:{
    if(options.invitationManagementSchemaDigest){
     const row=await one(options.independentQuery,'SELECT profitia_profile.organisation_invitation_management_descriptor() AS digest')
     if(row.digest!==options.invitationManagementSchemaDigest)throw Error('INVITATION_MANAGEMENT_INSTALLATION_REQUIRED')
+   }
+   if(options.membershipRevocationSchemaDigest){
+    const row=await one(options.independentQuery,'SELECT profitia_profile.organisation_membership_revocation_descriptor() AS digest')
+    if(row.digest!==options.membershipRevocationSchemaDigest)throw Error('MEMBERSHIP_REVOCATION_INSTALLATION_REQUIRED')
    }
    await backend().ready()
    if(readEntitlements){
@@ -327,6 +334,14 @@ export function createOrganisationStore(options:{
    const items=await prepareInvitations(unit,unit.input.emails)
    return await commit(unit,options.invitationManagementSchemaDigest?'enqueue_managed':'enqueue',{commandId,items}) as {items:readonly InvitationItem[]}
   })),
+  ...(options.membershipRevocationSchemaDigest?{
+   async revokeMembership(request:Request,input:unknown){
+    const result=await checked(request,true,()=>execute(request,'organisation.membership.revoke',input,async unit=>
+     await commit(unit,'revoke_membership',{commandId:unit.input.commandId,invitationId:unit.input.invitationId}) as {status:string}))
+    if(result.status==='FORBIDDEN')throw new BoundaryError(403,'ONBOARDING_ACCESS_DENIED')
+    return result
+   },
+  }:{}),
   activation:request=>checked(request,false,()=>execute(request,'organisation.activation.read',{},async unit=>{
    if((unit.profile.categories??[]).length===0)return {status:'UNAVAILABLE' as const}
    const decision=await options.workspaceAccess.resolve(request,{userId:unit.context.actorId,organisationId:unit.context.organisationId!,applicationId:target.applicationId})
@@ -460,6 +475,9 @@ export function readOrganisationConnectionsConfiguration(env:Readonly<Record<str
  const management=env.IDENTITY_ORGANISATION_INVITATION_MANAGEMENT_ENABLED
  if(management!==undefined&&!['true','false'].includes(management)||management==='true'&&env.IDENTITY_ORGANISATION_INVITATION_MANAGEMENT_SCHEMA_DIGEST!==organisationInvitationManagementSchemaDigest())
   throw Error('INVITATION_MANAGEMENT_CONFIGURATION_REQUIRED')
+ const revocation=env.IDENTITY_ORGANISATION_MEMBERSHIP_REVOCATION_ENABLED
+ if(revocation!==undefined&&!['true','false'].includes(revocation)||revocation==='true'&&(configuration.environment!=='development'
+  ||env.IDENTITY_ORGANISATION_MEMBERSHIP_REVOCATION_SCHEMA_DIGEST!==organisationMembershipRevocationSchemaDigest()))throw Error('MEMBERSHIP_REVOCATION_CONFIGURATION_REQUIRED')
  const projection=env.IDENTITY_ORGANISATION_ACCESS_PROJECTION_ENABLED
  if(projection!==undefined&&!['true','false'].includes(projection)||projection==='true'&&env.IDENTITY_ORGANISATION_ACCESS_PROJECTION_SCHEMA_DIGEST!==organisationAccessProjectionSchemaDigest())throw Error('ACCESS_PROJECTION_CONFIGURATION_REQUIRED')
  const developmentPackage=env.IDENTITY_ORGANISATION_DEVELOPMENT_PACKAGE_ENABLED
@@ -480,7 +498,8 @@ export function readOrganisationConnectionsConfiguration(env:Readonly<Record<str
  const peer=(receiverApplicationId:string,targetOrigin:string,keyId:string,key:string,method:'GET'|'POST',path:string,maximumRequestBytes:number,requireIdempotencyKey:boolean):PeerOperationConfiguration=>({
   environment:'development',callerApplicationId:configuration.applicationId,receiverApplicationId,sourceOrigin:configuration.origin,targetOrigin,keyId,key:Buffer.from(key,'hex'),
   routes:[{method,path,maximumRequestBytes,requireIdempotencyKey}],internalOrigins:[]})
- return Object.freeze({...(management==='true'?{invitationManagementSchemaDigest:organisationInvitationManagementSchemaDigest()}:{}),...(projection==='true'?{accessProjectionSchemaDigest:organisationAccessProjectionSchemaDigest()}:{}),developmentPackage:developmentPackage==='true',lifecycleSchemaDigest:raw.lifecycleSchemaDigest as string,workspaceTargetId:raw.workspaceTargetId as string,workspaceRouteKey:raw.workspaceRouteKey as string,
+ return Object.freeze({...(revocation==='true'?{membershipRevocationSchemaDigest:organisationMembershipRevocationSchemaDigest()}:{}),
+  ...(management==='true'?{invitationManagementSchemaDigest:organisationInvitationManagementSchemaDigest()}:{}),...(projection==='true'?{accessProjectionSchemaDigest:organisationAccessProjectionSchemaDigest()}:{}),developmentPackage:developmentPackage==='true',lifecycleSchemaDigest:raw.lifecycleSchemaDigest as string,workspaceTargetId:raw.workspaceTargetId as string,workspaceRouteKey:raw.workspaceRouteKey as string,
   sourcePolicyRef:raw.registryPolicyRef as string,
   registryPeer:peer(raw.registryApplicationId,raw.registryOrigin,raw.registryKeyId,env.IDENTITY_ORGANISATION_REGISTRY_PEER_KEY!,'POST','/api/organisation-onboarding/company',1024,true),
   workspacePeer:{...peer('package-limits-development',raw.limitsOrigin,raw.limitsKeyId,env.IDENTITY_ORGANISATION_LIMITS_PEER_KEY!,'GET','/v1/organisation-access',0,false),
