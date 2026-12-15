@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "e8d36d0789055484871c6ae71116c224c31c682c",
+  "sourceSnapshotSha": "a80bb45d53e7ae2536d2eec0c731a66266c40929",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -456,14 +456,14 @@
     "apps/sg-runtime/lib/benchmark/analytics-eligibility-handlers.ts": "187ccb286e90eba8cf05d96d7ed2834b82c5473b9ffd7ce9b5c56525132703c6",
     "apps/sg-runtime/lib/benchmark/analytics-handlers.ts": "d43016409f31c7be2adc82cd9806662bf4464d3bf28dc38f01754632be956e4f",
     "apps/sg-runtime/lib/benchmark/contracts.ts": "d7103699677835f2aa98b66c906702cdcd4aeed5fb5f5e854abc477dfe36aec2",
-    "apps/sg-runtime/lib/benchmark/discovery-api.ts": "bea336ac70c169af32dfaed30ec24e7a615a6b3784144bb09351929b861b22bd",
+    "apps/sg-runtime/lib/benchmark/discovery-api.ts": "68695c5e761bd59bf46341083c8f2e8b457fca0b558145e90b98b4acbee5c4a0",
     "apps/sg-runtime/lib/benchmark/discovery-continuity.ts": "e779d35debc48a99f8d7dd660e484b78df9121bb1ecb0cc28e6fe6395b268101",
-    "apps/sg-runtime/lib/benchmark/discovery-host.ts": "8e56ec65ab911a5480ecd54e43d4161d6714180a7c8c2b10833f371f6b018693",
+    "apps/sg-runtime/lib/benchmark/discovery-host.ts": "aa0647c44dce5ed5369695be275f43acac8c009ff56af3b677c6028b03f6fab5",
     "apps/sg-runtime/lib/benchmark/discovery-http.ts": "a7b9a74d37701e1cd6efc0a40abc8d541ec0097805aad5414827128b8da2974f",
     "apps/sg-runtime/lib/benchmark/discovery-metadata.ts": "6907b243390ee1691d9b655a9f66f8df6a0ec49b183139a2b138c3113302af48",
     "apps/sg-runtime/lib/benchmark/discovery-native.ts": "33da114f9dc9b3f530ff6d912b49d7782ce8664eb92577f5bed18ee15ceb4b92",
     "apps/sg-runtime/lib/benchmark/discovery-operation.ts": "1c893659a2ae52e3852d78e654be48cb844d2be63ecde9f196ddfadb522a23b5",
-    "apps/sg-runtime/lib/benchmark/discovery-runtime.ts": "6f999c91e375ad51ff4364557a6f6e864f9f7279b996fefe085fe59817e81cb5",
+    "apps/sg-runtime/lib/benchmark/discovery-runtime.ts": "0309706671169fe86b8567e844f5368038893889a7c82ef9ff5493d5a008c36e",
     "apps/sg-runtime/lib/benchmark/discovery-source.ts": "7f408695ef3c1dd6b61af61adf9abded82fab8899925124dbfaaf0aff292a916",
     "apps/sg-runtime/lib/benchmark/errors.ts": "ccb0d070645a88bf4a54cf45a3ba11acdc9703fccab636eb40fd9aec4c3ec572",
     "apps/sg-runtime/lib/benchmark/macrobond.ts": "69dbf8da906ac8239141ae8ec2ab159c3a2616b5832ab2fac10b1467848efb80",
@@ -546,8 +546,8 @@
     "apps/sg-runtime/lib/platform/pci-identity-scope.ts": "c06bf9e5e84362072a7985f08c9d7234c5c0029c560b7a14b775e208c63d152c",
     "apps/sg-runtime/lib/platform/period-forecast-current.ts": "67184aa027ffaa3e1d1ade2ac461a57f811a3bb86b2d66183cde2fe98aa72f10",
     "apps/sg-runtime/lib/platform/preview-peer-read.ts": "0381dcd7f3152fe5781f9296a8a956907c49c7a9e5814a0be4ba572abe0e5fb2",
-    "apps/sg-runtime/lib/platform/private-host.ts": "992bb7ee99f42a7ce7e16c75eeb2260ce536b64240557c6e7b3669cb388fba2c",
-    "apps/sg-runtime/lib/platform/private-runtime.ts": "6c38ba0ed93d27a5dcf2da6dbfb8a779efbb229002d6e35130e89f3358e4c076",
+    "apps/sg-runtime/lib/platform/private-host.ts": "eadbe28a7e79843a08ef5e36bbd1c9b1b416addd5de82cb4bcfe683a578e6777",
+    "apps/sg-runtime/lib/platform/private-runtime.ts": "d29f405ef82bd1a85a71b2ca1b64fb8727c75624dbe0036bdb43132806cf5e80",
     "apps/sg-runtime/lib/platform/supplier-summary-runtime.ts": "ec60ddf513a0dc7efe5b90bf924e34a07a1b0c188b90efe74cbe2c47c8f9d790",
     "apps/sg-runtime/lib/platform/xray-gateway.ts": "3f658acb284ab8b52dde6c895bad4332f59c2b51bb183a5ca903a27a3900b9c7",
     "apps/sg-runtime/lib/platform/xray-presentation-gateway.ts": "f71ddfe8872aefb69787488526d5bb692dde0d9fbf2c98b68c51a29ceefcba9a",
@@ -690,7 +690,7 @@
     "apps/sg-runtime/tests/native-dashboard-embed.test.ts": "1e3e52fe765f48ba452b397b5cf926e660dd181a68f131088b7137a08c764347",
     "apps/sg-runtime/tests/native-sql-roundtrips.test.mjs": "69da47b705608b6b8944e539546e104c0408bd3989b018b5d9b9a42384fb7890",
     "apps/sg-runtime/tests/newsfeed-proxy.test.ts": "87205209f97d0cc6d455c69632abaeaff1f757842281f7a7612c938daad021c9",
-    "apps/sg-runtime/tests/operation-context.test.mjs": "4ded3e17a587b9d07919ff6d0cf30b35b854671fa0496f8190e4955f523d12a3",
+    "apps/sg-runtime/tests/operation-context.test.mjs": "4ea02345dc867527d66e5f31f67e38fe87c5ab6547b37cd37caca3f0915b0bd5",
     "apps/sg-runtime/tests/organisation-access.test.mjs": "d54f8ad5a4ec487162300d7bef19a5aad7173c20a84f812217f9f796ed8b4e39",
     "apps/sg-runtime/tests/organisation-assistant-runtime.test.mjs": "31776ba7d7f6d35b205eab270aa9832baf0709ba7d16e680076bc6f67cec43f8",
     "apps/sg-runtime/tests/organisation-context.test.mjs": "bd3e1ef037a5066caba1e6fa772b5818988f66649798bf14158079e0fcbfa1cd",
@@ -700,8 +700,8 @@
     "apps/sg-runtime/tests/pci-live-acceptance-preview.mjs": "2cc22d68bd5071a7d4f98ca541e30bd35ab785b1d320dab683ec40203ddd51cb",
     "apps/sg-runtime/tests/pci-live-acceptance-preview.tsx": "2dc415c41fd6cc1457c78284f5b6a45ccf8a731126f35a0e3a2e5ff239df6b93",
     "apps/sg-runtime/tests/pci-smart-browser.mjs": "d1712266a468299ba3eec3a802990ab8d13998b25d6c0dc61b0d77e0f3414453",
-    "apps/sg-runtime/tests/pci-smart-integrity.mjs": "5943a5f8d9baee4ffd7ffcbdc5b37ace390d0c20b976342cfd7252558c0375fc",
-    "apps/sg-runtime/tests/pci-smart-integrity.test.mjs": "7db69c23a8e834cb5d2ba4062826f7295fd31628dd8b55b57645cf53b4649e56",
+    "apps/sg-runtime/tests/pci-smart-integrity.mjs": "f2c1d13fb2e83d3150aaa65e5310eaa308c1fc3fd2d1f308221e589da0db2180",
+    "apps/sg-runtime/tests/pci-smart-integrity.test.mjs": "19147be7b664c38ac0ab3114abde15361f15f0c234267055cebbd28d68120153",
     "apps/sg-runtime/tests/pci-smart-operation.test.ts": "3c16084280738e724fc05dbd303bcc6a288d61b63d64533eadb1b6aeb0489757",
     "apps/sg-runtime/tests/pci-smart-preparation.test.ts": "33991aef2d2b602719c4e8b6a8c9e5828b4b93f189187af57b4ca0982b9b4d48",
     "apps/sg-runtime/tests/pci-smart-preview.mjs": "af43924176906b7c024335822681444c73643c753efd2c6b24ff995d70e9cb3a",
@@ -2251,17 +2251,10 @@
     }
   },
   "applicationInputContinuation": {
-    "sourceSnapshotSha": "b8ea427ea1bb4ad4cb4a23fa85daf51cff6988f3",
+    "sourceSnapshotSha": "eaf7e75b673f207ddd101a267d76dbe93bf98ba0",
+    "baseAbsences": [],
     "inputs": {
-      "apps/sg-runtime/lib/benchmark/discovery-api.ts": "68695c5e761bd59bf46341083c8f2e8b457fca0b558145e90b98b4acbee5c4a0",
-      "apps/sg-runtime/lib/benchmark/discovery-host.ts": "aa0647c44dce5ed5369695be275f43acac8c009ff56af3b677c6028b03f6fab5",
-      "apps/sg-runtime/lib/benchmark/discovery-runtime.ts": "0309706671169fe86b8567e844f5368038893889a7c82ef9ff5493d5a008c36e",
-      "apps/sg-runtime/lib/platform/private-host.ts": "eadbe28a7e79843a08ef5e36bbd1c9b1b416addd5de82cb4bcfe683a578e6777",
-      "apps/sg-runtime/lib/platform/private-runtime.ts": "d29f405ef82bd1a85a71b2ca1b64fb8727c75624dbe0036bdb43132806cf5e80",
-      "apps/sg-runtime/tests/operation-context.test.mjs": "4ea02345dc867527d66e5f31f67e38fe87c5ab6547b37cd37caca3f0915b0bd5",
-      "apps/sg-runtime/tests/pci-smart-integrity.mjs": "f2c1d13fb2e83d3150aaa65e5310eaa308c1fc3fd2d1f308221e589da0db2180",
-      "apps/sg-runtime/tests/pci-smart-integrity.test.mjs": "19147be7b664c38ac0ab3114abde15361f15f0c234267055cebbd28d68120153"
-    },
-    "baseAbsences": []
+      "apps/identity-runtime/src/main.ts": "6e9603062973c7d12b28d02f0e46dfefae9b8844df908517f653eb56c7831748"
+    }
   }
 }
