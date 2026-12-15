@@ -13,7 +13,7 @@ export declare function openOrganisationInvitation(envelope:OrganisationInvitati
 export interface OrganisationLifecycleUnit{context:Readonly<OperationContext>;query:AccessQuery;profile:Readonly<Record<string,any>>;actor:Readonly<Actor>;identityKey:Readonly<ExternalIdentityKey>;expiresAt:string;input:Readonly<Record<string,any>>;products:readonly ProductGrant[]}
 export declare function createOrganisationLifecycleBackend<T>(options:{
  client:ClerkIdentityClient;binding:AccessStoreBinding;application:Application;identityApplication:IdentityApplication
- independentQuery:AccessQuery;schemaDigest:string;proofKey:Uint8Array;now?:()=>number
+ independentQuery:AccessQuery;schemaDigest:string;proofKey:Uint8Array;now?:()=>number;membershipRevocationSchemaDigest?:string
  transact<R>(run:(session:{query:AccessQuery;transaction:T})=>Promise<R>,limits:{timeoutMs:number;maxWaitMs:number}):Promise<R>
 }):Readonly<{contract:typeof ORGANISATION_LIFECYCLE_CONTRACT;ready():Promise<unknown>;execute<R>(request:Request,operation:OrganisationLifecycleOperation,input:unknown,effect:(unit:OrganisationLifecycleUnit)=>Promise<R>):Promise<R>}>
 
@@ -21,3 +21,4 @@ export declare function createOrganisationLifecycleSql(options:{binding:AccessSt
 
 export declare function organisationAccessProjectionSchemaDigest():string
 export declare function organisationInvitationManagementSchemaDigest():string
+export declare function organisationMembershipRevocationSchemaDigest():string
