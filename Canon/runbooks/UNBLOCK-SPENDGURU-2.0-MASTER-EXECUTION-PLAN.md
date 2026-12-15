@@ -1,6 +1,6 @@
 # Unblock SpendGuru 2.0 — Master Execution Plan
 
-**Wersja 1.0.2 · 14 grudnia 2026 · aktualizacja wykonawcza D0**
+**Wersja 1.0.3 · 15 grudnia 2026 · wykonanie zależności Finder**
 
 **Termin odbioru · 29 grudnia 2026 · D+15 · Staging**
 
@@ -21,6 +21,21 @@ Owner zaakceptował v1.0. PR #1559 po świeżej kwalifikacji opublikował na `ma
 WIP PI z HEAD `edb74a4d7950aa931b066fb38d725229b68120ba` zabezpieczono w prywatnym katalogu odzyskiwania na trwałym wolumenie Codespace, poza checkoutem. Kopia zawiera pakiet jednego lokalnego commita, pliki różnic i archiwum plików nieśledzonych. Porównanie roboczego HEAD i zmian oraz weryfikacja sum kontrolnych przeszły. Właściciel PI podejmuje zmianę kodu z zachowaniem tego punktu odzyskania.
 
 D1 i D2 obowiązują. D3 oraz D4 pozostają zależne od dokładnych pakietów i właściwych autoryzacji operacji. Pozycje wymagające nowego dostępu, zasobu lub kosztu wracają do Ownera po potwierdzeniu konkretnej delty. STOP LOSS 17 i 23.12 oraz termin 29.12.2026 pozostają wiążące. Powyższy stan potwierdza prace nad gotowością środowiska, a odbiór funkcjonalny sześciu priorytetów pozostaje otwarty.
+
+## Aktualizacja D1 · Benchmark Finder C03/E2 · 15.12.2026
+
+**D1 PARTIAL SUCCESS · D3 HOLD · ryzyko odbioru Staging wysokie.** Zachowano dowody Selection 41/41 i Discovery 16/16 w ich dotychczasowym zakresie. [Handoff D1](https://github.com/profitia/project-history-repository/blob/9ed0819e184048e60dc706cb543e862c8a447016/history/2026/12/15/2026-12-15-05-44-35Z__sg2-sg2-finder-c03-e2-d1-qualification-dependencies-20261215/handoff.md).
+
+| Zależność | Stan i najbliższa czynność |
+|---|---|
+| SG Runtime / GSL / Architecture | Exact #1564 `1d8eff28…` pozostaje draftem bez aktywnego Source. Jeden wspólny pin `runtime-handlers.ts` dotyczy także PCI. Trasa aplikacji i host PCI wciąż wywołują fabrykę bez adaptera B1. Przyjęcie Source wymaga określenia zakresu kandydata i ścieżki SDK po uwzględnieniu P0 Identity. Identity ma osobny PR GSL #1566 i pierwszeństwo operacji na wspólnej podstawie. [Finder #1564](https://github.com/profitia/SG-dev/pull/1564#issuecomment-7724770892) · [Identity #1566](https://github.com/profitia/SG-dev/pull/1566). |
+| B1 / Market Data | Zachowany PMOS `cmxhsc73h00001rm2d8rhvet9` i lokalny kandydat `c0f1d231…`. Most Token + fetchentities oraz aktywny exact dowód pozostają po stronie producenta. [Pierwotny dowód B1](https://github.com/profitia/project-history-repository/blob/main/reports/2026/12/10/SG2/SG2-FINDER-C03-E2-DISCOVERY-LEGACY-20261208/DISCOVERY-EXACT-RETRY-TOR-B-20261210.md). |
+| AM48 / Architecture | Odtworzono lokalną kompozycję aktualnego main i #1516. Zidentyfikowano jeden konflikt deskryptora i utworzono kompletny widok 1731 wejść z zachowaniem przyjętej kontynuacji Discovery. Odbiór exact przez właściciela i GSL pozostaje otwarty. [AM48 #1516](https://github.com/profitia/SG-dev/pull/1516#issuecomment-7724770789). |
+| Writer004 V2 / Market Data / GSL | Rekord Source wygasł 9.12 o 14:00 CET. Zachować dowód odtworzenia receipts 2/2 i utrzymać hold aktywacji do aktualnego exact, operatora i rollbacku zgodnego z 004. [Writer #1520](https://github.com/profitia/SG-dev/pull/1520#issuecomment-7724770747). |
+| SG2-FINDER / Control & Recovery | Uruchomiono istniejący 54882781 w drugim slocie. Zabezpieczono 15 worktrees, w tym 11 ze zmianami, i zweryfikowano sumy kontrolne prywatnego checkpointu na trwałym wolumenie. Kontener nadal ma `devcontainer_path=null`, profil PMOS SG2 i natywny odczyt PHR nie zostały potwierdzone. Przed zmianą profilu zachować istniejące środowisko i rozliczyć sposób odzyskania bez naruszenia aktywnych slotów. [Control & Recovery](https://github.com/profitia/SG-dev/pull/1562#issuecomment-7724945691). |
+| Discovery D3 / Root, Source i GSL | Ponownie potwierdzono Render LKG `c51a89d8…`, poprzedni artefakt cofnięcia i brak nowego deploymentu. Zachować istniejący dowód offline obu operacji CAS. Bieżące pełne preimages, ACL, `owner_basis`, zgodność `dispatch` z SQL017, Source i okno operatora wymagają potwierdzenia przed zgodą D3. Discovery pozostaje osobne od Selection i Writer. [Discovery #1531](https://github.com/profitia/SG-dev/pull/1531). |
+
+Checkpoint koordynacyjny 15.12 o 12:00 CET. STOP LOSS 17 i 23.12, cel pełnego Staging 29.12.2026. Kontynuować niezależne działania na D1 przy zachowaniu DEC-02, DEC-03 i DEC-A.
 
 ## 1. Cel biznesowy i zasady
 
