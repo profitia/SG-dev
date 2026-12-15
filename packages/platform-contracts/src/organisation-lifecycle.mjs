@@ -14,6 +14,7 @@ export const organisationLifecycleSchemaUrl=new URL('../migrations/profile/009-o
 export const organisationLifecycleSchemaDigest=()=>createHash('sha256').update(readFileSync(new URL(organisationLifecycleSchemaUrl))).digest('hex')
 export const organisationAccessProjectionSchemaDigest=()=>createHash('sha256').update(readFileSync(new URL('../migrations/profile/010-organisation-access-projection.sql',import.meta.url))).digest('hex')
 export const organisationInvitationManagementSchemaDigest=()=>createHash('sha256').update(readFileSync(new URL('../migrations/profile/014-organisation-invitation-management.sql',import.meta.url))).digest('hex')
+export const organisationMembershipRevocationSchemaDigest=()=>createHash('sha256').update(readFileSync(new URL('../migrations/profile/018-organisation-membership-revocation.sql',import.meta.url))).digest('hex')
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 const exact=(v,keys)=>v!==null&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype
  &&Reflect.ownKeys(v).length===keys.length&&Object.keys(v).every(k=>keys.includes(k))
@@ -28,12 +29,13 @@ const resources=Object.freeze({
  'organisation.procurement.write':['user_procurement_profile','USER_IN_ORGANISATION_PRIVATE'],
  'organisation.invitation.create':['organisation_invitation_batch','ORGANISATION_PRIVATE'],
  'organisation.invitation.accept':['organisation_invitation_acceptance','ACCOUNT_PRIVATE'],
+ 'organisation.membership.revoke':['organisation_membership_revocation','ORGANISATION_PRIVATE'],
  'organisation.activation.read':['organisation_activation','ORGANISATION_PRIVATE'],
  'organisation.access.synchronise':['organisation_access_projection','ORGANISATION_PRIVATE'],
 })
 function version(v){return typeof v==='string'&&/^(0|[1-9][0-9]{0,18})$/.test(v)&&BigInt(v)<=9223372036854775806n}
 export function normalizeOrganisationLifecycleInput(operation,value){
- if(!ORGANISATION_LIFECYCLE_OPERATIONS.includes(operation))throw TypeError('Unsupported organisation operation')
+ if(!ORGANISATION_LIFECYCLE_OPERATIONS.includes(operation)&&operation!=='organisation.membership.revoke')throw TypeError('Unsupported organisation operation')
  if(['organisation.onboarding.read','organisation.activation.read','organisation.access.synchronise'].includes(operation)){
   if(!exact(value,[]))throw TypeError('Empty current-account input required');return Object.freeze({})
  }
@@ -48,6 +50,10 @@ export function normalizeOrganisationLifecycleInput(operation,value){
  if(operation==='organisation.procurement.write'){
   if(!exact(value,['expectedVersion','categories'])||!version(value.expectedVersion))throw TypeError('Versioned procurement categories required')
   return Object.freeze({expectedVersion:value.expectedVersion,categories:normalizeProcurementCategories(value.categories)})
+ }
+ if(operation==='organisation.membership.revoke'){
+  if(!exact(value,['commandId','invitationId'])||!uuid.test(value.commandId??'')||!uuid.test(value.invitationId??''))throw TypeError('Explicit membership revocation command required')
+  return Object.freeze({commandId:value.commandId.toLowerCase(),invitationId:value.invitationId.toLowerCase()})
  }
  if(operation==='organisation.invitation.create'){
   if(exact(value,['commandId','action','expectedInvitationId','email'])&&['REVOKE','RESEND'].includes(value.action)
@@ -93,10 +99,13 @@ export function openOrganisationInvitation(envelope,{key,keyId,invitationId}){
 export function createOrganisationLifecycleBackend(options){
  const {client,independentQuery,transact,schemaDigest,proofKey,now=Date.now}=options
  const binding=structuredClone(options.binding),application=structuredClone(options.application),identityApplication=structuredClone(options.identityApplication)
+ const revocationDigest=options.membershipRevocationSchemaDigest
+ if(revocationDigest!==undefined&&revocationDigest!==organisationMembershipRevocationSchemaDigest())throw TypeError('Exact organisation membership revocation schema required')
+ const operations=revocationDigest===undefined?ORGANISATION_LIFECYCLE_OPERATIONS:[...ORGANISATION_LIFECYCLE_OPERATIONS,'organisation.membership.revoke']
  if(binding.service!==undefined||application?.environment!=='development'||application.profileId!=='SPENDGURU_SAAS'
   ||application.organisationId!==null||application.features?.join(',')!=='organisation_admin'
-  ||!Array.isArray(application.operations)||application.operations.length<1||application.operations.length>ORGANISATION_LIFECYCLE_OPERATIONS.length
-  ||new Set(application.operations).size!==application.operations.length||application.operations.some(op=>!ORGANISATION_LIFECYCLE_OPERATIONS.includes(op))
+  ||!Array.isArray(application.operations)||application.operations.length<1||application.operations.length>operations.length
+  ||new Set(application.operations).size!==application.operations.length||application.operations.some(op=>!operations.includes(op))
   ||identityApplication?.appId!==application.appId||identityApplication?.issuer!==application.identityIssuer
   ||identityApplication?.environment!==application.environment||identityApplication?.bearerPeerReads?.length
   ||typeof independentQuery!=='function'||typeof transact!=='function')throw TypeError('Same-receiver isolated organisation lifecycle required')
@@ -128,6 +137,7 @@ export function createOrganisationLifecycleBackend(options){
    const resourceId='current-'+operation.replaceAll('.','-'),requests=new WeakMap()
    let externalActor
    const executor=createOperationExecutor({application,organisationLifecycleSchemaDigest:digest,now,
+    ...(application.operations.includes('organisation.membership.revoke')?{organisationMembershipRevocationSchemaDigest:revocationDigest}:{}),
     authenticate:async request=>{externalActor=await authenticate(peerOperationIdentityRequest(request)??request);return externalActor},
     recordAudit:event=>store.appendAudit(independentQuery,event),
     withTransaction:async({actor,request},run)=>{
@@ -139,7 +149,7 @@ export function createOrganisationLifecycleBackend(options){
        await query("SET LOCAL statement_timeout='12000ms'");await query("SET LOCAL lock_timeout='5000ms'")
        await query("SET LOCAL idle_in_transaction_session_timeout='15000ms'")
        await descriptor(query)
-       if(['organisation.invitation.accept','organisation.access.synchronise'].includes(operation))await sql.queryOne(query,'SELECT profitia_profile.organisation_lifecycle_lock() AS locked')
+       if(['organisation.invitation.accept','organisation.membership.revoke','organisation.access.synchronise'].includes(operation))await sql.queryOne(query,'SELECT profitia_profile.organisation_lifecycle_lock() AS locked')
        const observedBinding=await store.resolveBinding(query,identityKey)
        let lease=await store.lockAccess(query,{actor,identityBinding:observedBinding,organisationId:null})
        const contextProof=await sql.attest(query,{operation:'organisation.lifecycle.context',principal:actor.userId,expiresAt:Math.min(Date.parse(actor.expiresAt),Date.parse(lease.expiresAt))})

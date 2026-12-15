@@ -1,5 +1,5 @@
 import type { RequestPolicy, RequestReservation, RequestReceipt } from './request-ledger.mjs'
-export type OrganisationLifecycleOperation = 'organisation.onboarding.read'|'organisation.company.lookup'|'organisation.slug.check'|'organisation.procurement.write'|'organisation.invitation.create'|'organisation.invitation.accept'|'organisation.activation.read'|'organisation.access.synchronise'
+export type OrganisationLifecycleOperation = 'organisation.onboarding.read'|'organisation.company.lookup'|'organisation.slug.check'|'organisation.procurement.write'|'organisation.invitation.create'|'organisation.invitation.accept'|'organisation.membership.revoke'|'organisation.activation.read'|'organisation.access.synchronise'
 export type OperationId = import('./knowledge-operations.mjs').KnowledgeOperation | OrganisationLifecycleOperation | 'organisation.create' | import('./recurring-job.mjs').RecurringJobOperation | 'insights.report.start' | 'insights.report.status' | 'insights.report.list' | 'insights.report.download' | import('./supplier-location.mjs').SupplierLocationOperation | 'assistant.converse' | 'assistant.history.read' | 'assistant.history.write' | 'account.settings.read' | 'account.settings.write' | 'knowledge.read' | 'benchmark.selection.read' | 'benchmark.selection.write' | 'category.read' | 'category.write' | 'supplier.assignment.read' | 'supplier.assignment.write' | 'forecast.read' | 'forecast.request' | 'supplier.report.refresh' | 'job.execute' | 'knowledge.ingest' | 'personal.list.read' | 'personal.list.write' | 'supplier.report.read' | 'supplier.report.project' | 'supplier.report.export' | 'supplier.private.read' | 'supplier.private.reveal' | 'supplier.private.export' | 'supplier.private.refresh' | 'benchmark.discovery.request' | 'benchmark.discovery.read'
 export type OperationOutcome = 'SUCCEEDED' | 'NO_DATA' | 'SELECTION_UNAVAILABLE'
 export type Environment = 'development' | 'staging' | 'production'
@@ -155,7 +155,7 @@ export declare function operationPayloadDigest(payload: Json): string
 export declare function operationSourceDigest(): Promise<string>
 export declare function normalizeModuleEvidence(value: unknown, options?: { now?: () => number; allowExpired?: boolean }): Readonly<ModuleEvidence>
 export declare function createOperationExecutor<Transaction>(options: {
-  application: Application; now?: () => number; knowledgeSchemaDigest?:string; organisationLifecycleSchemaDigest?:string
+  application: Application; now?: () => number; knowledgeSchemaDigest?:string; organisationLifecycleSchemaDigest?:string; organisationMembershipRevocationSchemaDigest?:string
   organisationBootstrapSchemaDigest?:string; recurringSchemaDigest?:string; locationAdmissionSchemaDigest?:string; reportAdmissionSchemaDigest?:string; requestQuotaSchemaDigest?:string; requestBenchmarkQuotaSchemaDigest?:string; assistantSchemaDigest?:string
   authenticate(request: unknown): Promise<Actor | null>
   /** Locks authoritative state and commits effects + OUTCOME atomically; rollback on throw. */
