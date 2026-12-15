@@ -77,7 +77,8 @@ if (process.env.IDENTITY_RUNTIME_ENABLED === 'true') {
   const client = createOfficialClient(config, process.env.CLERK_SECRET_KEY)
   if (process.env.IDENTITY_CURRENT_E1_ENABLED==='true') {
     currentE1=createCurrentAuthority((sql,values)=>pool!.query(sql,values as unknown[]),client,binding)
-    if (!await currentE1.ready()) throw Error('CURRENT_E1_SCHEMA_REQUIRED')
+    // The E1 routes check receiver readiness and authorization at request time.
+    // An unavailable receiver must not prevent account and organisation startup.
   }
   if (process.env.IDENTITY_EMAIL_ENABLED === 'true') {
     if (config.environment !== 'development') throw Error('EMAIL_DEVELOPMENT_ONLY')
