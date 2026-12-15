@@ -28,11 +28,11 @@ async function unusedPort() {
   return port
 }
 
-async function start(t, origin) {
+async function start(t, origin, environment = {}, fixture = '') {
   const port = await unusedPort()
   const egressGuard = `import net from 'node:net'; const deny = () => { process.stderr.write('UNEXPECTED_EGRESS_ATTEMPT'); throw Error('EGRESS_BLOCKED_BY_FIXTURE'); }; globalThis.fetch = deny; net.Socket.prototype.connect = deny;`
-  const process = spawn(globalThis.process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(egressGuard), 'dist/src/main.js'], {
-    env: { PATH: globalThis.process.env.PATH, HOST: '0.0.0.0', PORT: String(port), IDENTITY_RUNTIME_ENABLED: 'false', IDENTITY_RUNTIME_PUBLIC_ORIGIN: origin },
+  const process = spawn(globalThis.process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(egressGuard + fixture), 'dist/src/main.js'], {
+    env: { PATH: globalThis.process.env.PATH, HOST: '0.0.0.0', PORT: String(port), IDENTITY_RUNTIME_ENABLED: 'false', IDENTITY_RUNTIME_PUBLIC_ORIGIN: origin, ...environment },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let output = '', errors = ''
@@ -144,4 +144,40 @@ test('enabled configuration cannot disagree with deployment origin or reach prov
   const config = { applicationId: 'identity-fixture', environment: 'development', issuer, publishableKey: 'pk_test_' + Buffer.from(new URL(issuer).host + '$').toString('base64url'), origin: 'https://different.example.test', targets: { sg2: { applicationId: 'spendguru', origin: 'https://consumer.example.test', routes: { home: '/' } } } }
   const result = spawnSync(process.execPath, ['dist/src/main.js'], { encoding: 'utf8', env: { PATH: process.env.PATH, IDENTITY_RUNTIME_ENABLED: 'true', IDENTITY_RUNTIME_PUBLIC_ORIGIN: 'https://identity-fixture.onrender.com', IDENTITY_RUNTIME_CONFIGURATION: JSON.stringify(config) } })
   assert.equal(result.status, 1); assert.equal(result.stdout, ''); assert(result.stderr.includes('configuration unavailable'))
+})
+
+
+test('cold start keeps Identity available while an E1 receiver is not admitted', async t => {
+  const origin = 'https://identity-fixture.onrender.com'
+  const issuer = 'https://fixture.clerk.accounts.dev'
+  const applicationId = 'identity-runtime-development'
+  const config = {
+    applicationId, environment: 'development', issuer, origin,
+    publishableKey: 'pk_test_' + Buffer.from(new URL(issuer).host + '$').toString('base64url'),
+    targets: { sg2: { applicationId: 'spendguru', origin: 'https://consumer.example.test', routes: { home: '/' } } },
+  }
+  const binding = {
+    applicationId, environment: 'development', projectId: 'fixture-project', branchId: 'fixture-branch',
+    databaseName: 'fixture_db', role: 'identity_b1_runtime', schemaDigest: 'a'.repeat(64),
+  }
+  const fixture = [
+    "import { createRequire } from 'node:module';",
+    "const { Pool } = createRequire(process.cwd() + '/package.json')('pg');",
+    "Pool.prototype.query = async (sql, values) => {",
+    "  if (sql !== 'SELECT profitia_e1_authority.receiver($1) AS receiver') throw Error('UNEXPECTED_FIXTURE_QUERY');",
+    "  return { rows: [{ receiver: values[0] === 'profitia-source-hub-development' ? {} : null }] };",
+    "};",
+  ].join('')
+  const runtime = await start(t, origin, {
+    IDENTITY_RUNTIME_ENABLED: 'true', IDENTITY_CURRENT_E1_ENABLED: 'true',
+    IDENTITY_RUNTIME_CONFIGURATION: JSON.stringify(config), IDENTITY_ACCESS_BINDING: JSON.stringify(binding),
+    CLERK_SECRET_KEY: 'sk_test_local_fixture_only',
+    IDENTITY_DATABASE_URL: 'postgresql://identity_b1_runtime:fixture@127.0.0.1:1/fixture_db',
+  }, fixture)
+  const host = new URL(origin).host
+  assert.equal((await send(runtime.port, { host })).status, 200)
+  const ready = await send(runtime.port, { host, path: '/v1/e1/ready' })
+  assert.equal(ready.status, 503)
+  assert.deepEqual(JSON.parse(ready.body), { ready: false })
+  assert.equal(runtime.logs().errors, '')
 })
