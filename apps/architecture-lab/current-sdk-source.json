@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "a80bb45d53e7ae2536d2eec0c731a66266c40929",
+  "sourceSnapshotSha": "6e33df3c48bd3015a5a3c0b4e6172d0b2e617818",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -129,7 +129,7 @@
     "apps/identity-runtime/src/http-handler.ts": "482e4d20e6c331241a4684afebbd8f6e220281aeb5d9d14514bfb0328d9ee21e",
     "apps/identity-runtime/src/invitation-email.ts": "1f001c7055d16f13c4cd2c9aa73822eb25151c0c00fe93e030dbc8d86f797e14",
     "apps/identity-runtime/src/mailgun-delivery.ts": "a90caf005b1d50cc9bd76cb31f75410675ae728319fee1f6777e052e793ff7de",
-    "apps/identity-runtime/src/main.ts": "c18c988ee4e58422b287feccb34d5c6479a811d39be5b52bc17e6255aaa07dc4",
+    "apps/identity-runtime/src/main.ts": "6e9603062973c7d12b28d02f0e46dfefae9b8844df908517f653eb56c7831748",
     "apps/identity-runtime/src/node-server.ts": "89069e59eed85b7ef642565596ff407331b8160e34968ac4f23b739abfb3ba1f",
     "apps/identity-runtime/src/organisation-draft.ts": "bba7165ae3bbd799778312722725e888b7a33347918f393618c67ca4026b3a4f",
     "apps/identity-runtime/src/organisation-http.ts": "6a53ba3360255f149d1b6e94cd60058627e49be2222cd6897178baf24533f608",
@@ -1331,16 +1331,16 @@
     "packages/platform-contracts/src/module-scope.mjs": "0dd5d00dc1571b3712fbe42d04fbada7a655bf29af2e89ff3812ff575ac3d629",
     "packages/platform-contracts/src/native-external-transport.d.mts": "165a7ea0703ec31b1af89ed8b980a215ddee2fb181dbbe1498a5bea77cbd44da",
     "packages/platform-contracts/src/native-external-transport.mjs": "09c6595500f5b10fbf16b57b460c2064fe573bf6f1e1b754b3b39a9e53e40c9b",
-    "packages/platform-contracts/src/operation-context.d.mts": "27d5a4079a386e9e1fe562b0a66b51908e3b5bde72b3a0f85d129aa9fdd93830",
-    "packages/platform-contracts/src/operation-context.mjs": "c5dff728f9f98360b41f625ed271bb6d8ac6a1340e2f8f8596d3c79d0262b2ff",
+    "packages/platform-contracts/src/operation-context.d.mts": "a643d2d0bb23ef74424f0ec76c29daee2e7936afcab046010b46aa35a048b426",
+    "packages/platform-contracts/src/operation-context.mjs": "68eec31fb48374265cb5cd57359bd4c410d43772ddd06025f6decc6ae6e36400",
     "packages/platform-contracts/src/organisation-bootstrap.d.mts": "80a7ecc043ee71bf96c000167c32d67759ab878ed274c8ee41d56986f5c056a1",
     "packages/platform-contracts/src/organisation-bootstrap.mjs": "15b08b09019d9d34c89dd0df3966f3859d67823fe09f380722384ef64a151941",
     "packages/platform-contracts/src/organisation-context.d.mts": "b88992bc7a02a11cd4e10ab8bed8054858583e62a6fcffc60766acd801cf9e6e",
     "packages/platform-contracts/src/organisation-context.mjs": "7067a0d0f075498248ab53fe0905dd2c3cd54b80bf6214e6609a22a468add2ca",
     "packages/platform-contracts/src/organisation-invitations.d.mts": "e20325e5903b0a529604bb2e45a6f6caade74eec9288c6149031e546436e70b6",
     "packages/platform-contracts/src/organisation-invitations.mjs": "4ef4077e77b5c0870ebfb3cb316001d4c3c7eb67c6ecd93998453dcc174eda4f",
-    "packages/platform-contracts/src/organisation-lifecycle.d.mts": "09f56fcec0ec8116ba50eaed52a4d2104ce3d3dd785629236ae716ed57ccc23f",
-    "packages/platform-contracts/src/organisation-lifecycle.mjs": "d645fba343c2d3e61328f59cd23f1ccb4b1a0ed539099f44f7902a7ca1388a8a",
+    "packages/platform-contracts/src/organisation-lifecycle.d.mts": "64080002f55f2afb18c7022e62aed7f91e78fdb2f3c07dadd0deafcd381d9f41",
+    "packages/platform-contracts/src/organisation-lifecycle.mjs": "8a64df0c752064d885e3351abc251ebd4df338a2899aa27c73bea9c620317c48",
     "packages/platform-contracts/src/organisation-profile.d.mts": "f5e134b1c43b773d2a399ad0e5dce9cbff4e90ed1639eaeb64568a75d5b521f1",
     "packages/platform-contracts/src/organisation-profile.mjs": "da6b8101bcc23d6a7edebf2f3bd8d12985159d452657317f24c0d0d19ac2b582",
     "packages/platform-contracts/src/peer-operation.d.mts": "a3f6d6463bc508475674667f3abb5b136a1cb4d2b0bbafa1c4eb5974c935f6b5",
@@ -1734,7 +1734,8 @@
     "apps/sg-runtime/app/api/internal/forecast/readiness/route.ts": "04a25e2334409a616c11c6608d3b4cef087d696bb232634ecbdf1a8f6d2ce803",
     "apps/sg-runtime/lib/platform/forecast-finder-preview-transport.ts": "c4d72e881a7ef573462f51a026c91a2a31766bc3ca36df976b9dfe47f9f0caad",
     "apps/sg-runtime/tests/forecast-finder-preview-read.test.mjs": "20335012cb2cdb62fc84775a5ae4a2c7433cd830d150d0cb4ea1490a1c359638",
-    "apps/sg-runtime/tests/forecast-finder-preview-transport.test.mjs": "66667923215dfbf493bdb614f61b10112a586b10cbc347d861caf185fcf5a74e"
+    "apps/sg-runtime/tests/forecast-finder-preview-transport.test.mjs": "66667923215dfbf493bdb614f61b10112a586b10cbc347d861caf185fcf5a74e",
+    "packages/platform-contracts/migrations/profile/018-organisation-membership-revocation.sql": "8cf8debdcd1e8e9c0da8b0882676b6a97082c9540daaf6e0c5e1265cdf66156b"
   },
   "baselines": {
     "acceptedmain": {
@@ -2094,7 +2095,7 @@
       "modelExecutionSchemaDigest": "1d4b6af7900b44f3d6a311bdcef85280d1b5c968ca67128e0e641e9adb8d253c",
       "moduleSchemaDigest": "c4ea1883af310934b1e83dfcf936ba15dfc32a3f4be206c752efe2d69a55b9ed",
       "moduleScopeSourceDigest": "1a37a9c5ccb19515baf343a122b3c9a9e246c18995b421854c4a0ef7b4211bf8",
-      "operationSourceDigest": "78f65bb4ca39c218d7314c4c67da9b9d62298ed13293d22f15e9377da631149a",
+      "operationSourceDigest": "851df94922114ffe26d96a75879a8d4898727ab53068eca2b1eb6f3fca3bf257",
       "organisationBootstrapSchemaDigest": "4da9e422e95e46c55d592040789b29202b54362dded8cddea356e3f036e1feec",
       "organisationContextSchemaDigest": "21bbc01a1361540c54b6dfc98aa782efd165ea60942c8ffc5da6faa94cbbdf6a",
       "organisationSelectionSchemaDigest": "46b7a3ea7031d50b27cb7ccd3d0717c477d5d308e1d0f4454fb774707367d2cd",
@@ -2248,13 +2249,6 @@
         "beforeBlob": "cf1314b91a842d46a4692ed48823d3503db70059",
         "afterBlob": "ba219d23b6f5cd9c59d98de79c71ce0a4e34bdbf"
       }
-    }
-  },
-  "applicationInputContinuation": {
-    "sourceSnapshotSha": "eaf7e75b673f207ddd101a267d76dbe93bf98ba0",
-    "baseAbsences": [],
-    "inputs": {
-      "apps/identity-runtime/src/main.ts": "6e9603062973c7d12b28d02f0e46dfefae9b8844df908517f653eb56c7831748"
     }
   }
 }
