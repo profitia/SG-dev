@@ -34,12 +34,12 @@ const CandidateSchema = z.object({
   region: z.string().nullable(),
 })
 
-const BodySchema = z.object({
+export const BenchmarkSelectionBodySchema = z.object({
   candidate: CandidateSchema,
 })
 
 const peerProvider = CandidateSchema.shape.provider.strict()
-const PeerSelectionBody = BodySchema.extend({
+const PeerSelectionBody = BenchmarkSelectionBodySchema.extend({
   candidate: CandidateSchema.extend({
     provider: peerProvider,
     providerSeries: CandidateSchema.shape.providerSeries.extend({ provider: peerProvider }).strict(),
@@ -64,7 +64,7 @@ export function createBenchmarkSelectionHandlers(withAuth: SelectionAuthWrapper 
   }, 'benchmark.selection.read')
 
   const POST = withAuth(async (auth, request: NextRequest) => {
-    const parsed = await parseJsonBody(request, BodySchema)
+    const parsed = await parseJsonBody(request, BenchmarkSelectionBodySchema)
     if (!parsed.ok) {
       return cognitionError('VALIDATION_ERROR', parsed.message, 400, auth.requestId)
     }
