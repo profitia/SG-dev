@@ -26,7 +26,10 @@ export async function prepareOrganisationInvitationEmail(input:OrganisationInvit
   if(!Number.isFinite(now)||!Number.isFinite(created)||!Number.isFinite(expires)||created>now||expires<=now
     ||expires-created!==ORGANISATION_INVITATION_LIFETIME_MS
     ||!['male','female','neutral'].includes(input.avatar)||!['pl','en'].includes(input.language))throw Error('ORGANISATION_INVITATION_EMAIL_REJECTED')
-  const actionUrl=createOrganisationInvitationLinkBuilder({identityOrigin:options.identityOrigin,allowedIdentityOrigins:options.allowedIdentityOrigins}).build(input.token)
+  const actionUrl = new URL(createOrganisationInvitationLinkBuilder({identityOrigin:options.identityOrigin,allowedIdentityOrigins:options.allowedIdentityOrigins}).build(input.token))
+  // Only the browser receives the proof. HTTP ingress logs still identify the entry route.
+  actionUrl.hash = actionUrl.search.slice(1)
+  actionUrl.search = ''
   const profile=input.recipientProfile
   let firstName:string|null=null,vocative:string|null=null
   if(profile!==null){
@@ -40,7 +43,7 @@ export async function prepareOrganisationInvitationEmail(input:OrganisationInvit
   const module=await renderer()
   const content=module.renderMailgunResolved({kind:'organisation-invitation',avatar:input.avatar,language:input.language,
     allowedActionOrigins:options.allowedIdentityOrigins,data:{appName:'SpendGuru',currentYear:new Date(created).getUTCFullYear(),
-      actionUrl,expiresInDays:7,inviterName:input.inviterName,inviterEmail:mailbox(input.inviterEmail),organisationName:input.organisationName,firstName,vocative}})
+      actionUrl:actionUrl.href,expiresInDays:7,inviterName:input.inviterName,inviterEmail:mailbox(input.inviterEmail),organisationName:input.organisationName,firstName,vocative}})
   return Object.freeze({content,assets:Object.freeze(module.inlineAssetsForAvatar(input.avatar,'organisation-invitation').map(asset=>Object.freeze({...asset})))})
 }
 /** Attach only canonical, digest-pinned PNGs; no provider or recipient access. */

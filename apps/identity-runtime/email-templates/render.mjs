@@ -143,8 +143,8 @@ export function renderResolved({kind, avatar = 'neutral', language = 'pl', data,
     const url = new URL(scalar(data?.actionUrl, 2000));
     if (url.protocol !== 'https:' || url.username || url.password || !allowedActionOrigins.includes(url.origin)) throw new Error('Untrusted invitation URL');
     if (!Number.isInteger(data?.expiresInDays) || data.expiresInDays < 1 || data.expiresInDays > 365) throw new Error('Invalid invitation expiry');
-    if (kind === 'organisation-invitation' && (data.expiresInDays !== 7 || url.pathname !== '/invite' || url.hash
-      || [...url.searchParams.keys()].join(',') !== 'proof' || !/^sgi1_[A-Za-z0-9_-]{43}$/.test(url.searchParams.get('proof') ?? '')))
+    if (kind === 'organisation-invitation' && (data.expiresInDays !== 7 || url.pathname !== '/invite' || url.search
+      || !/^#proof=sgi1_[A-Za-z0-9_-]{43}$/.test(url.hash)))
       throw new Error('Invalid organisation invitation link');
     values.action_url = url.href;
     values['invitation.expires_in_days'] = String(data.expiresInDays);

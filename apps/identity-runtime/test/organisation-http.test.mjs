@@ -171,18 +171,36 @@ test('native conversation receiver refuses missing ports, foreign receivers, met
 import {organisationInvitationEntryClientScript} from '../dist/src/organisation-onboarding.js'
 import {createOrganisationInvitationProof} from '../../../packages/platform-contracts/src/organisation-invitations.mjs'
 
-test('invitation GET is scanner-safe, excludes proof from HTML and precedes third-party resources',async()=>{
+test('native invitation GET is scanner-safe, excludes proof from HTML and precedes third-party resources',async t=>{
  const cfg=configuration(),proof=createOrganisationInvitationProof().token
  let accepts=0
  const org={ready:async()=>{},complete:async()=>{},conversation:{},acceptInvitation:async(_request,input)=>{accepts++;return {status:'ACCEPTED',commandId:input.commandId}}}
  const handler=createHttpHandler({configuration:cfg},{},null,null,null,null,null,null,null,{},org,{targetId:'sg2',routeKey:'account'})
- const response=await handler(new Request(cfg.origin+'/invite?proof='+proof))
- assert.equal(response.status,200);const html=await response.text()
+ const server = createNodeServer(cfg.origin, handler)
+ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+ t.after(() => new Promise(resolve => server.close(resolve)))
+ const readEntry = path => new Promise((resolve, reject) => {
+   const request = send({ host: '127.0.0.1', port: server.address().port, path, headers: { host: new URL(cfg.origin).host } }, response => {
+     let body = ''
+     response.setEncoding('utf8')
+     response.on('data', chunk => { body += chunk })
+     response.on('error', reject)
+     response.on('end', () => resolve({ status: response.statusCode, headers: new Headers(response.headers), body }))
+   })
+   request.on('error', reject)
+   request.end()
+ })
+ const invitationUrl = new URL('/invite#proof=' + proof, cfg.origin)
+ const requestTarget = invitationUrl.pathname + invitationUrl.search
+ assert.equal(requestTarget, '/invite')
+ const response = await readEntry(requestTarget)
+ assert.equal(response.status, 200)
+ const html = response.body
  assert.equal(accepts,0);assert(!html.includes(proof));assert(html.includes('"organisationInvitation":true'))
  assert(html.indexOf('/organisation-invitation-entry')<html.indexOf('clerk.browser.js'))
  assert.equal(response.headers.get('referrer-policy'),'no-referrer');assert.equal(response.headers.get('cache-control'),'private, no-store')
- for(const suffix of ['?proof=bad','?proof='+proof+'&proof='+proof,'?proof='+proof+'&returnTo=https://evil.example','?ticket='+proof])
-  assert.equal((await handler(new Request(cfg.origin+'/invite'+suffix))).status,400)
+ for(const suffix of ['?proof=retired','?ticket=unexpected','?returnTo=https://foreign.example'])
+  assert.equal((await readEntry('/invite' + suffix)).status, 400)
  const path='/v1/account/organisation-onboarding/invitation-accept'
  assert.equal((await handler(new Request(cfg.origin+path))).status,405);assert.equal(accepts,0)
  const request=new Request(cfg.origin+path,{method:'POST',headers:{origin:cfg.origin,'content-type':'application/json'},body:JSON.stringify({commandId:randomUUID(),proof})})
@@ -191,13 +209,13 @@ test('invitation GET is scanner-safe, excludes proof from HTML and precedes thir
  assert.equal(accepts,1)
 })
 
-function invitationPageFixture(search){
+function invitationPageFixture(urlSuffix){
  const proof=createOrganisationInvitationProof().token,calls=[],history=[]
- const window={location:{href:'https://identity.example/invite'+(search??'?proof='+proof)},history:{replaceState:(...args)=>{history.push(args);window.location.href=new URL(args[2],window.location.href).href}},crypto:{randomUUID}}
+ const window={location:{href:'https://identity.example/invite'+(urlSuffix??'#proof='+proof)},history:{replaceState:(...args)=>{history.push(args);window.location.href=new URL(args[2],window.location.href).href}},crypto:{randomUUID}}
  vm.runInNewContext(organisationInvitationEntryClientScript,{window,URL,Object,Error})
  return {window,proof,calls,history,accept:window.spendGuruAcceptOrganisationInvitation}
 }
-test('invitation browser closure strips query before any request, retains replay ID and binds successful account',async()=>{
+test('invitation browser closure clears the fragment before authenticated acceptance, retains replay ID and binds successful account',async()=>{
  const f=invitationPageFixture();assert.deepEqual(f.history,[[null,'','/invite']]);assert.equal(f.calls.length,0)
  assert(!JSON.stringify(f.window).includes(f.proof))
  let attempts=0,first
@@ -208,8 +226,8 @@ test('invitation browser closure strips query before any request, retains replay
  assert(!/localStorage|sessionStorage|document\.cookie|console\.|fetch\(/.test(organisationInvitationEntryClientScript))
 })
 test('missing or malformed invitation cannot start organisation acceptance; concurrent clicks share no second effect',async()=>{
- for(const search of ['', '?proof=bad','?proof=sgi1_'+'x'.repeat(43)+'&extra=1']){
-  const f=invitationPageFixture(search);let called=false;assert.equal((await f.accept(async()=>{called=true},ids.a)).status,'UNAVAILABLE');assert.equal(called,false)
+ for(const urlSuffix of ['', '#proof=bad','#proof=sgi1_'+'x'.repeat(43)+'&extra=1','?proof=retired','#extra=1&proof=unexpected']){
+  const f=invitationPageFixture(urlSuffix);let called=false;assert.equal((await f.accept(async()=>{called=true},ids.a)).status,'UNAVAILABLE');assert.equal(called,false)
  }
  const f=invitationPageFixture();let resolve,count=0
  const pending=f.accept(async()=>{count++;return new Promise(r=>{resolve=r})},ids.a)

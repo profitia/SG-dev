@@ -1,7 +1,6 @@
 import {PEER_OPERATION_HEADER} from '@profitia/platform-contracts/peer-operation'
 import {conversationThemeClientScript} from './account-visuals.js'
 import {organisationInvitationEntryClientScript} from './organisation-onboarding.js'
-import {organisationInvitationTokenHash} from '@profitia/platform-contracts/organisation-invitations'
 import {checkOrganisationConversationRequest} from './organisation-http.js'
 import type { OrganisationHttpSurface } from './organisation-http.js'
 import type { OrganisationDraftSurface } from './organisation-draft.js'
@@ -59,10 +58,8 @@ export function createHttpHandler(boundary: SessionBoundary | null, account: Acc
           if(url.search)return json(404,{error:'NOT_FOUND'});
           return new Response(organisationInvitationEntryClientScript,{headers:{...headers,'content-type':'text/javascript; charset=utf-8'}});
         }
-        const keys=[...url.searchParams.keys()];
-        // A scanner can inspect the page; this never invokes acceptance or creates a membership.
-        // A query-free reload presents recovery text through the same conversation.
-        if(url.search){try{if(keys.length!==1||keys[0]!=='proof')throw Error();organisationInvitationTokenHash(url.searchParams.get('proof'));}catch{return json(400,{error:'INVALID_INVITATION_LINK'})}}
+        // Only a query-free GET presents the scanner-safe page. Proof arrives in the authenticated POST body.
+        if(url.search)return json(400,{error:'INVALID_INVITATION_LINK'});
         return new Response(accountPage(boundary.configuration,invitationEntry.targetId,invitationEntry.routeKey,'registration',registration!==null,true,true,organisation?.conversation?.workspaceBaseUrl),
           {headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"frame-ancestors 'none'; base-uri 'none'",'x-frame-options':'DENY'}});
       }
