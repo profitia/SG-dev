@@ -106,8 +106,12 @@ export function createOrganisationOnboardingConversation(api:OrganisationOnboard
   },
   /** A data-confirmation action; no legal authority checkbox or declaration. */
   async confirmCompany(){
-   if(state.step!=='company'||!state.company)return
-   await run(async()=>{await persist({companySelection:state.company!.selection});state.step='slug'})
+   const company=state.company
+   if(state.step!=='company'||!company)return
+   await run(async()=>{
+    await persist({companySelection:company.selection})
+    adopt({...state.snapshot!,company})
+   })
   },
   async changeNip(){if(state.busy)return;state.company=null;state.step='nip';state.issue=null;lastNip=''},
   async submitSlug(slug:string){
