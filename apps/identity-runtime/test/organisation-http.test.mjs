@@ -171,18 +171,33 @@ test('native conversation receiver refuses missing ports, foreign receivers, met
 import {organisationInvitationEntryClientScript} from '../dist/src/organisation-onboarding.js'
 import {createOrganisationInvitationProof} from '../../../packages/platform-contracts/src/organisation-invitations.mjs'
 
-test('invitation GET is scanner-safe, excludes proof from HTML and precedes third-party resources',async()=>{
+test('native invitation GET is scanner-safe, excludes proof from HTML and precedes third-party resources',async t=>{
  const cfg=configuration(),proof=createOrganisationInvitationProof().token
  let accepts=0
  const org={ready:async()=>{},complete:async()=>{},conversation:{},acceptInvitation:async(_request,input)=>{accepts++;return {status:'ACCEPTED',commandId:input.commandId}}}
  const handler=createHttpHandler({configuration:cfg},{},null,null,null,null,null,null,null,{},org,{targetId:'sg2',routeKey:'account'})
- const response=await handler(new Request(cfg.origin+'/invite?proof='+proof))
- assert.equal(response.status,200);const html=await response.text()
+ const server = createNodeServer(cfg.origin, handler)
+ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+ t.after(() => new Promise(resolve => server.close(resolve)))
+ const readEntry = path => new Promise((resolve, reject) => {
+   const request = send({ host: '127.0.0.1', port: server.address().port, path, headers: { host: new URL(cfg.origin).host } }, response => {
+     let body = ''
+     response.setEncoding('utf8')
+     response.on('data', chunk => { body += chunk })
+     response.on('error', reject)
+     response.on('end', () => resolve({ status: response.statusCode, headers: new Headers(response.headers), body }))
+   })
+   request.on('error', reject)
+   request.end()
+ })
+ const response = await readEntry('/invite?proof=' + proof)
+ assert.equal(response.status, 200)
+ const html = response.body
  assert.equal(accepts,0);assert(!html.includes(proof));assert(html.includes('"organisationInvitation":true'))
  assert(html.indexOf('/organisation-invitation-entry')<html.indexOf('clerk.browser.js'))
  assert.equal(response.headers.get('referrer-policy'),'no-referrer');assert.equal(response.headers.get('cache-control'),'private, no-store')
  for(const suffix of ['?proof=bad','?proof='+proof+'&proof='+proof,'?proof='+proof+'&returnTo=https://evil.example','?ticket='+proof])
-  assert.equal((await handler(new Request(cfg.origin+'/invite'+suffix))).status,400)
+  assert.equal((await readEntry('/invite' + suffix)).status, 400)
  const path='/v1/account/organisation-onboarding/invitation-accept'
  assert.equal((await handler(new Request(cfg.origin+path))).status,405);assert.equal(accepts,0)
  const request=new Request(cfg.origin+path,{method:'POST',headers:{origin:cfg.origin,'content-type':'application/json'},body:JSON.stringify({commandId:randomUUID(),proof})})

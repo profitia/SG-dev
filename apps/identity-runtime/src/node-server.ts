@@ -12,8 +12,9 @@ export function createNodeServer(origin: string, handler: (request: Request) => 
     try {
       const question = raw.indexOf('?'), rawPath = question < 0 ? raw : raw.slice(0, question)
       const sdkEntry = incoming.method === 'GET' && /^\/account\/[a-z0-9-]+\/[a-z0-9-]+\/(registration|login|recovery)$/.test(rawPath)
+      const invitationEntry = incoming.method === 'GET' && rawPath === '/invite'
       if (incoming.headers.host !== expected.host || !/^\/[a-z0-9/-]*$/.test(rawPath) || rawPath.includes('//') || rawPath.includes('..')
-        || question >= 0 && (!sdkEntry || raw.length - question > 8192 || /[\u0000-\u0020\u007f\\]/.test(raw))) throw Error('REQUEST_TARGET')
+        || question >= 0 && (!(sdkEntry || invitationEntry) || raw.length - question > 8192 || /[\u0000-\u0020\u007f\\]/.test(raw))) throw Error('REQUEST_TARGET')
       const headers = new Headers(); for (let i=0;i<incoming.rawHeaders.length;i+=2) headers.append(incoming.rawHeaders[i]!, incoming.rawHeaders[i+1]!)
       const method = incoming.method ?? 'GET', chunks: Buffer[] = []; let total = 0
       const bodyLimit = emailEnabled && raw === '/v1/webhooks/clerk-email' && method === 'POST' ? 131072 : ['/v1/e1/authorize','/v1/e1/source/authorize','/v1/e1/recurring/component-ready','/v1/e1/recurring/consent','/v1/e1/recurring/authorize','/v1/e1/knowledge/human','/v1/e1/knowledge/worker'].includes(raw) && method === 'POST' ? 24576 : 4096
