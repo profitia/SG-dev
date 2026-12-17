@@ -17130,6 +17130,200 @@
           "surfaceId": "IDENTITY-BASE-001"
         }
       ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-D1-INTEGRATED-SOURCE-QUALIFICATION-20261215",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-REGISTRATION-ORGANISATION-C01-E1-T02-D1-INTEGRATED-SOURCE-QUALIFICATION-20261215",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "https://github.com/profitia/SG-dev/pull/1563#issuecomment-7738246094",
+      "sourceSha": "ce4068a6bd1e60d7eeaab28c4ab6f8a3ec1d1eb8",
+      "baseSha": "a0a432f75aaf63d6dad2b49dfa8464b88b217f51",
+      "validFrom": "2026-12-15T14:26:54.306Z",
+      "validUntil": "2026-12-17T06:00:00Z",
+      "files": [
+        {
+          "path": "apps/identity-runtime/src/http-handler.ts",
+          "blob": "1407862a49df5aae6d2926700858bf4af76ded1c",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/main.ts",
+          "blob": "6d81375c546e8f4213c618d4dad1a63f08cd96fb",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/organisation-http.ts",
+          "blob": "8ada44e98ba9646e1d94d4631db89fa61e0ed51f",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/organisation-store.ts",
+          "blob": "d18397e81674d1f3b3e868351f444a4e1db54c2d",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/organisation-store.test.mjs",
+          "blob": "491f65f8c8a5b5fda57c6d5f3d807295f1c51084",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/migrations/profile/018-organisation-membership-revocation.sql",
+          "blob": "a3dc5e4f7acd902b754060dd8bf5810f5db8dda4",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/src/operation-context.d.mts",
+          "blob": "ff78be63b5050bbe4fe99d76f145e26af14d4874",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/src/operation-context.mjs",
+          "blob": "670e5ea165eb9626021f92f77dff38e51ef11693",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/src/organisation-lifecycle.d.mts",
+          "blob": "edc3979e761d578a61a8cefd6df22d3ad3034a0b",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        },
+        {
+          "path": "packages/platform-contracts/src/organisation-lifecycle.mjs",
+          "blob": "659031cb9f9d34fe7d53e45430af5bb779120b52",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "ARCH-BASE-001"
+        }
+      ]
+    },
+    {
+      "id": "ARCHITECTURE:ARCH-REGISTRATION-ORGANISATION-C01-E1-T03-INVITATION-SECURITY-20261216",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "ARCH-REGISTRATION-ORGANISATION-C01-E1-T03-INVITATION-SECURITY-20261216",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "owner:chat:6b2163fd-427c-83eb-aefb-3c10b42ed052:20261217:IDENTITY-1573-SOURCE_VALIDATION_ONLY:proposal-sha256:5721f787802771642bd15ca9ef7aa2844c8925e46db7089a6854d2c9e5ff13f7",
+      "sourceSha": "0ef21a82a718628d1deb932704dd5544dc267196",
+      "baseSha": "651debd0e20d897b57981be986a9a8c2855361cc",
+      "validFrom": "2026-12-17T06:27:10.253Z",
+      "validUntil": "2026-12-18T22:59:00Z",
+      "files": [
+        {
+          "path": "apps/identity-runtime/email-templates/render.mjs",
+          "blob": "9a541626c9bac85ce701ea0b3d5c7108589fcf30",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/http-handler.ts",
+          "blob": "8f085eb49f7eb1f648a6b776f1be95ebd2a3e213",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/invitation-email.ts",
+          "blob": "1b73056ba482bf8b7a84bbcad6763b3d0dfa01d4",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/node-server.ts",
+          "blob": "419d1b3b54df761a8bdcc7f3c974abe81b2948a9",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/src/organisation-onboarding.ts",
+          "blob": "2795f7c2892baeed3b5ed31cb9306b58b50068a4",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/invitation-email.test.mjs",
+          "blob": "6957acceb21a8be324dc234551ff2fd4d18f956e",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/organisation-http.test.mjs",
+          "blob": "c0f68ca6c6bf3769383be26127a7bf372d187471",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        },
+        {
+          "path": "apps/identity-runtime/test/organisation-invitation-email.test.mjs",
+          "blob": "997e68bac5a5719385a63351c4bbe0f13d10cdad",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "ARCHITECTURE",
+          "owner": "Architecture Platform",
+          "surfaceId": "IDENTITY-BASE-001"
+        }
+      ]
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."

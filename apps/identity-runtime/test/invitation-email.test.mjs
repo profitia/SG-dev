@@ -10,7 +10,7 @@ const options={identityOrigin:'https://identity.example.test',allowedIdentityOri
 for(const avatar of ['male','female'])test('reuses approved '+avatar+' organisation template and persisted vocative, independently of recipient name',async()=>{
  const plan=await prepareOrganisationInvitationEmail({...input,avatar},options)
  assert.match(plan.content.text,/Cześć, Marku!/);assert.match(plan.content.text,/anna@example.test/);assert.match(plan.content.text,/Przykładowa spółka/)
- assert.match(plan.content.text,/https:\/\/identity.example.test\/invite\?proof=sgi1_/)
+ assert.match(plan.content.text,/https:\/\/identity.example.test\/invite#proof=sgi1_/)
  assert.ok(plan.content.template.name.includes(avatar));assert.ok(plan.assets.length>0)
  assert.ok(!plan.assets.some(x=>/porr|partner/i.test(x.filename)))
  assert.ok(!plan.content.html.includes('{{'));assert.ok(plan.content.html.includes('cid:'))

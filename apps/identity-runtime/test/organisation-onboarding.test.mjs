@@ -35,6 +35,24 @@ test('persisted answers resume at the next unanswered question without choosing 
  assert.deepEqual(flow.state.snapshot.draft.answers.categories,complete.categories)
  await flow.submitTeam('11+');assert.equal(flow.state.step,'summary')
 })
+test('confirming updated registry data resumes at the first unanswered step', async () => {
+ const f = fixture({...complete, teamRange: null})
+ const currentCompany = {...found, selection: {...found.selection, version: 'v2'}}
+ f.snapshot = {...f.snapshot, company: currentCompany}
+ const flow = f.flow()
+
+ await flow.load()
+ assert.equal(flow.state.step, 'company')
+ await flow.confirmCompany()
+
+ assert.equal(flow.state.step, 'team')
+ assert.deepEqual(flow.state.snapshot.draft.answers, {
+  ...complete, teamRange: null, companySelection: currentCompany.selection
+ })
+ assert.deepEqual(f.calls, [
+  ['save', {expectedVersion: '1', patch: {companySelection: currentCompany.selection}}]
+ ])
+})
 test('a timeout retains the same completion command; a busy submit never creates a second request',async()=>{
  const f=fixture(complete),flow=f.flow();await flow.load()
  let release;const gate=new Promise(r=>{release=r});let first=true
