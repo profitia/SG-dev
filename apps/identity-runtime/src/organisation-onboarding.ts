@@ -214,9 +214,9 @@ export const organisationInvitationEntryClientScript=String.raw`
 (()=>{
  let proof=null,commandId=null,acceptedUser=null,inflight=null;
  try{
-  const link=new URL(window.location.href),keys=[...link.searchParams.keys()];
-  const value=link.searchParams.get('proof');
-  if(link.pathname==='/invite'&&keys.length===1&&keys[0]==='proof'&&/^sgi1_[A-Za-z0-9_-]{43}$/.test(value??''))proof=value;
+  const link=new URL(window.location.href);
+  const fragment=/^#proof=(sgi1_[A-Za-z0-9_-]{43})$/.exec(link.hash);
+  if(link.pathname==='/invite'&&!link.search&&fragment)proof=fragment[1];
  }catch{}
  window.history.replaceState(null,'','/invite');
  Object.defineProperty(window,'spendGuruAcceptOrganisationInvitation',{value:async(request,userId)=>{

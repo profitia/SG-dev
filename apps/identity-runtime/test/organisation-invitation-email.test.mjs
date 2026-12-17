@@ -4,7 +4,7 @@ import {renderResolved,renderMailgunResolved,mailgunTemplate,inlineAssetsForAvat
 const proof='sgi1_'+Buffer.alloc(32,8).toString('base64url')
 const base={kind:'organisation-invitation',avatar:'female',language:'pl',allowedActionOrigins:['https://identity.example.test'],
  data:{appName:'SpendGuru',currentYear:2026,firstName:'Marek',vocative:'Marku',inviterName:'Ada Kowalska',inviterEmail:'ada@example.test',
- organisationName:'Przykładowa spółka S.A.',actionUrl:'https://identity.example.test/invite?proof='+proof,expiresInDays:7}}
+ organisationName:'Przykładowa spółka S.A.',actionUrl:'https://identity.example.test/invite#proof='+proof,expiresInDays:7}}
 for(const avatar of ['female','male','neutral'])for(const language of ['pl','en'])test('organisation invitation reuses approved layout and persisted salutation: '+language+'/'+avatar,()=>{
  const value=renderMailgunResolved({...base,avatar,language})
  assert.match(value.html,/table role="presentation"/)
@@ -41,10 +41,11 @@ test('organisation and inviter data are escaped once, never interpreted as templ
  }
 })
 test('native link is an invitation proof for the configured Identity receiver, never a login ticket or redirect',()=>{
- for(const actionUrl of ['https://evil.example/invite?proof='+proof,'http://identity.example.test/invite?proof='+proof,
- 'https://identity.example.test/invite?__clerk_ticket=anything','https://identity.example.test/account?proof='+proof,
+ for(const actionUrl of ['https://evil.example/invite#proof='+proof,'http://identity.example.test/invite#proof='+proof,
+ 'https://identity.example.test/invite?__clerk_ticket=anything','https://identity.example.test/account#proof='+proof,
  base.data.actionUrl+'&next=https://evil.example',base.data.actionUrl+'&proof='+proof,base.data.actionUrl+'#fragment',
- 'https://identity.example.test/invite?proof=short','https://a:b@identity.example.test/invite?proof='+proof]){
+ 'https://identity.example.test/invite#proof=short','https://a:b@identity.example.test/invite#proof='+proof,
+ 'https://identity.example.test/invite?proof='+proof,'https://identity.example.test/invite?extra=1#proof='+proof]){
   assert.throws(()=>renderResolved({...base,data:{...base.data,actionUrl}}))
  }
  assert.throws(()=>renderResolved({...base,allowedActionOrigins:[]}))
