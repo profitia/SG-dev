@@ -17,4 +17,6 @@ Before any mutation:
 
 All gates fail closed. No source, configuration, schema, data, deployment, or infrastructure mutation is allowed before the applicable gates pass. Read-only audits use PMOS registration only when the selected project's continuity control plane applies; they do not create closeout evidence until factual findings exist.
 
+For PMOS access failures, follow the [PMOS Access Recovery Runbook v1](Canon/runbooks/pmos-access-recovery-v1.md) within the selected profile and its existing gates.
+
 Tool adapters and short project wrappers only select a project profile. They never replace or weaken the active Canon, routing registry, executable preflight, or PMOS lifecycle.
