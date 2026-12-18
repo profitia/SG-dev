@@ -17333,11 +17333,11 @@
       "taskId": "SG2-BSDC-PRECOMPUTED-FORECASTS-E1-T02-BRENT-CYCLE-20261218",
       "targetEnvironment": "development",
       "scope": "SOURCE_VALIDATION_ONLY",
-      "approvalRef": "https://github.com/profitia/SG-dev/pull/1577#issuecomment-7837001597",
-      "sourceSha": "1a6e39c6ff06dcf525a1f4ca6dba4949fb495697",
-      "baseSha": "c23fbbffb25ade7fd4242a8ad00a1af14e869e5e",
-      "validFrom": "2026-12-18T13:00:00.000Z",
-      "validUntil": "2026-12-25T13:00:00.000Z",
+      "approvalRef": "https://github.com/profitia/SG-dev/pull/1577#issuecomment-7842498664",
+      "sourceSha": "f986e7a220113a0880eff2a845a1493804cdbba9",
+      "baseSha": "91e4405abc296c7f32afa85b4a547e9571a803d1",
+      "validFrom": "2026-12-18T15:35:00.000Z",
+      "validUntil": "2026-12-25T15:35:00.000Z",
       "files": [
         {
           "path": "apps/sg-runtime/lib/forecast/brent-scheduled-cycle.ts",
@@ -17374,6 +17374,15 @@
           "projectKey": "SG2",
           "owner": "SG Runtime",
           "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/operation-context.test.mjs",
+          "blob": "b703f9a164f82df63f5dc6a92626fd401668a00b",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
         }
       ],
       "sdkIdentityBinding": {
@@ -17391,7 +17400,7 @@
           "reservationId": "sdk-task-91d3e1e3a3f065d0d310e7b84c87134cb45d259b271c37506b95b69f13743de9",
           "executionStatus": "running",
           "readbackSha256": "1e93f6db53cf691b9e0affbf63c049a114c2ce673bfc006665dfdb972fb9fe69",
-          "verifiedAt": "2026-12-18T09:58:27Z"
+          "verifiedAt": "2026-12-18T14:23:51Z"
         }
       }
     }
