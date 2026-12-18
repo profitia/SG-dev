@@ -66,7 +66,9 @@ test('candidate pins actual consumer and unchanged accepted producer SQL',()=>{
  assert.equal(targets.boundaryDigest,hash('../prisma-market-data/private-write/003-market-history.sql'))
  assert.equal(targets.sourceSchemaDigest,hash('../../../packages/platform-contracts/migrations/access/008-platform-ingestion.sql'))
  assert.equal(targets.unmeteredSchemaDigest,hash('../../../packages/platform-contracts/migrations/access/024-unmetered-public-sources.sql'))
- assert.equal(targets.quotaMode,'UNMETERED');assert.equal(targets.maximumConcurrentRefreshes,1)
+ assert.equal(targets.coordinationDigest,hash('../prisma-market-data/private-write/004-market-history-coordination.sql'))
+ assert.equal(targets.sourceContinuityDigest,hash('../../../packages/platform-contracts/migrations/access/035-source-technical-continuity.sql'))
+ assert.equal(targets.quotaMode,'UNMETERED')
 })
 test('real Sentry transport retains bounded stage/outcome/reason and suppresses raw financial data; failures never repeat work',async()=>{
  const sent:any[]=[]
