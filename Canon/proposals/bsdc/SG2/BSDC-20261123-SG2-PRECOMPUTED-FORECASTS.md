@@ -14,6 +14,7 @@
 | Lokalizacja PDR | `Canon/proposals/bsdc/SG2/BSDC-20261123-SG2-PRECOMPUTED-FORECASTS.md` — zaakceptowana ścieżka publikacji w authority `main` |
 | Środowisko prac i końcowego odbioru | **SG2 Development**; Neon `autumn-waterfall-65938876` / `br-dry-hall-b294222f` / `neondb`, zgodnie z aktualną topologią |
 | Stan | `OWNER_APPROVED / PUBLISHED / FINAL`, Karta `1.0`; pierwotna podstawa merytoryczna: v0.5 po Cross-Model Review; bieżący zakres uwzględnia aneks Ownera w §0 |
+| Akceptacja projektu i roadmapy | OWNER_ACCEPTED — istniejąca akceptacja Karty 1.0 (`OWNER_APPROVED / PUBLISHED / FINAL`), zaakceptowana rewizja bazowa poniżej oraz aneksy DEC-08–10 w §0. Normalizacja metadanej odczytu Native Snapshot SDK; bez nowej decyzji Ownera i bez zmiany zakresu, Business DoD, roadmapy lub mandatów E1/E2. |
 | Zaakceptowana rewizja bazowa | [Commit `b819bcc77b3b7efb2db06c3d630980c4ea47bc01`](https://github.com/profitia/SG-dev/commit/b819bcc77b3b7efb2db06c3d630980c4ea47bc01) · blob `0093bd91d35fd7998fd1beeab680dae3a7992f17` · [PR #1307](https://github.com/profitia/SG-dev/pull/1307) |
 | Liczba etapów | **2:** E1 pilot, E2 kompletne działanie i odbiór Development |
 | Liczba tasków | **9:** E1-T01–T04 oraz E2-T01–T05 |
