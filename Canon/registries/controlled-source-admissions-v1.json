@@ -17381,8 +17381,8 @@
         "initiativeId": "BSDC-20261123-SG2-PRECOMPUTED-FORECASTS",
         "pdr": {
           "path": "Canon/proposals/bsdc/SG2/BSDC-20261123-SG2-PRECOMPUTED-FORECASTS.md",
-          "commit": "e25b4af63822d7b3828e28309f24f4fb0ae2e84c",
-          "blob": "8c0bfd7cc7a8c870a01e4b754e609b3c39366523"
+          "commit": "fd8f464d8678155b1e8a8363eb9f689b5fcd7c29",
+          "blob": "754ce867e724ff71e20dac9dd23fb3f9841e6b3c"
         },
         "pmos": {
           "projectKey": "SG2",
