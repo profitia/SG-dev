@@ -17336,8 +17336,8 @@
       "approvalRef": "https://github.com/profitia/SG-dev/pull/1577#issuecomment-7842498664",
       "sourceSha": "f986e7a220113a0880eff2a845a1493804cdbba9",
       "baseSha": "91e4405abc296c7f32afa85b4a547e9571a803d1",
-      "validFrom": "2026-12-18T15:35:00.000Z",
-      "validUntil": "2026-12-25T15:35:00.000Z",
+      "validFrom": "2026-12-18T17:35:00.000Z",
+      "validUntil": "2026-12-25T17:35:00.000Z",
       "files": [
         {
           "path": "apps/sg-runtime/lib/forecast/brent-scheduled-cycle.ts",
