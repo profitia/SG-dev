@@ -17324,6 +17324,76 @@
           "surfaceId": "IDENTITY-BASE-001"
         }
       ]
+    },
+    {
+      "id": "SG2:SG2-BSDC-PRECOMPUTED-FORECASTS-E1-T02-BRENT-CYCLE-20261218",
+      "status": "ACTIVE",
+      "repository": "profitia/SG-dev",
+      "actor": "profitia",
+      "taskId": "SG2-BSDC-PRECOMPUTED-FORECASTS-E1-T02-BRENT-CYCLE-20261218",
+      "targetEnvironment": "development",
+      "scope": "SOURCE_VALIDATION_ONLY",
+      "approvalRef": "https://github.com/profitia/SG-dev/pull/1577#issuecomment-7837001597",
+      "sourceSha": "1a6e39c6ff06dcf525a1f4ca6dba4949fb495697",
+      "baseSha": "c23fbbffb25ade7fd4242a8ad00a1af14e869e5e",
+      "validFrom": "2026-12-18T11:30:00.000Z",
+      "validUntil": "2026-12-25T11:30:00.000Z",
+      "files": [
+        {
+          "path": "apps/sg-runtime/lib/forecast/brent-scheduled-cycle.ts",
+          "blob": "b086691717d4077e5474ecc49086a5880ab4cfbf",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/market-data/history-contract.ts",
+          "blob": "4132e2322f26b22ae565b0ac2f062236995f8a99",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/lib/market-data/history-ingestion.ts",
+          "blob": "0b28137db1fc54bc1c6a22c36cac435dd391e84b",
+          "mode": "100644",
+          "status": "modified",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        },
+        {
+          "path": "apps/sg-runtime/tests/brent-scheduled-cycle.test.ts",
+          "blob": "12251a78c4224949ef946dcd41eae28ce341f5d7",
+          "mode": "100644",
+          "status": "added",
+          "projectKey": "SG2",
+          "owner": "SG Runtime",
+          "surfaceId": "SG2-BASE-001"
+        }
+      ],
+      "sdkIdentityBinding": {
+        "schemaVersion": "1.0",
+        "initiativeId": "BSDC-20261123-SG2-PRECOMPUTED-FORECASTS",
+        "pdr": {
+          "path": "Canon/proposals/bsdc/SG2/BSDC-20261123-SG2-PRECOMPUTED-FORECASTS.md",
+          "commit": "e25b4af63822d7b3828e28309f24f4fb0ae2e84c",
+          "blob": "8c0bfd7cc7a8c870a01e4b754e609b3c39366523"
+        },
+        "pmos": {
+          "projectKey": "SG2",
+          "taskId": "SG2-BSDC-PRECOMPUTED-FORECASTS-E1-T02-BRENT-CYCLE-20261218",
+          "profileId": "sdk-profile-fd7e4bd25b3cbe2aa852dd8532f9a98892a4fb3aa633520c5aedc3623b025554",
+          "reservationId": "sdk-task-91d3e1e3a3f065d0d310e7b84c87134cb45d259b271c37506b95b69f13743de9",
+          "executionStatus": "running",
+          "readbackSha256": "1e93f6db53cf691b9e0affbf63c049a114c2ce673bfc006665dfdb972fb9fe69",
+          "verifiedAt": "2026-12-18T09:58:27Z"
+        }
+      }
     }
   ],
   "authority": "Accepted trusted-main data only. Candidate records never authorize themselves. Existing closed reviews and historical receipts remain unchanged."
