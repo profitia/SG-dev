@@ -1413,6 +1413,10 @@ export function BenchmarkFinderClient({
     setCandidatePreviewState(seriesId, (current) => ({
       ...current,
       expanded: false,
+      previewStatus: current.previewStatus === 'loading' ? (current.preview ? 'ready' : 'error') : current.previewStatus,
+      analyticsEligibility: current.analyticsEligibility.status === 'loading'
+        ? DEFAULT_ANALYTICS_ELIGIBILITY_STATE
+        : current.analyticsEligibility,
     }))
   }
 
@@ -1727,7 +1731,7 @@ export function BenchmarkFinderClient({
 
   async function ensureAnalyticsEligibility(seriesId: string, displayName: string) {
     const currentState = getCandidatePreviewState(seriesId)
-    if (currentState.analyticsEligibility.status === 'loading' || currentState.analyticsEligibility.status === 'ready') {
+    if (analyticsEligibilityAbortControllersRef.current[seriesId] || currentState.analyticsEligibility.eligible) {
       return
     }
 
@@ -1779,7 +1783,7 @@ export function BenchmarkFinderClient({
         return
       }
 
-      analyticsEligibilityCacheRef.current[cacheKey] = payload
+      if (payload.eligible) analyticsEligibilityCacheRef.current[cacheKey] = payload
       setCandidatePreviewState(seriesId, (state) => ({
         ...state,
         analyticsEligibility: { status: 'ready', ...payload },
@@ -1800,7 +1804,6 @@ export function BenchmarkFinderClient({
         analyticsUrl: null,
         forecastPortfolioEnabled: false,
       }
-      analyticsEligibilityCacheRef.current[cacheKey] = payload
       setCandidatePreviewState(seriesId, (state) => ({
         ...state,
         analyticsEligibility: { status: 'ready', ...payload },
@@ -1814,12 +1817,7 @@ export function BenchmarkFinderClient({
 
   async function loadPreview(candidate: BenchmarkCandidate, nextRange: BenchmarkRangePreset) {
     const seriesId = candidate.providerSeries.providerSeriesId
-    const currentState = getCandidatePreviewState(seriesId)
-    if (currentState.previewStatus === 'loading') {
-      return
-    }
-
-    if (currentState.previewStatus === 'ready' && currentState.preview && currentState.range === nextRange) {
+    if (previewAbortControllersRef.current[seriesId]) {
       return
     }
 
@@ -1855,7 +1853,7 @@ export function BenchmarkFinderClient({
         previewError: null,
       }))
     } catch (error) {
-      if (controller.signal.aborted || isAbortError(error)) {
+      if (!isActivePreviewRequest(seriesId, requestId, controller) || isAbortError(error)) {
         return
       }
 
@@ -2623,7 +2621,7 @@ export function BenchmarkFinderClient({
                     <div className="bf-card-values bf-candidate-value">
                       <div className="flex items-start justify-between gap-3 xl:w-full xl:justify-end">
                         <div className="bf-latest">
-                          {previewState.previewStatus === 'ready' && previewState.preview ? (
+                          {previewState.preview ? (
                             <p className="bf-price" data-testid="benchmark-preview-latest-value">{previewState.preview.latestValue === null ? '—' : new Intl.NumberFormat(locale === 'pl' ? 'pl-PL' : 'en-US', {maximumFractionDigits:3}).format(previewState.preview.latestValue)} <span>{formatDisplayMeasurement(previewState.preview.currency, previewState.preview.unit)}</span></p>
                           ) : previewState.previewStatus === 'error' ? (
                             <p className="text-sm text-slate-500">{t('results.previewUnavailable')}</p>
@@ -2631,6 +2629,11 @@ export function BenchmarkFinderClient({
                             <div className="h-10 w-32 animate-pulse rounded bg-slate-200 xl:ml-auto" />
                           )}
                           <p className="mt-1 text-xs font-medium uppercase tracking-[0.16em] text-slate-400">{t('preview.latestValue')}</p>
+                          {isActive && previewState.previewStatus === 'loading' && previewState.preview ? (
+                            <p className="text-xs text-slate-500" role="status">
+                              {locale === 'pl' ? 'Sprawdzanie zapisanej historii…' : 'Checking stored history…'}
+                            </p>
+                          ) : null}
                         </div>
 
                         <button
@@ -2649,7 +2652,7 @@ export function BenchmarkFinderClient({
                         {(['1M', '3M', '1Y'] as const).map((metricKey) => (
                           <div key={metricKey} className="flex items-center gap-1.5">
                             <span className="text-xs font-medium uppercase tracking-[0.12em] text-slate-400">{metricKey}</span>
-                            {previewState.previewStatus === 'ready' && previewState.preview ? (
+                            {previewState.preview ? (
                               <span className={`font-semibold ${getChangeMetricTone(previewState.preview.changeMetrics[metricKey])}`}>
                                 {previewState.preview.changeMetrics[metricKey] === undefined
                                   ? ' - '

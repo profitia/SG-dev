@@ -88,3 +88,40 @@ test('analytics embed follows the active Finder locale without losing prepared-r
   assert.equal(localized.searchParams.get('preparedReadsOnly'), '1')
   assert.equal(localized.searchParams.get('seriesId'), 'b_c1_cl')
 })
+
+test('one committed history refresh changes the chart and preview metrics together', async () => {
+  const { projectBenchmarkHistorySnapshot } = await import('@/lib/benchmark/service')
+  const history = {
+    providerSeries: {
+      provider: { providerCode: 'MACROBOND' as const, displayName: 'Macrobond' },
+      providerSeriesId: 'snapshot_fixture',
+    },
+    displayName: 'Snapshot fixture',
+    frequency: 'Monthly',
+    currency: 'USD',
+    unit: 'Index',
+    source: 'Controlled fixture',
+    historical: [
+      { date: '2025-11-30', value: 80 },
+      { date: '2026-10-15', value: 100 },
+      { date: '2026-11-30', value: 120 },
+    ],
+  }
+  const before = projectBenchmarkHistorySnapshot(history, '1M')
+  const after = projectBenchmarkHistorySnapshot({
+    ...history,
+    historical: [
+      history.historical[0],
+      { date: '2026-10-15', value: 125 },
+      { date: '2026-11-30', value: 150 },
+    ],
+  }, '1M')
+
+  assert.equal(before.analytics.latestValue, 120)
+  assert.equal(after.analytics.latestValue, 150)
+  assert.equal(after.preview.latestValue, after.analytics.latestValue)
+  assert.deepEqual(after.preview.historical, after.analytics.historical)
+  assert.deepEqual(after.analytics.historical, [{ date: '2026-11-30', value: 150 }])
+  assert.equal(after.preview.changeMetrics['1M'], 20, 'the corrected baseline remains available outside the shown range')
+  assert.equal(after.preview.changeMetrics['3M'], 87.5)
+})
