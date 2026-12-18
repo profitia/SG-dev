@@ -6,7 +6,7 @@ export const smartLabel=(value:string|null,locale:'pl'|'en')=>value===null?'—'
 export function SmartReferenceDetails({reference:r,locale}:{reference:PciSmartCandidate;locale:'pl'|'en'}){return <p>{r.period.start.slice(0,10)} – {r.period.endExclusive.slice(0,10)} ({locale==='pl'?'koniec wyłączny':'exclusive end'}) · {smartLabel(r.period.cadence,locale)} · {smartLabel(r.basis,locale)}<br/>{locale==='pl'?'Zakres analizy':'Analysis window'}: {r.analysisWindow.start.slice(0,10)} – {r.analysisWindow.endExclusive.slice(0,10)} · {smartLabel(r.quality,locale)}</p>}
 export function SmartPreparationFields({controller:c,locale='pl'}:{controller:PciBusinessController;locale?:'pl'|'en'}){
  const s=c.smart!,d=s.data,r=s.reference,error=useRef<HTMLDivElement>(null),t=(a:string,b:string)=>locale==='pl'?a:b
- useEffect(()=>{if(c.error)error.current?.focus()},[c.error])
+ useEffect(()=>{if(c.error||s.error)error.current?.focus()},[c.error,s.error])
  const issueText=(id?:string)=>id?(c.components.find(x=>x.id===id)?.name||d?.components.find(x=>x.id===id)?.benchmark||id)+': ':''
  return <div className="pci-base-fields pci-smart-fields" aria-label={t('Data zakupu i przygotowanie benchmarków','Purchase date and benchmark preparation')}>
   <h2>{t('Kiedy ostatnio kupowałeś?','When did you last purchase?')}</h2>
