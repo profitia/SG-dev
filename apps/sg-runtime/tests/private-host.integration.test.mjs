@@ -380,6 +380,9 @@ test('SG2 Prisma host composes the accepted access store with existing selection
       assert(!settings.org); assert(!settings.usr)
     })
     await t.test('the second host really consumes the shared supplier module through its own ordinary Prisma authority', async t => {
+      const operationContextSource = 'packages/platform-contracts/src/operation-context.mjs'
+      const operationContextDigest = createHash('sha256').update(sdkContinuationCurrent(operationContextSource)).digest('hex')
+      assert.equal(acceptedSdkCurrentSourceDigests()[operationContextSource], operationContextDigest)
       const nip = '0000000000', periodStart = '2025-01-01', periodEnd = '2025-12-31'
       const freshness = { retrievedAt: null, checkedAt: null, cacheExpiresAt: null, retentionUntil: null,
         freshness: 'UNKNOWN', readSource: 'STORED', lastRetrievalMethod: 'UNKNOWN' }
