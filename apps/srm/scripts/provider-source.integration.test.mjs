@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 import http from 'node:http'
 import { randomUUID, randomBytes, createHash } from 'node:crypto'
 import pg from 'pg'
-import { assertIsolatedTestConnection } from '../../architecture-lab/src/operation-postgres-fixture.mjs'
+import { assertIsolatedTestConnection, trackPoolClose } from '../../architecture-lab/src/operation-postgres-fixture.mjs'
 import { createSrmProviderSourceTransport, createSrmMsrSourceTransport, srmProviderSourcePolicy, SRM_MSR_STORAGE_ORIGIN } from '../src/server/provider-source-transport.ts'
 import { downloadMsrOriginal } from '../src/server/msr-source.ts'
 import { fetchMgbiGeneral } from '../src/server/mgbi-general.ts'
@@ -58,6 +58,7 @@ test('original SRM clients use ordinary-role native source controls without a se
   const rootUrl = assertIsolatedTestConnection(process.env.SRM_OPERATION_TEST_OWNER_URL, 'srm_app', 'architecture_test_owner')
   const root = new pg.Client({ connectionString: rootUrl }); await root.connect()
   let owner, pool, auditPool, server, onRequest = null, mode = 'NORMAL', hits = 0
+  let closePool, closeAudit
   const observed = [], operationKeys = [], storedCorrelation = 'correlation123'
   const generalRecord = { id: 'a'.repeat(24), identifiers: { pl_nip: NIP, pl_krs: '0000217580' },
     content: { current_excerpt: { naglowekA: {}, dane: { dzial1: { danePodmiotu: { nazwa: 'Synthetic Company', formaPrawna: 'SPÓŁKA AKCYJNA' } } } } } }
@@ -151,6 +152,7 @@ test('original SRM clients use ordinary-role native source controls without a se
     })
     const runtimeUrl = new URL(dbUrl); runtimeUrl.username = ROLE; runtimeUrl.password = 'isolated_ci_only'
     pool = new pg.Pool({ connectionString: runtimeUrl.toString(), max: 4 }); auditPool = new pg.Pool({ connectionString: runtimeUrl.toString(), max: 2 })
+    closePool = trackPoolClose(pool); closeAudit = trackPoolClose(auditPool)
     const application = { appId: 'srm-provider-source', environment: 'development', profileId: 'PLATFORM_INTERNAL', deploymentId: 'synthetic-provider', configurationVersion: 'source-v1', identityIssuer: 'urn:profitia:database-service-runtime:v1', organisationId: null, features: ['knowledge_ingestion'], operations: ['knowledge.ingest'] }
     const settings = provider => ({ provider, application, pool, auditPool, nip: NIP, operationKey: key(), syntheticOrigin: origin,
       providerOrigin: provider === 'MGBI' ? 'https://api.mgbi.pl' : provider === 'CEIDG' ? 'https://dane.biznes.gov.pl' : 'https://synthetic.vercly.invalid',
@@ -406,7 +408,8 @@ test('original SRM clients use ordinary-role native source controls without a se
     })
   } finally {
     if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)) }
-    await pool?.end(); await auditPool?.end(); await owner?.end()
-    await root.query(`DROP DATABASE IF EXISTS ${DATABASE} WITH (FORCE)`); await root.end()
+    await closePool?.(); await closeAudit?.(); await owner?.end()
+    // Fail on a leaked backend instead of terminating it after the subtest.
+    try { await root.query(`DROP DATABASE IF EXISTS ${DATABASE}`) } finally { await root.end() }
   }
 })
