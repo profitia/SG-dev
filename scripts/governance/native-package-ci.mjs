@@ -2,7 +2,7 @@
 // owner decision, receipt authority or merge operation is read or produced here.
 import assert from 'node:assert/strict'
 import {execFileSync, spawnSync} from 'node:child_process'
-import {readFileSync, writeFileSync, mkdirSync, rmSync, realpathSync} from 'node:fs'
+import {readFileSync, writeFileSync, mkdirSync, rmSync, realpathSync, lstatSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {assertPristineSourceInput, assertExecutionCheckout, createExecutionCheckout,
@@ -65,6 +65,46 @@ export function assertRegularDelta(root, base, candidate) {
     const [modeFrom, modeTo] = line.split(' ')
     assert(/^:(000000|100644|100755)$/.test(modeFrom) && /^(000000|100644|100755)$/.test(modeTo),
       'non-regular changed Git source is not safe for a credential phase')
+  }
+}
+
+// Prisma regenerates the two checked-in generated clients during lifecycle and
+// build. The generated declaration has trailing-space differences; the generated
+// JS embeds its absolute output/schema paths. Compare normalized actual output
+// against the candidate's Git blob. All authored files, modes and staged changes
+// remain exact. This is build-output integrity, not a source acceptance record.
+export function assertExecutionSourceAfter(root) {
+  const generated = 'apps/sg-runtime/generated/market-data-client/'
+  const normalize = (name, bytes) => {
+    const source = bytes.toString('utf8')
+    if (name === generated + 'index.d.ts') return source.replace(/[ \t]+$/gm, '')
+    assert.equal(name, generated + 'index.js')
+    // The pinned Prisma generator has two verified host-native variants:
+    // macOS ARM64 (committed output) and the Linux CI image. The corresponding
+    // engine references must agree with the native target, not arbitrary text.
+    const platform = source.match(/"value": "(darwin-arm64|debian-openssl-3\.0\.x)",\s+"native": true/)?.[1]
+    assert(platform, 'unknown generated native Prisma target')
+    const engine = platform === 'darwin-arm64' ? 'libquery_engine-darwin-arm64.dylib.node' : 'libquery_engine-debian-openssl-3.0.x.so.node'
+    const localEngine = `path.join(__dirname, "${engine}");`
+    const cwdEngine = `path.join(process.cwd(), "generated/market-data-client/${engine}")`
+    assert(source.includes(localEngine) && source.includes(cwdEngine), 'generated native Prisma engine references disagree')
+    return source
+      .replace(/("value": ")[^"\n]*?\/apps\/sg-runtime\/generated\/market-data-client(")/, '$1<checkout>/apps/sg-runtime/generated/market-data-client$2')
+      .replace(/("sourceFilePath": ")[^"\n]*?\/apps\/sg-runtime\/prisma-market-data\/schema\.prisma(")/, '$1<checkout>/apps/sg-runtime/prisma-market-data/schema.prisma$2')
+      .replace(/("value": ")(darwin-arm64|debian-openssl-3\.0\.x)(",\s+"native": true)/, '$1<native>$3')
+      .replace(localEngine, 'path.join(__dirname, "<native-engine>");')
+      .replace(cwdEngine, 'path.join(process.cwd(), "generated/market-data-client/<native-engine>")')
+  }
+  const status = execFileSync('git', ['--no-replace-objects','status','--porcelain=v1','-z','--untracked-files=no'], {cwd:root,encoding:'utf8'}).split('\0').filter(Boolean)
+  for (const entry of status) {
+    const name=entry.slice(3)
+    assert(entry.startsWith(' M ') && [generated+'index.js',generated+'index.d.ts'].includes(name), 'candidate changed authored tracked test inputs')
+    const file=path.join(root,name)
+    assert(lstatSync(file).isFile() && realpathSync(file)===file,'generated output is not a regular file')
+    const raw=git(root,'diff','--raw','--no-abbrev','HEAD','--',name)
+    assert(/^:100644 100644 /.test(raw),'generated file mode changed')
+    const committed=execFileSync('git',['--no-replace-objects','show','HEAD:'+name],{cwd:root,maxBuffer:16*1024*1024})
+    assert.equal(normalize(name,readFileSync(file)),normalize(name,committed),'generated client does not reproduce the candidate schema output: '+name)
   }
 }
 
@@ -164,7 +204,7 @@ if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta
       assert(credentialFree(env), 'credential present during candidate validation')
       const {s,root}=verifiedExecution(env,source,authority)
       assert.equal(git(root,'rev-parse','HEAD^{tree}'),s.tree)
-      assert.equal(git(root,'status','--porcelain=v1','--untracked-files=no'),'','candidate changed tracked test inputs')
+      assertExecutionSourceAfter(root)
       console.log('GitHub integration input remains verified; execution checkout is isolated.')
     } else throw new Error('Use prepare, fetch-private or verify-after')
   } catch(e) {console.error(e.message);process.exitCode=1}

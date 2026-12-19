@@ -171,6 +171,17 @@ test('Finder continuity rejects an unknown input, changed source bytes, and inco
  const unpinned={...pins};delete unpinned['apps/sg-runtime/tests/pci-smart-integrity.mjs']
  assert.throws(()=>assertFinderDiscoveryApplicationInputs(current,unpinned), /missing trusted Discovery pin/)
 })
+test('a current physical Finder input can change without rewriting historical fingerprints',()=>{
+ const sdk=sdkContinuationPredecessor(receipt(),current,historical,{projectKey:'SG2'})
+ const pins=sdk.currentSdkContext.currentSourceDigests
+ const file='apps/sg-runtime/lib/benchmark/finder-peer-operation.ts'
+ const changed=Buffer.concat([current(file),Buffer.from('\n// independent current input fixture\n')])
+ const actual={...pins,[file]:digestForTest(changed)}
+ const read=name=>name===file?changed:current(name)
+ assert.equal(assertFinderDiscoveryApplicationInputs(read,actual)[file],actual[file])
+ assert.throws(()=>assertFinderDiscoveryApplicationInputs(read,pins),/exact Finder source bytes/)
+ assert.throws(()=>assertFinderDiscoveryApplicationInputs(current,actual),/exact Finder source bytes/)
+})
 test('scope coverage retains accepted parallel files but rejects any unbound candidate amendment',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'sg2-pci-source-scope-'))
  const git=(...args)=>execFileSync('git',['-c','core.hooksPath=/dev/null',...args],{cwd:root,encoding:'utf8'})
