@@ -7,7 +7,7 @@ import {fetchMacrobondEntityMetadata,fetchMacrobondSeriesHistory} from '@/lib/be
 import {discoveryQuery} from '@/lib/benchmark/discovery-host'
 import type {BenchmarkHistoricalSeriesResult} from '@/lib/benchmark/contracts'
 import {createHistorySourceTransport,type HistorySourceOptions} from './history-source'
-import {canonicalHistory,canonicalJson,historyDigest,HISTORY_PERSIST_SOURCE,readHistoryCommand,seriesName,MarketHistoryUnavailable} from './history-contract'
+import {canonicalHistory,canonicalJson,historyDigest,HISTORY_PERSIST_SOURCE,readHistoryCommand,seriesName,storedMarketObservationDigest,MarketHistoryUnavailable} from './history-contract'
 import {observeMarketHistory} from './history-observability'
 
 type Receipt={canonicalObservationDigest:string;canonicalDescriptor:Record<string,string|null>;seriesId:string;effectId:string;historyFingerprint:string;changedObservationCount:number;storedObservationCount:number;latestObservationDate:string;status:'UPDATED'|'UNCHANGED'}
@@ -27,7 +27,7 @@ export function createMarketHistoryIngestion(options:MarketHistoryOptions){
  const readback=async(runId:string,id:string,r:Receipt,expected?:BenchmarkHistoricalSeriesResult)=>observeMarketHistory('READBACK',async()=>{
   const {history}=await readHistory(id)
   if(history.providerSeries.provider.providerCode!=='MACROBOND'||history.providerSeries.providerSeriesId!==id||history.historical.length!==r.storedObservationCount)throw new MarketHistoryUnavailable('READBACK_MISMATCH')
-  const digest=createHash('sha256').update(history.historical.map(p=>p.date+'='+(p.value===null?'null':p.value.toFixed(8))).join('\n')).digest('hex')
+  const digest=storedMarketObservationDigest(history)
   const descriptor=Object.fromEntries(['displayName','frequency','currency','unit','source'].map(k=>[k,history[k as 'displayName']]))
   if(digest!==r.canonicalObservationDigest||canonicalJson(descriptor)!==canonicalJson(r.canonicalDescriptor))throw new MarketHistoryUnavailable('READBACK_MISMATCH')
   if(expected){const stored=new Map(history.historical.map(p=>[p.date,p.value]));for(const p of expected.historical)if(!stored.has(p.date)||stored.get(p.date)!==p.value)throw new MarketHistoryUnavailable('READBACK_MISMATCH')}
@@ -35,6 +35,12 @@ export function createMarketHistoryIngestion(options:MarketHistoryOptions){
   return {receipt:r,history,replayed:!expected}
  })
  return Object.freeze({
+  async readCompletedRefresh(id:string,runId:string){
+   seriesName.parse(id)
+   if(!/^[A-Za-z0-9_.:-]{1,128}$/.test(runId))throw new MarketHistoryUnavailable('CONFIGURATION_UNAVAILABLE')
+   const saved=await receipt(runId,id)
+   return saved ? (await readback(runId,id,saved)).receipt : null
+  },
   async refresh(id:string,runId:string){
    seriesName.parse(id);if(!/^[A-Za-z0-9_.:-]{1,128}$/.test(runId)||busy)throw new MarketHistoryUnavailable('CONFIGURATION_UNAVAILABLE')
    busy=true
