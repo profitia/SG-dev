@@ -136,11 +136,11 @@ jobs:
         run: |
           set -euo pipefail
           node "$AUTHORITY_ROOT/scripts/governance/controlled-package-ci.mjs" assert-credential-free
-          network="sgdev-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          db="$network-db"
-          docker network create --internal "$network"
-          trap 'docker rm -f "$db" >/dev/null 2>&1 || true; docker network rm "$network" >/dev/null 2>&1 || true' EXIT
-          docker run -d --name "$db" --network "$network" --dns 127.0.0.1 \
+          db="sgdev-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-db"
+          # A shared loopback-only namespace has no bridge gateway, host service
+          # route, external DNS or network peer other than the synthetic DB.
+          trap 'docker rm -f "$db" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$db" --network none \
             -e POSTGRES_USER=architecture_test_owner -e POSTGRES_PASSWORD=isolated_ci_only \
             -e POSTGRES_DB=sg2_operation_test postgres:16
           for i in {1..30}; do docker exec "$db" pg_isready -U architecture_test_owner && break; sleep 2; done
