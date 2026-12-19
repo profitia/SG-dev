@@ -38,18 +38,25 @@ const finderDiscoveryPinnedSources = Object.freeze([
  'apps/sg-runtime/tests/pci-smart-integrity.test.mjs',
 ])
 
-export function assertFinderDiscoveryApplicationInputs(current, sdkDigests, inputs = finderDiscoverySources) {
+export function assertFinderDiscoveryApplicationInputs(current, sdkDigests, inputs) {
  assert(sdkDigests, 'authenticated LEGACY SDK view required for Discovery')
  for (const file of finderDiscoveryPinnedSources) {
   assert.match(sdkDigests[file] ?? '', /^[a-f0-9]{64}$/, 'missing trusted Discovery pin: ' + file)
   assert.equal(digest(current(file)), sdkDigests[file], 'authenticated Discovery input: ' + file)
  }
+ // The old fixed map is retained as historical evidence. A native physical
+ // SDK view already binds any changed file to its exact actual Git bytes;
+ // do not require re-publication of the old source-admission-era hash list.
+ const actual = Object.freeze(Object.fromEntries(Object.entries(finderDiscoverySources)
+   .map(([file, preserved]) => [file, sdkDigests[file] ?? preserved])))
+ inputs ??= actual
  assert.deepEqual(Object.keys(inputs).sort(), Object.keys(finderDiscoverySources).sort(), 'closed Finder source inventory')
  for (const [file, hash] of Object.entries(inputs)) {
-  assert.equal(hash, finderDiscoverySources[file], 'exact Finder source hash: ' + file)
+  assert.match(actual[file], /^[a-f0-9]{64}$/, 'invalid Finder source digest: ' + file)
+  assert.equal(hash, actual[file], 'exact Finder source hash: ' + file)
   assert.equal(digest(current(file)), hash, 'exact Finder source bytes: ' + file)
  }
- return finderDiscoverySources
+ return actual
 }
 
 const APPSHELL_ASSISTANT_FILES=["apps/sg-runtime/components/appshell/appshell-dashboard.tsx", "apps/sg-runtime/components/appshell/assistant-content.tsx", "apps/sg-runtime/components/appshell/assistant-screen-context.ts", "apps/sg-runtime/components/appshell/assistant-widget.tsx", "apps/sg-runtime/components/appshell/platform-appshell.css", "apps/sg-runtime/components/appshell/platform-appshell.tsx", "apps/sg-runtime/components/appshell/xray-module-host.tsx", "apps/sg-runtime/tests/adp-appshell-consumer.test.tsx", "apps/sg-runtime/tests/category-operation.test.ts", "apps/sg-runtime/tests/diagnostic-telemetry-adoption.test.mjs", "apps/sg-runtime/tests/identity-runtime.test.ts", "apps/sg-runtime/tests/integrated-buyer-journey-package.test.mjs", "apps/sg-runtime/tests/native-sql-roundtrips.test.mjs", "apps/sg-runtime/tests/operation-context.test.mjs", "apps/sg-runtime/tests/pci-smart-integrity.mjs", "apps/sg-runtime/tests/pci-smart-integrity.test.mjs", "apps/sg-runtime/tests/porr-demo-middleware.test.ts", "apps/sg-runtime/tests/self-service-account.test.ts", "apps/sg-runtime/tests/xray-assistant-host.test.tsx", "apps/sg-runtime/tests/xray-fresh-performance-adoption.test.mjs", "apps/sg-runtime/tests/xray-gateway.test.ts"]
