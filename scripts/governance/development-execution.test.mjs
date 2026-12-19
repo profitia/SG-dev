@@ -4,6 +4,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {assertTaskSdkReaderCoverage,taskSdkCurrentReaders} from './task-sdk-reader-coverage.mjs'
 import {fileURLToPath} from 'node:url'
 import {ASSISTANT_RESERVATION_SOURCE_ADMISSION,sourceAdmissionDigest,assertSourceValidationProof,transportPlan,executionProfile,classifyCapability,assertWorkflowPackageCredential,
  classifyPackageFailure,credentialFree,assertSourceAdmission,assertSourceCheckout,
@@ -461,4 +463,29 @@ test('CI46 source rule freezes both exact protected test paths and rejects every
    assert.throws(()=>assertSourceAdmission(x,facts(x),root,now))
   }
  }
+})
+
+test('ordinary Architecture candidate closes the actual SDK reader census', () => {
+  const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], {cwd: root, maxBuffer: 24 * 1024 * 1024})
+  const candidate = git('rev-parse', 'HEAD').toString('utf8').trim()
+  const record = JSON.parse(git('show', candidate + ':apps/architecture-lab/current-sdk-source.json').toString('utf8'))
+  const validate = (currentRecord) => {
+    const paths = assertTaskSdkReaderCoverage(root, {candidate, changes: [], record: currentRecord})
+    const readers = paths.filter(name => taskSdkCurrentReaders.includes(name))
+    for (const name of readers) {
+      const bytes = git('show', candidate + ':' + name)
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), currentRecord.inputs[name], 'SDK current reader pin mismatch: ' + name)
+    }
+    return readers
+  }
+  const readers = validate(record)
+  assert(!taskSdkCurrentReaders.includes('scripts/governance/development-execution.test.mjs'), 'Control test must never receive product adapter')
+  assert(readers.length > 0, 'Actual current SDK reader census is empty')
+  const reader = readers.find(name => name === 'apps/srm/src/server/company-source-policy.test.ts') ?? readers[0]
+  const missing = structuredClone(record)
+  delete missing.inputs[reader]
+  assert.throws(() => validate(missing), /TASK_SDK_UNPINNED_READERS/)
+  const wrong = structuredClone(record)
+  wrong.inputs[reader] = record.inputs[reader] === '0'.repeat(64) ? '1'.repeat(64) : '0'.repeat(64)
+  assert.throws(() => validate(wrong), /SDK current reader pin mismatch/)
 })
