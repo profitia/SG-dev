@@ -42,3 +42,16 @@ test('trusted base event binds GitHub merge commit without treating base event S
   const fork=structuredClone(f.event);fork.pull_request.head.repo.id=5
   assert.throws(()=>nativeIntegrationIdentity(fork,env,f.root),/fork PRs/)
 })
+
+test('native workflow_run starts trusted integration for exactly one same-repository PR',t=>{
+  const f=fixture(t), pr={...f.event.pull_request,number:42}
+  const event={repository:f.event.repository,workflow_run:{event:'pull_request',head_repository:{id:1247665550},head_sha:f.head,pull_requests:[pr]}}
+  const env={...f.env,GITHUB_EVENT_NAME:'workflow_run',GITHUB_REF:'refs/heads/main',GITHUB_SHA:f.base,NATIVE_TEST_MERGE_SHA:f.candidate}
+  assert.deepEqual(nativeIntegrationIdentity(event,env,f.root),nativeIntegrationIdentity(f.event,f.env,f.root))
+  const fork=structuredClone(event);fork.workflow_run.head_repository.id=5
+  assert.throws(()=>nativeIntegrationIdentity(fork,env,f.root))
+  const stale=structuredClone(event);stale.workflow_run.head_sha=f.base
+  assert.throws(()=>nativeIntegrationIdentity(stale,env,f.root))
+  const ambiguous=structuredClone(event);ambiguous.workflow_run.pull_requests.push(pr)
+  assert.throws(()=>nativeIntegrationIdentity(ambiguous,env,f.root))
+})

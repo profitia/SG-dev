@@ -2,7 +2,7 @@
 // grant access, install the prepared owner packet or authorize a deployment.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {legacyManifestContinuityViews} from '../../scripts/governance/controlled-package-ci.mjs'
+import {legacyManifestContinuityViews,HISTORICAL_GOVERNANCE_COHORT} from '../../scripts/governance/controlled-package-ci.mjs'
 export const MARKET_CALENDAR_PRODUCER_RECORD='apps/economic-calendar-runtime/market-calendar-preferences-integration.json'
 export const MARKET_CALENDAR_PRODUCER_BASE='bfc4a228d9f3d583c37c5fd984c7e4da602bf75d'
 export const MARKET_CALENDAR_PRODUCER_RECORD_SHA='e3bc27ddf22b9165555c05f938a3c5d8f9f4f09334fcb7c55e760da44e9a59b6'
@@ -82,11 +82,11 @@ export function calendarTestCompatibilityCurrent(current,historical){
 // evidence and document bytes before exposing the unchanged Calendar history.
 export const BSDC_MANIFEST_CONTINUITY=Object.freeze({"recordPath":"Canon/evidence/2026-11-12-bsdc-v11-manifest-continuity.json","recordSha256":"92fe69f99bbda13a9971d841cc391207d9e7944ccc516a68d9cc48b7a9151160","baseSha":"df2214265e577ef653c35fa18a38c717ffe8905e","manifestPath":"Canon/registries/governance-manifest-v2.json","previousManifestSha256":"953aa8ff82c12fca85d22d04de865e1969a5e4548465766b259db0bd3ce56587","manifestSha256":"7f5498afa10f3edaf0b364ca7bf4576de5dc8100e61bc4fc2773c845b771e2a4","previousHelperSha256":"034abe33e17cd8a6247a43f14a62eba3437831bb1f0d59d851e5efc45a7abb86","helperPath":"apps/architecture-lab/market-calendar-source.mjs","sourcePaths":["AGENTS.md","Canon/registries/governance-manifest-v2.json","Canon/v1.1-business-solution-design-and-canonization-canon.md","docs/agent-instructions/bsdc-launcher-v1.1.md"],"testPath":"scripts/governance/platform-source-hub-foundation.test.mjs","testSha256":"dadd4f9fcc5be03afee02ae51038efa48b07b3f9b2b62e9476a7b288c1d42d77","previousTestSha256":"189e3ee14a2e9c3fe52d53fd3404e8fca1e1ca82f120ab6ac24909b9cef09acb"})
 
-// A manifest successor is admitted only by an exact record already present in
-// authority main. PR-local edits to the record cannot authorize themselves.
-// The historical BSDC source and Calendar receipts remain immutable.
+// Historical Calendar evidence uses its original published ledger, not the
+// mutable integration branch. This reader cannot admit current source changes;
+// the SDK and GitHub verify current integration independently.
 const MANIFEST_SUCCESSOR_LEDGER='Canon/registries/governance-manifest-successors-v1.json'
-const TRUSTED_MANIFEST_AUTHORITY='refs/remotes/origin/main'
+const TRUSTED_MANIFEST_AUTHORITY=HISTORICAL_GOVERNANCE_COHORT
 function approvedManifestSuccessor(current,historical,cfg,receipt,actual){
  const authorityBytes=Buffer.from(historical(TRUSTED_MANIFEST_AUTHORITY,MANIFEST_SUCCESSOR_LEDGER))
  let trustedMainManifest=Buffer.from(historical(TRUSTED_MANIFEST_AUTHORITY,cfg.manifestPath))
