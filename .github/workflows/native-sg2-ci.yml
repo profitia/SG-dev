@@ -7,7 +7,7 @@ on:
     branches: [main]
 permissions: {}
 concurrency:
-  group: native-sg2-${{ github.event.workflow_run.pull_requests[0].number || github.ref }}
+  group: native-sg2-${{ github.event_name }}-${{ github.event.workflow_run.pull_requests[0].number || (github.event_name == 'push' && github.ref) || github.run_id }}
   cancel-in-progress: true
 jobs:
   native-development-qualification:
