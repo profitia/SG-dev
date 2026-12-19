@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {materializeTaskSdkSnapshot, verifyTaskSdkSnapshot, reserveTaskSdkIdentity} from './task-sdk-snapshot.mjs'
+import {materializeTaskSdkSnapshot, verifyTaskSdkSnapshot, reserveTaskSdkIdentity, SDK_SOURCE_RECORD} from './task-sdk-snapshot.mjs'
 import {normalizeRepositorySlug, resolveProjectProfile} from './project-profile.mjs'
 
 const oid=/^[0-9a-f]{40}$/
@@ -28,10 +28,24 @@ export function nativeSnapshotParameters({root,identity,base,candidate}) {
 }
 
 export function materializeNativeSnapshot(input) {
-  return materializeTaskSdkSnapshot(nativeSnapshotParameters(input))
+  const parameters=nativeSnapshotParameters(input)
+  // Source metadata stays immutable. Reconstruct the physical view from the
+  // exact first-parent commit that published the descriptor, not by regenerating
+  // its previously accepted hashes on every ordinary main integration.
+  assert.equal(text(input.root,'merge-base',input.base,input.candidate),input.base,'candidate must contain integration base')
+  const sourceBase=text(input.root,'log','--first-parent','-1','--format=%H',input.base,'--',SDK_SOURCE_RECORD)
+  assert(oid.test(sourceBase),'immutable descriptor publication commit required')
+  assert.equal(text(input.root,'merge-base',sourceBase,input.base),sourceBase,'descriptor origin must be in integration-base ancestry')
+  assert.equal(text(input.root,'rev-parse',`${sourceBase}:${SDK_SOURCE_RECORD}`),text(input.root,'rev-parse',`${input.base}:${SDK_SOURCE_RECORD}`),'descriptor publication identity mismatch')
+  const snapshot=materializeTaskSdkSnapshot({...parameters,base:sourceBase})
+  return {...snapshot,integrationBase:input.base,sourceBase}
 }
 export function verifyNativeSnapshot(snapshot,input) {
-  return verifyTaskSdkSnapshot(snapshot,nativeSnapshotParameters(input))
+  // The earlier physical-only evidence format remains independently verifiable.
+  if(!Object.hasOwn(snapshot,'integrationBase'))return verifyTaskSdkSnapshot(snapshot,nativeSnapshotParameters(input))
+  const rebuilt=materializeNativeSnapshot(input)
+  assert.deepEqual(snapshot,rebuilt,'native snapshot does not match the independently reconstructed view')
+  return rebuilt
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

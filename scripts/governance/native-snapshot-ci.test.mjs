@@ -37,3 +37,15 @@ test('Native SDK snapshot and independent reconstruction require Git objects, no
   assert.throws(()=>verifyNativeSnapshot(bad,f),/independently reconstructed/)
   assert.throws(()=>materializeNativeSnapshot({...f,identity:{...f.identity,repository:'other/repo'}}),/repository\/profile mismatch/)
 })
+
+test('successive ordinary integrations use immutable descriptor publication, not a new admission record',t=>{
+  const f=fixture(t)
+  const git=(...args)=>execFileSync('git',args,{cwd:f.root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()
+  writeFileSync(path.join(f.root,f.source),'export const a=3\n');git('add','.');git('commit','-qm','next ordinary code change')
+  const candidate=git('rev-parse','HEAD')
+  const next={...f,base:f.candidate,candidate}, snap=materializeNativeSnapshot(next)
+  assert.equal(snap.integrationBase,f.candidate);assert.equal(snap.sourceBase,f.base)
+  assert.equal(snap.record.inputs[f.source],digest('export const a=3\n'))
+  assert.deepEqual(verifyNativeSnapshot(snap,next),snap)
+  assert.throws(()=>verifyNativeSnapshot({...snap,integrationBase:f.base},next),/independently reconstructed/)
+})
