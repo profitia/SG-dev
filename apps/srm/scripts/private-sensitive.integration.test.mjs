@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 import test from 'node:test'
 import pg from 'pg'
-import {assertIsolatedTestConnection} from '../../architecture-lab/src/operation-postgres-fixture.mjs'
+import {assertIsolatedTestConnection,trackPoolClose} from '../../architecture-lab/src/operation-postgres-fixture.mjs'
 import {privateBusinessPlan} from '../db/private-store/initialize.mjs'
 const HUMAN='srm_sensitive_human',EXECUTOR='srm_sensitive_executor'
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',U='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
@@ -133,6 +133,7 @@ async function sensitiveNativeFixture(t,full=true,privateMode=false){
  const DATABASE='srm_sensitive_native_'+randomUUID().replaceAll('-','')
  const rootUrl=assertIsolatedTestConnection(process.env.SRM_OPERATION_TEST_OWNER_URL,'srm_app','architecture_test_owner')
  const root=new pg.Client({connectionString:rootUrl});await root.connect();let owner,pool,auditPool,servicePool,serviceAudit,rawService,sourcePool,sourceAudit,rawSource,corporatePool,corporateAudit,server
+ let closePool,closeAudit,closeService,closeServiceAudit,closeSource,closeSourceAudit,closeCorporate,closeCorporateAudit
  const CORPORATE='srm_company_publication_runtime';let networkHits=0;let currentUser=U,failHumanOutcome=false,revokeAfterPost=false,interruptPost=false,emptyCeidg=false,failedCeidg=false,emptyMgbi=false,revokeEmptyReport=false,revokeKrsExport=false,revokeWebRead=false;const networkObservations=[]
  let syntheticOrigin
  try{
@@ -388,11 +389,11 @@ async function sensitiveNativeFixture(t,full=true,privateMode=false){
   if(!full)await installSource()
   await owner.query(`GRANT EXECUTE ON FUNCTION profitia_jobs.claim_dispatch(uuid),profitia_jobs.delivery_state(uuid,uuid),profitia_jobs.observe_delivery(uuid,uuid,text,uuid,text,text) TO ${EXECUTOR}`)
   const sourceUrl=new URL(db);sourceUrl.username=SOURCE;sourceUrl.password='isolated_ci_only'
-  sourcePool=new pg.Pool({connectionString:sourceUrl.toString(),max:2});sourceAudit=new pg.Pool({connectionString:sourceUrl.toString(),max:1});rawSource=new pg.Client({connectionString:sourceUrl.toString()});await rawSource.connect()
+  sourcePool=new pg.Pool({connectionString:sourceUrl.toString(),max:2});sourceAudit=new pg.Pool({connectionString:sourceUrl.toString(),max:1});closeSource=trackPoolClose(sourcePool);closeSourceAudit=trackPoolClose(sourceAudit);rawSource=new pg.Client({connectionString:sourceUrl.toString()});await rawSource.connect()
   // Prepared universal catalogue knowledge, not a HUMAN or private-service publication.
   if(!full)for(const nip of[NIP,OTHER_NIP])await owner.query('INSERT INTO srm.catalog_companies(nip) VALUES($1)',[nip])
   const humanUrl=new URL(db);humanUrl.username=FOREGROUND;humanUrl.password='isolated_ci_only';const serviceUrl=new URL(db);serviceUrl.username=EXECUTOR;serviceUrl.password='isolated_ci_only'
-  pool=new pg.Pool({connectionString:humanUrl.toString(),max:2});auditPool=new pg.Pool({connectionString:humanUrl.toString(),max:1});servicePool=new pg.Pool({connectionString:serviceUrl.toString(),max:2});serviceAudit=new pg.Pool({connectionString:serviceUrl.toString(),max:1});rawService=new pg.Client({connectionString:serviceUrl.toString()});await rawService.connect()
+  pool=new pg.Pool({connectionString:humanUrl.toString(),max:2});auditPool=new pg.Pool({connectionString:humanUrl.toString(),max:1});servicePool=new pg.Pool({connectionString:serviceUrl.toString(),max:2});serviceAudit=new pg.Pool({connectionString:serviceUrl.toString(),max:1});closePool=trackPoolClose(pool);closeAudit=trackPoolClose(auditPool);closeService=trackPoolClose(servicePool);closeServiceAudit=trackPoolClose(serviceAudit);rawService=new pg.Client({connectionString:serviceUrl.toString()});await rawService.connect()
   assert.deepEqual((await rawService.query('SELECT current_user::text role,session_user::text login')).rows[0],{role:EXECUTOR,login:EXECUTOR})
   let accountActive=true,failOutcome=false,omitOutcome=false,omitIntent=false,failInspectionCommit=false,omitSourceOutcome=false,sourceCommitted=false,failDeliveryCommit=false
   sourcePool.on('connect',client=>{const original=client.query.bind(client);client.query=async(sql,args,...rest)=>{
@@ -445,7 +446,7 @@ async function sensitiveNativeFixture(t,full=true,privateMode=false){
   let api
   if(privateMode){
    const cpUrl=new URL(db);cpUrl.username=CORPORATE;cpUrl.password='isolated_ci_only'
-   corporatePool=new pg.Pool({connectionString:cpUrl.toString(),max:2});corporateAudit=new pg.Pool({connectionString:cpUrl.toString(),max:1})
+   corporatePool=new pg.Pool({connectionString:cpUrl.toString(),max:2});corporateAudit=new pg.Pool({connectionString:cpUrl.toString(),max:1});closeCorporate=trackPoolClose(corporatePool);closeCorporateAudit=trackPoolClose(corporateAudit)
    const application={...sourceOptions.application,appId:'srm-corporate-source',deploymentId:'synthetic-company-publication',configurationVersion:'corporate-v1'}
    const shapeText=fs.readFileSync(new URL('../src/server/corporate-source-shape.json',import.meta.url),'utf8')
    const {operationSchemaDigest:_extra,...publicLedger}=humanOptions.requestLedger
@@ -860,7 +861,7 @@ async function sensitiveNativeFixture(t,full=true,privateMode=false){
     assert.equal(networkHits,before);
    }finally{clerk.users.getUser=original}
   })
- }finally{if(server)await new Promise(resolve=>server.close(resolve));await corporatePool?.end();await corporateAudit?.end();await pool?.end();await auditPool?.end();await servicePool?.end();await serviceAudit?.end();await rawService?.end();await sourcePool?.end();await sourceAudit?.end();await rawSource?.end();await owner?.end();await root.query(`DROP DATABASE IF EXISTS ${DATABASE} WITH(FORCE)`);await root.end()}
+ }finally{if(server)await new Promise(resolve=>server.close(resolve));await closeCorporate?.();await closeCorporateAudit?.();await closePool?.();await closeAudit?.();await closeService?.();await closeServiceAudit?.();await rawService?.end();await closeSource?.();await closeSourceAudit?.();await rawSource?.end();await owner?.end();try{await root.query(`DROP DATABASE IF EXISTS ${DATABASE}`)}finally{await root.end()}}
 }
 test('real ordinary-role native KYS/JDG, private human output and refusal across access boundaries',t=>sensitiveNativeFixture(t))
 

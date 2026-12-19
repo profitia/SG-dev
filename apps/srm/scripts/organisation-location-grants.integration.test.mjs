@@ -9,7 +9,7 @@ import {createPeerOperationSigner} from '@profitia/platform-contracts/peer-opera
 import {PRESENTATION_ROUTES} from '@profitia/srm-xray/full-report-operations'
 import {readSrmPeerXRayConfiguration} from '../src/server/peer-xray.ts'
 import {presentationPeerRoutes,withSrmPresentationPeer} from '../src/server/peer-xray-presentation.ts'
-import {assertIsolatedTestConnection} from '../../architecture-lab/src/operation-postgres-fixture.mjs'
+import {assertIsolatedTestConnection,trackPoolClose} from '../../architecture-lab/src/operation-postgres-fixture.mjs'
 import {privateBusinessPlan} from '../db/private-store/initialize.mjs'
 import {createSupplierLocationRuntime,createSupplierLocationHandler} from '../src/server/supplier-locations.ts'
 import {createSrmLocationAccessEnrollment} from '../src/server/supplier-location-access.ts'
@@ -35,7 +35,8 @@ const manual={label:'Budowa',description:'Shared with organisation',address:{lin
 for(const p1 of[true])test('organization location authority in actual SRM native E1 and HTTP',async t=>{
  const rootUrl=assertIsolatedTestConnection(process.env.SRM_OPERATION_TEST_OWNER_URL,'srm_app','architecture_test_owner')
  const root=new pg.Client({connectionString:rootUrl});await root.connect();const url=new URL(rootUrl);url.pathname='/'+DATABASE
- let owner,pool,auditPool,workPool,workAudit
+ let owner,pool,auditPool
+ let closePool,closeAudit
  const previousProvider=process.env.PROFITIA_AUTH_PROVIDER
  process.env.PROFITIA_AUTH_PROVIDER='clerk'
  try{
@@ -120,6 +121,7 @@ for(const p1 of[true])test('organization location authority in actual SRM native
   await owner.query('COMMIT')
   assert.equal((await owner.query("SELECT count(*)::int n FROM pg_trigger WHERE NOT tgisinternal AND tgenabled<>'O'")).rows[0].n,0)
   const ordinary=new URL(url);ordinary.username=ROLE;ordinary.password='isolated_ci_only';pool=new pg.Pool({connectionString:ordinary.toString(),max:3});auditPool=new pg.Pool({connectionString:ordinary.toString(),max:1})
+  closePool=trackPoolClose(pool);closeAudit=trackPoolClose(auditPool)
 
 
   let presentationSessionExpired=false
@@ -282,6 +284,8 @@ for(const p1 of[true])test('organization location authority in actual SRM native
   })
  }finally{
   if(previousProvider===undefined)delete process.env.PROFITIA_AUTH_PROVIDER;else process.env.PROFITIA_AUTH_PROVIDER=previousProvider
-  await workPool?.end();await workAudit?.end();await pool?.end();await auditPool?.end();await owner?.end();await root.query(`DROP DATABASE IF EXISTS ${DATABASE} WITH(FORCE)`);await root.end()
+  await closePool?.();await closeAudit?.();await owner?.end()
+  // A remaining backend is a fixture leak: fail rather than force-kill it after a subtest passed.
+  try{await root.query(`DROP DATABASE IF EXISTS ${DATABASE}`)}finally{await root.end()}
  }
 })
