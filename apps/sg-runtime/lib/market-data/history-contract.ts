@@ -1,8 +1,14 @@
+import {createHash} from 'node:crypto'
 import {z} from 'zod'
 import {operationPayloadDigest} from '@profitia/platform-contracts/operation-context'
 export const historyDigest=(value:unknown)=>operationPayloadDigest(JSON.parse(canonicalJson(value)))
 import {normalizeBenchmarkObservationDate} from '@/lib/benchmark/observation-date'
 import type {BenchmarkHistoricalSeriesResult} from '@/lib/benchmark/contracts'
+
+export function storedMarketObservationDigest(history: BenchmarkHistoricalSeriesResult) {
+ return createHash('sha256').update(history.historical.map(point =>
+  point.date+'='+(point.value===null?'null':point.value.toFixed(8))).join('\n')).digest('hex')
+}
 
 export const MARKET_HISTORY_APPLICATION='spendguru-market-history'
 export const HISTORY_MAX_POINTS=100_000
