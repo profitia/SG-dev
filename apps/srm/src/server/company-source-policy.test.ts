@@ -10,6 +10,7 @@ import {readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import receipt from '../../operation-integration.json'
+import {currentSdkSourceContext} from '../../../../packages/platform-contracts/test/sdk-source-context.mjs'
 
 test('MGBI recovery preserves the full prior acceptance and pins every current consumer change',()=>{
   const a=receipt.mgbiDevelopmentRecoveryAdoption
@@ -87,12 +88,92 @@ test('routing requires a complete exact MGBI company after the existing freshnes
 })
 
 
+
+// The PostgreSQL fixture-close successor is deliberately limited to the four
+// already-qualified test fixtures. The existing receipt and its old digests
+// remain immutable; the common SDK source record separately binds current bytes.
+const persistenceFixtureBase = 'fc75bf7f04c0e3edc6b9f52a14dc8c32ed2de101'
+const persistenceFixtureSuccessor = 'd8112f8c32ae39373d798f807e753c9da7a57762'
+const persistenceFixtureReceiptKeys = {
+  'scripts/private-sensitive.integration.test.mjs': 'companyAbsenceRoutingRepair',
+  'scripts/supplier-locations.integration.test.mjs': 'supplierLocationCacheAdoption',
+  'scripts/provider-source.integration.test.mjs': 'mgbiRecordResponseBoundRecovery',
+  'scripts/organisation-location-grants.integration.test.mjs': 'freshPreparationRecovery',
+} as const
+const persistenceFixtureHash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
+const persistenceCurrent = (file: string) => readFileSync(new URL('../../'+file,import.meta.url))
+const persistenceHistorical = (sha: string,file: string) => execFileSync('git',['show',sha+':apps/srm/'+file])
+
+function verifyPersistenceFixtureHistory(
+  current: (file: string) => Buffer,
+  historical: (sha: string,file: string) => Buffer,
+  currentDigests: Readonly<Record<string,string>>,
+) {
+  const previousReceipt = historical(persistenceFixtureBase,'operation-integration.json')
+  assert.deepEqual(current('operation-integration.json'),previousReceipt,'complete prior SRM receipt is immutable')
+  const prior = JSON.parse(previousReceipt.toString('utf8')) as Record<string,{applicationSourceDigests: Record<string,string>}>
+  const history = new Map<string,Buffer>()
+  for(const [file,key] of Object.entries(persistenceFixtureReceiptKeys)) {
+    const previous = historical(persistenceFixtureBase,file)
+    const corrected = historical(persistenceFixtureSuccessor,file)
+    const actual = current(file)
+    assert.equal(persistenceFixtureHash(previous),prior[key].applicationSourceDigests[file],'immutable historical fixture '+file)
+    assert.notEqual(persistenceFixtureHash(previous),persistenceFixtureHash(corrected),'distinct approved fixture successor '+file)
+    assert.deepEqual(actual,corrected,'exact qualified SRM fixture successor '+file)
+    assert.equal(persistenceFixtureHash(actual),currentDigests['apps/srm/'+file],'verified current SDK source '+file)
+    history.set(file,Buffer.from(previous))
+  }
+  return history
+}
+
+// Only the common resolver may supply current source fingerprints. Its complete
+// physical and historical receipt checks remain in force; no trust exception.
+let verifiedPersistenceContext: NonNullable<ReturnType<typeof currentSdkSourceContext>>|undefined
+function persistenceFixtureContext() {
+  if(verifiedPersistenceContext)return verifiedPersistenceContext
+  const context = currentSdkSourceContext()
+  assert(context,'verified current SDK source context required')
+  verifiedPersistenceContext=context
+  return context
+}
+
+test('persistence fixture close continuation preserves the complete receipt and verifies every exact historical and current fixture',()=>{
+  const context = persistenceFixtureContext()
+  const digests = context.currentSourceDigests as Readonly<Record<string,string>>
+  const history = verifyPersistenceFixtureHistory(persistenceCurrent,persistenceHistorical,digests)
+  const retained = context.baseline('registration')
+  assert.deepEqual(persistenceCurrent('operation-integration.json'),retained('apps/srm/operation-integration.json'),'registration receipt retained')
+  assert.equal(history.size,4)
+  for(const [file,previous] of history)assert.equal(persistenceFixtureHash(previous),persistenceFixtureHash(retained('apps/srm/'+file)),'retained SDK historical fixture '+file)
+})
+
+test('persistence fixture continuation rejects tampered current fixtures, historical fixtures, source pins and prior receipt',()=>{
+  const digests = persistenceFixtureContext().currentSourceDigests as Readonly<Record<string,string>>
+  // Reuse immutable source objects while exercising each independent refusal.
+  const files = ['operation-integration.json',...Object.keys(persistenceFixtureReceiptKeys)]
+  const current = new Map(files.map(file=>[file,persistenceCurrent(file)]))
+  const historical = new Map<string,Buffer>()
+  for(const file of files)historical.set(persistenceFixtureBase+':'+file,persistenceHistorical(persistenceFixtureBase,file))
+  for(const file of Object.keys(persistenceFixtureReceiptKeys))historical.set(persistenceFixtureSuccessor+':'+file,persistenceHistorical(persistenceFixtureSuccessor,file))
+  const getCurrent = (file: string) => Buffer.from(current.get(file)!)
+  const getHistorical = (sha: string,file: string) => Buffer.from(historical.get(sha+':'+file)!)
+  const tamper = (value: Buffer) => Buffer.concat([value,Buffer.from('\n// tamper')])
+  for(const file of Object.keys(persistenceFixtureReceiptKeys)) {
+    assert.throws(()=>verifyPersistenceFixtureHistory(p=>p===file?tamper(getCurrent(p)):getCurrent(p),getHistorical,digests),/exact qualified SRM fixture successor/)
+    assert.throws(()=>verifyPersistenceFixtureHistory(getCurrent,(sha,p)=>sha===persistenceFixtureBase&&p===file?tamper(getHistorical(sha,p)):getHistorical(sha,p),digests),/immutable historical fixture/)
+    assert.throws(()=>verifyPersistenceFixtureHistory(getCurrent,(sha,p)=>sha===persistenceFixtureSuccessor&&p===file?tamper(getHistorical(sha,p)):getHistorical(sha,p),digests),/exact qualified SRM fixture successor/)
+    assert.throws(()=>verifyPersistenceFixtureHistory(getCurrent,getHistorical,{...digests,['apps/srm/'+file]:'0'.repeat(64)}),/verified current SDK source/)
+  }
+  assert.throws(()=>verifyPersistenceFixtureHistory(p=>p==='operation-integration.json'?tamper(getCurrent(p)):getCurrent(p),getHistorical,digests),/complete prior SRM receipt is immutable/)
+})
+
 test('company absence repair retains all earlier receipts and pins current bounded adapters',()=>{
   const a=receipt.companyAbsenceRoutingRepair,hash=(v:Buffer)=>createHash('sha256').update(v).digest('hex')
+  const persistenceHistory=verifyPersistenceFixtureHistory(persistenceCurrent,persistenceHistorical,persistenceFixtureContext().currentSourceDigests as Readonly<Record<string,string>>)
   const prior=execFileSync('git',['show',a.previousReceiptSourceSha+':apps/srm/operation-integration.json'])
   assert.equal(hash(prior),a.previousReceiptDigest)
   for(const[key,value]of Object.entries(JSON.parse(prior.toString())))assert.deepEqual((receipt.oilAutonomousReportCompatibility?.previousRootAcceptance as Record<string,unknown>)?.[key]??(receipt as Record<string,unknown>)[key],value,key)
-  for(const[file,digest]of Object.entries(a.applicationSourceDigests)){const next=receipt.cachedReportE1Optimization;const bytes=next.applicationSourceDigests[file as keyof typeof next.applicationSourceDigests]?execFileSync('git',['show',next.previousReceiptSourceSha+':apps/srm/'+file]):receipt.readyCompanyMetadataCredentialReuse.applicationSourceDigests[file as keyof typeof receipt.readyCompanyMetadataCredentialReuse.applicationSourceDigests]?execFileSync('git',['show',receipt.readyCompanyMetadataCredentialReuse.previousReceiptSourceSha+':apps/srm/'+file]):receipt.xrayPerformanceRecoveryV2.applicationSourceDigests[file as keyof typeof receipt.xrayPerformanceRecoveryV2.applicationSourceDigests]?execFileSync('git',['show',receipt.xrayPerformanceRecoveryV2.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.appshellXraySourceCompatibility.applicationSourceDigests,file)?execFileSync('git',['show',receipt.appshellXraySourceCompatibility.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.freshInventoryReuseRecovery.applicationSourceDigests,file)?execFileSync('git',['show',receipt.freshInventoryReuseRecovery.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.supplierLocationCacheAdoption.applicationSourceDigests,file)?execFileSync('git',['show',receipt.supplierLocationCacheAdoption.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.runtimePreparationRecovery.applicationSourceDigests,file)?execFileSync('git',['show',receipt.runtimePreparationRecovery.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.readonlyMissReportAdoption.applicationSourceDigests,file)?execFileSync('git',['show',receipt.readonlyMissReportAdoption.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.freshPreparationRecovery.applicationSourceDigests,file)?execFileSync('git',['show',receipt.freshPreparationRecovery.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.mgbiResponseEnvelopeRecovery.applicationSourceDigests,file)?execFileSync('git',['show',receipt.mgbiResponseEnvelopeRecovery.previousReceiptSourceSha+':apps/srm/'+file]):readFileSync(new URL('../../'+file,import.meta.url));assert.equal(hash(bytes),digest,file)}
+  for(const[file,digest]of Object.entries(a.applicationSourceDigests)){const next=receipt.cachedReportE1Optimization;const bytes=next.applicationSourceDigests[file as keyof typeof next.applicationSourceDigests]?execFileSync('git',['show',next.previousReceiptSourceSha+':apps/srm/'+file]):receipt.readyCompanyMetadataCredentialReuse.applicationSourceDigests[file as keyof typeof receipt.readyCompanyMetadataCredentialReuse.applicationSourceDigests]?execFileSync('git',['show',receipt.readyCompanyMetadataCredentialReuse.previousReceiptSourceSha+':apps/srm/'+file]):receipt.xrayPerformanceRecoveryV2.applicationSourceDigests[file as keyof typeof receipt.xrayPerformanceRecoveryV2.applicationSourceDigests]?execFileSync('git',['show',receipt.xrayPerformanceRecoveryV2.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.appshellXraySourceCompatibility.applicationSourceDigests,file)?execFileSync('git',['show',receipt.appshellXraySourceCompatibility.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.freshInventoryReuseRecovery.applicationSourceDigests,file)?execFileSync('git',['show',receipt.freshInventoryReuseRecovery.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.supplierLocationCacheAdoption.applicationSourceDigests,file)?execFileSync('git',['show',receipt.supplierLocationCacheAdoption.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.runtimePreparationRecovery.applicationSourceDigests,file)?execFileSync('git',['show',receipt.runtimePreparationRecovery.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.readonlyMissReportAdoption.applicationSourceDigests,file)?execFileSync('git',['show',receipt.readonlyMissReportAdoption.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.freshPreparationRecovery.applicationSourceDigests,file)?execFileSync('git',['show',receipt.freshPreparationRecovery.previousReceiptSourceSha+':apps/srm/'+file]):Object.hasOwn(receipt.mgbiResponseEnvelopeRecovery.applicationSourceDigests,file)?execFileSync('git',['show',receipt.mgbiResponseEnvelopeRecovery.previousReceiptSourceSha+':apps/srm/'+file]):(persistenceHistory.get(file)??readFileSync(new URL('../../'+file,import.meta.url)));assert.equal(hash(bytes),digest,file)}
   assert.equal(a.positiveSourceContractChanged,false);assert.equal(a.authorityOrProviderLimitsChanged,false)
 })
 
