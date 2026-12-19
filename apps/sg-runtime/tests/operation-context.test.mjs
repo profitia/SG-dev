@@ -269,3 +269,14 @@ test('Oil autonomous report source adoption preserves the entire previous receip
  for(const flag of ['runtimeGrantsActivated','sourceTemplatesInstalled','privateArchiveInstalled','deploymentPerformed','paidCallsPerformed'])assert.equal(a[flag],false,flag);
  assert.equal(a.humanReviewRequired,true);assert.equal(a.recurringScheduleEnabled,false);
 });
+
+test('installed SG2 operation payload digest binds organisation and nested request fields', async () => {
+  const { operationPayloadDigest } = await import('@profitia/platform-contracts/operation-context')
+  const organisation = '11111111-1111-4111-8111-111111111111'
+  const otherOrganisation = '22222222-2222-4222-8222-222222222222'
+  const payload = { organisationId: organisation, request: { kind: 'read', revision: 1 } }
+  assert.equal(operationPayloadDigest(payload), operationPayloadDigest({ request: { revision: 1, kind: 'read' }, organisationId: organisation }))
+  assert.notEqual(operationPayloadDigest(payload), operationPayloadDigest({ ...payload, organisationId: otherOrganisation }))
+  assert.notEqual(operationPayloadDigest(payload), operationPayloadDigest({ ...payload, request: { kind: 'read', revision: 2 } }))
+  assert.throws(() => operationPayloadDigest({ ...payload, request: { kind: 'read', revision: NaN } }), /finite JSON payloads/)
+})
