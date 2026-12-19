@@ -122,7 +122,10 @@ jobs:
           cache="$RUNNER_TEMP/native-npm-cache/cache"
           mkdir -p "$cache"
           cd "$RUNNER_TEMP/native-public"
-          export NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG=/dev/null NPM_CONFIG_CACHE="$cache"
+          # npm rejects loading the same path for both config levels. Use
+          # distinct empty files in the clean credential-free directory.
+          touch "$RUNNER_TEMP/native-public/npmrc-user" "$RUNNER_TEMP/native-public/npmrc-global"
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/native-public/npmrc-user" NPM_CONFIG_GLOBALCONFIG="$RUNNER_TEMP/native-public/npmrc-global" NPM_CONFIG_CACHE="$cache"
           export NPM_TOKEN='' NODE_AUTH_TOKEN='' GITHUB_TOKEN='' GH_TOKEN=''
           # Cache only the verified tarball bytes, never credentialed npm cache
           # metadata, headers, config or logs.
