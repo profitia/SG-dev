@@ -1,7 +1,6 @@
 name: Governance preflight
 
 on:
-  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   pull_request_target:
@@ -222,9 +221,9 @@ jobs:
           --target scripts/governance/environment-profile.mjs
 
   native-development-qualification:
-    # Inactive, manually invoked technical pilot. Existing PR and release
-    # controls remain unchanged; private package credentials stay on main.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    # Technical pilot on the existing protected main push event. Existing
+    # PR and release controls remain unchanged; credentials stay on main.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: architecture-development
