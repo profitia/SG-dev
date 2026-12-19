@@ -3,7 +3,7 @@ import {assistantReservationPredecessor,createAcgLegacyRecurringFixture} from '.
 import {ASSISTANT_RESERVATION_SOURCE_SHA} from '../private-recurring-source.mjs'
 import {procurementInsightsCompletionPredecessor} from '../../sg-runtime/tests/procurement-insights-completion-integrity.mjs'
 import {sdkContinuationPredecessor} from '../../../packages/platform-contracts/test/organisation-sdk-compatibility.mjs'
-import {legacyManifestContinuityViews} from '../../../scripts/governance/controlled-package-ci.mjs'
+import {legacyManifestContinuityViews,HISTORICAL_GOVERNANCE_COHORT} from '../../../scripts/governance/controlled-package-ci.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -61,7 +61,7 @@ test('separate consumer adoption binds its actual producer and preserved receipt
 // negative-only and cannot admit a new source, manifest or runtime authority.
 const publishedManifestPath=BSDC_MANIFEST_CONTINUITY.manifestPath
 const publishedManifestLedger='Canon/registries/governance-manifest-successors-v1.json'
-const publishedAuthority='refs/remotes/origin/main'
+const publishedAuthority=HISTORICAL_GOVERNANCE_COHORT
 const publishedManifestHash='a9c3746dcad97acca504354c3a0a10d02409be65f28f435cb034d1ca5b8fd96d'
 const originalAcceptedManifestHash='d8ddddd7b39b6b67ed7e4ca2b4407a47a4470497465f790a67be301ea4dcccd8'
 const publishedHash=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -82,6 +82,11 @@ test('native Calendar traversal authenticates the exact published authority befo
  const [,acceptedAuthority]=legacyManifestContinuityViews(nativeHistoricalCurrent,historical)
  assert.equal(publishedHash(acceptedAuthority(publishedAuthority,publishedManifestPath)),publishedManifestHash)
  const view=bsdcManifestContinuityCurrent(nativeHistoricalCurrent,historical)
+ assert.deepEqual(view(publishedManifestPath),historical(BSDC_MANIFEST_CONTINUITY.baseSha,publishedManifestPath))
+})
+test('closed Calendar history reconstructs without any mutable live main reference',()=>{
+ const immutableHistory=(sha,p)=>{assert.match(sha,/^[a-f0-9]{40}$/);return historical(sha,p)}
+ const view=bsdcManifestContinuityCurrent(nativeHistoricalCurrent,immutableHistory)
  assert.deepEqual(view(publishedManifestPath),historical(BSDC_MANIFEST_CONTINUITY.baseSha,publishedManifestPath))
 })
 test('native Calendar traversal refuses a missing current authority admission',()=>{

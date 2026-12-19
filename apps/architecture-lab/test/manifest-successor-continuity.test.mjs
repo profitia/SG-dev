@@ -7,13 +7,13 @@ import test from 'node:test'
 import {fileURLToPath} from 'node:url'
 import {createAcgLegacyRecurringFixture} from '../../../packages/platform-contracts/test/assistant-reservation-source.mjs'
 import {bsdcManifestContinuityCurrent,BSDC_MANIFEST_CONTINUITY as cfg} from '../market-calendar-source.mjs'
-import {bsdcManifestContinuityTrustedCurrent} from '../../../scripts/governance/controlled-package-ci.mjs'
+import {bsdcManifestContinuityTrustedCurrent,HISTORICAL_GOVERNANCE_COHORT} from '../../../scripts/governance/controlled-package-ci.mjs'
 
 const root=fileURLToPath(new URL('../../../',import.meta.url))
 const legacyFixture=await createAcgLegacyRecurringFixture(root)
 test.after(()=>legacyFixture.close())
 const ledgerPath='Canon/registries/governance-manifest-successors-v1.json'
-const trustedRef='refs/remotes/origin/main'
+const trustedRef=HISTORICAL_GOVERNANCE_COHORT
 const sourceSha='1dc0c05e52e8f4b78779ec3d0e532975ed4fa354'
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 // Historical BSDC assertions consume their complete authenticated pre-ACG input.

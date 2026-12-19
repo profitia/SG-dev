@@ -10,10 +10,10 @@ import { fileURLToPath } from 'node:url'
 
 const repositoryRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..')
 
-// Actual reviewed Git objects and the actual origin/main ledger, not a
+// Actual reviewed Git objects and the immutable pre-native ledger, not a
 // fabricated passing history. Deliberately corrupted readers below are
 // negative-only; the existing physical BSDC/Calendar regression is unchanged.
-import { editorialTrustedPredecessor, EDITORIAL_CANON_SOURCE_REVIEW, bsdcManifestContinuityTrustedCurrent, BSDC_MANIFEST_CONTINUITY, assertPrivateRecurringProvenance, legacyManifestContinuityViews, universalWrapperV13LegacyView } from './controlled-package-ci.mjs'
+import { editorialTrustedPredecessor, EDITORIAL_CANON_SOURCE_REVIEW, bsdcManifestContinuityTrustedCurrent, BSDC_MANIFEST_CONTINUITY, assertPrivateRecurringProvenance, legacyManifestContinuityViews, universalWrapperV13LegacyView, HISTORICAL_GOVERNANCE_COHORT } from './controlled-package-ci.mjs'
 
 const acgCanonSource='be51c2d0cdfba0504197898db4c981197202e918'
 const acgCanonPrevious='a03956b6752227a7a14e44887feabd50a0ad1054'
@@ -31,11 +31,11 @@ const acgCanonHistory=(sha,p)=>{
 const acgEditorialRead=p=>acgCanonHistory(EDITORIAL_CANON_SOURCE_REVIEW.sourceSha,p)
 const acgCanonRead=p=>p===acgCanonManifest||p===acgCanonDocument?acgCanonHistory(acgCanonSource,p):acgEditorialRead(p)
 const changedAcgLedger=change=>{
- const ledger=JSON.parse(acgCanonHistory('refs/remotes/origin/main',acgCanonLedger))
+ const ledger=JSON.parse(acgCanonHistory(HISTORICAL_GOVERNANCE_COHORT,acgCanonLedger))
  change(ledger)
  return Buffer.from(JSON.stringify(ledger))
 }
-const acgLedgerHistory=ledger=>(sha,p)=>sha==='refs/remotes/origin/main'&&p===acgCanonLedger?Buffer.from(ledger):acgCanonHistory(sha,p)
+const acgLedgerHistory=ledger=>(sha,p)=>sha===HISTORICAL_GOVERNANCE_COHORT&&p===acgCanonLedger?Buffer.from(ledger):acgCanonHistory(sha,p)
 
 test('ACG exact admitted 3.53.0 preserves the authentic original Editorial predecessor',()=>{
  const baseline=editorialTrustedPredecessor(acgEditorialRead,acgCanonHistory)
@@ -59,7 +59,7 @@ test('ACG changed manifest bytes and an arbitrary future version retain the orig
 
 test('ACG PR-local ledger cannot replace a missing trusted-main admission',()=>{
  const missing=changedAcgLedger(m=>m.successors=m.successors.filter(x=>x.manifestSha256!==acgCanonManifestHash))
- assert.throws(()=>editorialTrustedPredecessor(p=>p===acgCanonLedger?acgCanonHistory('refs/remotes/origin/main',p):acgCanonRead(p),acgLedgerHistory(missing)),/MANIFEST_SUCCESSOR_NOT_APPROVED_ON_MAIN/)
+ assert.throws(()=>editorialTrustedPredecessor(p=>p===acgCanonLedger?acgCanonHistory(HISTORICAL_GOVERNANCE_COHORT,p):acgCanonRead(p),acgLedgerHistory(missing)),/MANIFEST_SUCCESSOR_NOT_APPROVED_ON_MAIN/)
 })
 
 test('ACG an identical-tree source SHA rebound cannot inherit the exact owner-approved record',()=>{
@@ -104,7 +104,7 @@ const acgClosedInputRead=p=>fs.readFileSync(path.join(acgLegacyInput.root,p))
 const acgHistoricalRead=p=>p===acgCanonManifest?acgCanonHistory(acgCanonPrevious,p):acgClosedInputRead(p)
 assert.equal(acgDigest(acgHistoricalRead(acgCanonManifest)),'d8ddddd7b39b6b67ed7e4ca2b4407a47a4470497465f790a67be301ea4dcccd8')
 assert.equal(acgDigest(acgHistoricalRead(BSDC_MANIFEST_CONTINUITY.testPath)),BSDC_MANIFEST_CONTINUITY.testSha256)
-const acgAuthorityRef='refs/remotes/origin/main'
+const acgAuthorityRef=HISTORICAL_GOVERNANCE_COHORT
 const acgAuthorityRead=p=>acgCanonHistory(acgAuthorityRef,p)
 const assertAcgAuthority=()=>{
  const [read]=legacyManifestContinuityViews(acgAuthorityRead,acgCanonHistory)
