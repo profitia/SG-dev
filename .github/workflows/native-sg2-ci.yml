@@ -195,7 +195,9 @@ jobs:
 
   publish-native-result:
     # Separate clean runner. Only GitHub's own job result and live commit
-    # identity can produce a required native commit status.
+    # identity can produce a required native commit status. GitHub Actions
+    # records PR checks on the head SHA; strict up-to-date branch protection
+    # plus exact merge-parent verification binds this status to its tested base.
     needs: native-development-qualification
     if: ${{ always() && github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
@@ -204,7 +206,7 @@ jobs:
       pull-requests: read
       statuses: write
     steps:
-      - name: Publish actual result for the live test merge (never for another head)
+      - name: Publish actual head status after verifying the live exact test merge
         env:
           GH_TOKEN: ${{ github.token }}
           MERGE: ${{ needs.native-development-qualification.outputs.merge }}
@@ -220,6 +222,11 @@ jobs:
           gh api "$repo/git/commits/$MERGE" | jq -e --arg merge "$MERGE" --arg base "$GITHUB_SHA" --arg head "$head" 'select(.sha==$merge and [.parents[].sha]==[$base,$head])' >/dev/null
           state=failure
           [[ "$RESULT" != success ]] || state=success
-          gh api -X POST "$repo/statuses/$MERGE" -f state="$state" -f context=sgdev-native-sg2 \
-            -f description="Actual isolated SG2 technical suite: $RESULT" \
+          # A status on the temporary merge commit would switch GitHub to its
+          # merge-commit status selection, although native PR checks are on HEAD.
+          # Publish at that same HEAD only after proving the actual tested merge.
+          # Strict current-base protection requires a new head after main moves.
+          printf 'Verified PR head %s, base %s, test merge %s; actual suite %s\n' "$head" "$GITHUB_SHA" "$MERGE" "$RESULT"
+          gh api -X POST "$repo/statuses/$head" -f state="$state" -f context=sgdev-native-sg2 \
+            -f description="Actual isolated SG2: $RESULT; test merge ${MERGE:0:12}" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
