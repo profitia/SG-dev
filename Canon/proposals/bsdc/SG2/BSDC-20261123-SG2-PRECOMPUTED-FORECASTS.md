@@ -685,6 +685,8 @@ Razem 80/80 miesięcznych Current, 40/40 dziennych Current, **74/80** miesięczn
 
 **T03/T04 i portfel.** [Preview 3671](https://improved-zebra-r4jj9q55w56jcx9wx-3671.app.github.dev/) na istniejącym Codespace ponownie PRIVATE, nasłuch lokalny, HTTPS rzeczywiście po odświeżeniu wyświetla formularz Clerk Development. Brak zwykłej autoryzowanej sesji HUMAN, pełnego Finder Current + Verification, potwierdzenia świeżości, izolacji i P95; historyczne 5,22 s nie spełnia 3 s. Nie obliczano ani nie odpytywano ponownie bez zmiany wejść: zachowano portfel 10 historii, 80/80 miesięcznych Current, 40/40 dziennych Current, 74/80 miesięcznych Verification (6 braków HRC), 160/160 dziennych kombinacji model×horyzont; dane wymagają oceny świeżości. Nie zastępować HRC innym instrumentem. T02 RUNNING, T03/T04 i DEC09/10 nieodebrane, istniejące PMOS/PHR GSL rozliczone, finalne T02 PMOS/PHR/MEMOROS niezamknięte przed rzeczywistym rezultatem. E2 pozostaje NO-GO.
 
+**Integralność publikacji dowodu:** transport R2 na branch dokumentacji podpisany. REST commit dokumentacyjny `b2d0c3f1344603be96e380df3e98a3cc6aa83d61` zwrócił `unsigned`; zachowany jawnie w historii, bez merge lub bypass. Dokładny podpisany następca tej samej Karty aktualizuje wyłącznie dowody; zwykła kwalifikacja i kontrola wymagane przed ewentualną integracją.
+
 ---
 
 **STATUS:** `CARD_1.0 / OWNER_APPROVED / PUBLISHED / FINAL / DEVELOPMENT_ONLY / E1_PARTIAL / E2_NOT_AUTHORIZED`.
