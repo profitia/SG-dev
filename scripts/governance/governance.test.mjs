@@ -10,7 +10,11 @@ import './platform-source-hub-foundation.test.mjs'
 
 import { validateGovernanceManifest } from './validate-governance-manifest.mjs'
 import { compareProviderSnapshot, loadEnvironmentTopology, resolveEnvironmentProfile, validateEnvironmentTopology } from './environment-profile.mjs'
-import { runGovernancePreflight, f3PrivateRouteModelCommitment, f3PrivateRouteModelRulesDigest, evaluateF3PrivateRouteModel } from './governance-preflight.mjs'
+import {
+  runGovernancePreflight, f3PrivateRouteModelCommitment, f3PrivateRouteModelRulesDigest,
+  generateF3ModelNonce, f3PrivateRouteModelManifest, parseF3PrivateRouteModelManifest,
+  f3PrivateRouteModelReceiptTemplateDigest, f3PrivateRouteModelReceiptPlan, f3PrivateRouteModelWriteIntent, evaluateF3PrivateRouteModel,
+} from './governance-preflight.mjs'
 import { createHash } from 'node:crypto'
 import { resolveHistoricalProjectProfile, resolveProjectProfile } from './project-profile.mjs'
 import { resolveProjectRouting, validateProjectBoundaryPolicy } from './routing-engine.mjs'
@@ -864,67 +868,119 @@ test('synthetic preflight still rejects an actually stale code baseline and a di
 
 // SYNTHETIC ONLY. No target repository, actual actor, Card, credential, policy
 // commitment or live API appears here. Model results never authorize a write.
-function syntheticF3Model() {
+function syntheticF3Model({ requiredApprovals = 2, reuseNewReviewer = false, approveCount = 2 } = {}) {
   const digest = bytes => createHash('sha256').update(bytes).digest('hex')
   const blob = bytes => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
+  const ref = label => digest(`synthetic:${label}`)
   const source = Buffer.from('synthetic frozen content\n')
-  const receiptBytes = Buffer.concat([source, Buffer.from('synthetic receipt only\n')])
-  const rules = {effective:true,allowInitialCreation:true,requirePullRequest:true,requiredApprovals:1,
+  const rules = {effective:true,allowInitialCreation:true,requirePullRequest:true,requiredApprovals,
     dismissStaleReviews:true,requireLatestPushApproval:true,noForcePush:true,noDeletion:true,
-    linearHistory:false,allowMergeCommit:true,bypassActors:[]}
+    linearHistory:false,allowMergeCommit:true,bypassActors:[],requireBranchesUpToDate:true,requiredChecks:[['synthetic-check','109']]}
   const publicationRules={...rules,allowInitialCreation:false}
-  const tuple = {schemaVersion:'1.0',nonce:'f'.repeat(64),profile:'ARCHITECTURE',taskId:'SYNTHETIC-F3-TASK',
+  const tuple = {schemaVersion:'2.0',nonce:Buffer.from(Array.from({length:32},(_,i)=>i)).toString('hex'),profile:'ARCHITECTURE',taskId:'SYNTHETIC-F3-TASK',
     initiativeId:'SYNTHETIC-INITIATIVE',stage:'F3',environment:'development',repositoryOwner:'example-fixture',
     repositoryName:'synthetic-private',repositoryId:'101',organizationId:'102',installationId:'103',
     visibility:'private',branch:'main',target:'Canon/proposals/bsdc/ARCHITECTURE/SYNTHETIC-INITIATIVE.md',
-    sourceSha256:digest(source),sourceByteLength:source.length,receiptSha256:digest(receiptBytes),receiptByteLength:receiptBytes.length,
+    sourceSha256:digest(source),sourceByteLength:source.length,receiptTemplateSha256:f3PrivateRouteModelReceiptTemplateDigest(),
     rootCommit:'1'.repeat(40),frozenHeadCommit:'2'.repeat(40),frozenBranch:'synthetic/frozen',receiptBranch:'synthetic/receipt',
-    initialNativeRulesSha256:f3PrivateRouteModelRulesDigest(rules),publicationNativeRulesSha256:f3PrivateRouteModelRulesDigest(publicationRules),writerActor:['user','104'],reviewerActor:['user','105'],
-    oldReaderActor:['installation','103'],newReaderActor:['user','106'],legacyActor:['user','107'],approvalRef:'a'.repeat(64),
-    validFrom:'2001-01-01T00:00:00.000Z',validUntil:'2001-01-02T00:00:00.000Z'}
+    initialNativeRulesSha256:f3PrivateRouteModelRulesDigest(rules),publicationNativeRulesSha256:f3PrivateRouteModelRulesDigest(publicationRules),
+    writerActor:['user','104'],reviewerActors:[['user','105'],['user','108'],['user','110']],
+    oldReaderActor:['installation','103'],newReaderActor:reuseNewReviewer?['user','105']:['user','106'],legacyActor:['user','107'],
+    writerCredentialRef:ref('writer'),reviewerCredentialRefs:[ref('reviewer1'),ref('reviewer2'),ref('reviewer3')],
+    oldReaderCredentialRef:ref('old'),newReaderCredentialRef:ref(reuseNewReviewer?'reviewer1':'new'),
+    approvalRef:ref('owner-approved'),validFrom:'2001-01-01T00:00:00.000Z',validUntil:'2001-01-02T00:00:00.000Z'}
   const commitment=f3PrivateRouteModelCommitment(tuple)
   const now='2001-01-01T12:00:00.000Z'
-  const writerAt='2001-01-01T02:00:00.000Z'
-  const reviewAt='2001-01-01T01:00:00.000Z'
+  const at=h=>`2001-01-01T${String(h).padStart(2,'0')}:00:00.000Z`
   const entry = bytes => ({path:tuple.target,mode:'100644',type:'blob',bytes,blob:blob(bytes)})
   const root={oid:tuple.rootCommit,parents:[],entries:[]}
   const frozenHead={oid:tuple.frozenHeadCommit,parents:[root.oid],entries:[entry(source)]}
   const frozen={oid:'3'.repeat(40),parents:[root.oid,frozenHead.oid],entries:[entry(source)]}
-  const receiptHead={oid:'4'.repeat(40),parents:[frozen.oid],entries:[entry(receiptBytes)]}
-  const receipt={oid:'5'.repeat(40),parents:[frozen.oid,receiptHead.oid],entries:[entry(receiptBytes)]}
-  const proof=(actor,action,oid,ref,observedAt=writerAt)=>({actor,action,oid,proofRef:ref.repeat(64),observedAt,repositoryId:tuple.repositoryId,commitment})
-  const read=(context,commit,ref)=>({...proof(context==='OLD'?tuple.oldReaderActor:tuple.newReaderActor,`READ_${context}`,commit.oid,ref,'2001-01-01T03:00:00.000Z'),
-    context,permission:context==='OLD'?'read':'write',organizationControlledScope:context==='OLD',sharedOwnerCredential:false,target:tuple.target,blob:commit.entries[0].blob,sha256:digest(commit.entries[0].bytes),byteLength:commit.entries[0].bytes.length})
-  const pr=(branch,base,head,merge,merged)=>({number:branch===tuple.frozenBranch?1:2,repositoryId:tuple.repositoryId,
-    baseRef:'main',headRef:branch,baseOid:base.oid,headOid:head.oid,author:tuple.writerActor,
-    allChecksObserved:true,checksPassed:true,review:{decision:'APPROVED',actor:tuple.reviewerActor,headOid:head.oid,
-      observedAt:reviewAt,latestReviewablePushApproved:true,proofRef:'b'.repeat(64)},
-    state:merged?'MERGED':'OPEN',mergeOid:merged?merge.oid:null,mergedBy:merged?tuple.writerActor:null,mergedAt:merged?writerAt:null})
-  const history=[proof(tuple.writerActor,'CREATE_ROOT',root.oid,'1'),proof(tuple.writerActor,'CREATE_FROZEN_BRANCH',frozenHead.oid,'2'),
-    proof(tuple.writerActor,'MERGE_FROZEN',frozen.oid,'3'),proof(tuple.writerActor,'CREATE_RECEIPT_BRANCH',receiptHead.oid,'4'),
-    proof(tuple.writerActor,'MERGE_RECEIPT',receipt.oid,'5')]
+  const proof=(actor,credentialRef,action,oid,label,h)=>({actor,credentialRef,action,oid,proofRef:ref(label),observedAt:at(h),repositoryId:tuple.repositoryId,commitment,
+    authenticatedActorAndScopeAtEvent:true,credentialScopeProofRef:ref(`scope-at-event-${label}`)})
+  const reviewerProofs=(action,oid,label,h)=>tuple.reviewerActors.slice(0,approveCount).map((a,i)=>proof(a,tuple.reviewerCredentialRefs[i],action,oid,`${label}-${i}`,h))
+  const read=(context,commit,h)=>{const old=context==='OLD';return {
+    ...proof(old?tuple.oldReaderActor:tuple.newReaderActor,old?tuple.oldReaderCredentialRef:tuple.newReaderCredentialRef,
+      `READ_${context}`,commit.oid,`read-${context}-${commit.oid}`,h),
+    context,target:tuple.target,blob:commit.entries[0].blob,sha256:digest(commit.entries[0].bytes),byteLength:commit.entries[0].bytes.length}}
+  const denied=(commit,h)=>({repositoryId:tuple.repositoryId,commitment,oid:commit.oid,actor:tuple.legacyActor,target:tuple.target,
+    action:'LEGACY_DENIED',actualAuthenticatedLegacyContext:true,httpStatus:404,accessGranted:false,proofRef:ref(`legacy-${commit.oid}`),observedAt:at(h)})
+  const pr=(branch,base,head,merge,merged)=>{const number=branch===tuple.frozenBranch?1:2; const reviewAt=number===1?4:9; return {
+    number,repositoryId:tuple.repositoryId,baseRepositoryId:tuple.repositoryId,headRepositoryId:tuple.repositoryId,
+    baseRef:'main',headRef:branch,baseOid:base.oid,headOid:head.oid,headBaseUpToDate:true,author:tuple.writerActor,authorCredentialRef:tuple.writerCredentialRef,
+    allChecksObserved:true,allReviewsObserved:true,effectiveReviewDecision:'APPROVED',nativeMergeBlockers:[],
+    effectiveMergeability:'MERGEABLE',effectiveDecisionObservedAt:merged?at(number===1?5:10):now,
+    checks:[{name:'synthetic-check',appId:'109',repositoryId:tuple.repositoryId,prNumber:number,headOid:head.oid,conclusion:'SUCCESS',proofRef:ref(`check-${number}`),observedAt:at(reviewAt)}],
+    reviews:reviewerProofs('APPROVE_PR',head.oid,`review-${number}`,reviewAt).map(p=>({...p,decision:'APPROVED',prNumber:number,
+      baseRepositoryId:tuple.repositoryId,headRepositoryId:tuple.repositoryId,latestReviewablePushApproved:true,dismissed:false})),
+    state:merged?'MERGED':'OPEN',mergeOid:merged?merge.oid:null,mergedBy:merged?tuple.writerActor:null,
+    mergedByCredentialRef:merged?tuple.writerCredentialRef:null,mergedAt:merged?at(number===1?5:10):null}}
+  const frozenPr=pr(tuple.frozenBranch,root,frozenHead,frozen,true)
+  const frozenReads=[read('OLD',frozen,6),read('NEW',frozen,6)]
+  const frozenLegacyDenied=denied(frozen,6)
+  const receiptPlan=f3PrivateRouteModelReceiptPlan({tuple,commitment,source,frozen,frozenPr,frozenReads,legacyDenied:frozenLegacyDenied})
+  const receiptHead={oid:'4'.repeat(40),parents:[frozen.oid],entries:[entry(receiptPlan.bytes)]}
+  const receipt={oid:'5'.repeat(40),parents:[frozen.oid,receiptHead.oid],entries:[entry(receiptPlan.bytes)]}
+  const receiptApprovals=reviewerProofs('APPROVE_RECEIPT',receiptHead.oid,'receipt-approved',7)
+    .map(p=>({...p,receiptCommitment:receiptPlan.commitment,receiptSha256:receiptPlan.sha256}))
+  const credentials=[]
+  const scope=(credentialRef,actor,role)=>({ref:credentialRef,actor,organizationId:tuple.organizationId,installationId:tuple.installationId,
+    repositoryScope:[tuple.repositoryId],completeEffectiveScope:true,organizationControlledScope:true,sharedOwnerCredential:false,
+    observedAt:now,proofRef:ref(`credential-proof-${credentialRef}`),reviewEligible:role==='reviewer',
+    permissions:{metadata:'read',contents:role==='writer'?'write':'read',pullRequests:role==='reader'?'none':'write',other:[]}})
+  credentials.push(scope(tuple.writerCredentialRef,tuple.writerActor,'writer'))
+  for(const [i,a] of tuple.reviewerActors.entries()) credentials.push(scope(tuple.reviewerCredentialRefs[i],a,'reviewer'))
+  credentials.push(scope(tuple.oldReaderCredentialRef,tuple.oldReaderActor,'reader'))
+  if(!reuseNewReviewer) credentials.push(scope(tuple.newReaderCredentialRef,tuple.newReaderActor,'reader'))
   const actions=['CREATE_ROOT','CREATE_FROZEN_BRANCH','MERGE_FROZEN','CREATE_RECEIPT_BRANCH','MERGE_RECEIPT','VERIFY_CLOSED']
-  function input(action) {
-    const index=actions.indexOf(action)
+  function refsAt(i) {
     const heads=[]
-    if(index>=1) heads.push({name:'refs/heads/main',oid:index<3?root.oid:index<5?frozen.oid:receipt.oid})
-    if(index===2) heads.push({name:`refs/heads/${tuple.frozenBranch}`,oid:frozenHead.oid})
-    if(index===4) heads.push({name:`refs/heads/${tuple.receiptBranch}`,oid:receiptHead.oid})
+    if(i>=1) heads.push({name:'refs/heads/main',oid:i<3?root.oid:i<5?frozen.oid:receipt.oid})
+    if(i===2) heads.push({name:`refs/heads/${tuple.frozenBranch}`,oid:frozenHead.oid})
+    if(i===4) heads.push({name:`refs/heads/${tuple.receiptBranch}`,oid:receiptHead.oid})
+    return heads
+  }
+  const history=[]
+  const executedOids=[root.oid,frozenHead.oid,frozen.oid,receiptHead.oid,receipt.oid]
+  const targetOids=[root.oid,frozenHead.oid,frozenHead.oid,receiptHead.oid,receiptHead.oid]
+  const executedAt=[2,3,5,8,10]
+  const intentAt=i=>f3PrivateRouteModelWriteIntent({commitment,action:actions[i],refs:refsAt(i),
+    rulesSha256:i===0?tuple.initialNativeRulesSha256:tuple.publicationNativeRulesSha256,
+    previousProofRef:i===0?null:history[i-1].proofRef,targetOid:targetOids[i],prNumber:i===2?1:i===4?2:null,
+    receiptCommitment:i>=3?receiptPlan.commitment:null})
+  for(let i=0;i<5;i++) history.push({...proof(tuple.writerActor,tuple.writerCredentialRef,actions[i],executedOids[i],`event-${i}`,executedAt[i]),
+    beforeRefs:refsAt(i),previousProofRef:i===0?null:history[i-1].proofRef,atomicConsumed:true,atomicReceiptRef:ref(`atomic-receipt-${i}`),intentDigest:intentAt(i)})
+  function input(action) {
+    const i=actions.indexOf(action)
+    const claim=i<5?{intentDigest:intentAt(i),mode:action.startsWith('MERGE_')?'MERGE_IF_EXACT_BASE_AND_HEAD':'CREATE_IF_ABSENT',
+      atomicScopeVerified:true,unconsumed:true,proofRef:ref(`atomic-claim-${i}`),observedAt:now}:null
     return {tuple,commitment,now,action,observation:{repository:{id:tuple.repositoryId,owner:tuple.repositoryOwner,name:tuple.repositoryName,
       ownerId:tuple.organizationId,installationId:tuple.installationId,visibility:'private',defaultBranch:'main'},
-      authenticatedWriter:tuple.writerActor,writerCanPush:true,completeProviderRead:true,stableProviderRead:true,
-      nativeRules:index===0?rules:publicationRules,refs:heads,root,rootProof:proof(tuple.reviewerActor,'CREATE_ROOT',root.oid,'c',reviewAt),
-      completeOperationHistory:true,operationHistory:history.slice(0,index),frozenHead,frozen,receiptHead,receipt,
-      frozenPr:pr(tuple.frozenBranch,root,frozenHead,frozen,index>=3),receiptPr:pr(tuple.receiptBranch,frozen,receiptHead,receipt,index>=5),
-      frozenReads:[read('OLD',frozen,'d'),read('NEW',frozen,'e')],receiptReads:[read('OLD',receipt,'6'),read('NEW',receipt,'7')]}}
+      authenticatedWriter:tuple.writerActor,authenticatedWriterCredentialRef:tuple.writerCredentialRef,writerCanPush:true,completeProviderRead:true,stableProviderRead:true,providerObservedAt:now,nativeRulesObservedAt:now,
+      credentials,nativeRules:i===0?rules:publicationRules,initialRules:rules,publicationRules,refs:refsAt(i),root,
+      rootProofs:reviewerProofs('CREATE_ROOT',root.oid,'root-approved',1).map(p=>({...p,rulesSha256:tuple.initialNativeRulesSha256})),
+      completeOperationHistory:true,operationHistory:history.slice(0,i),atomicIntent:claim,frozenHead,frozen,receiptHead,receipt,receiptApprovals,
+      frozenPr:pr(tuple.frozenBranch,root,frozenHead,frozen,i>=3),receiptPr:pr(tuple.receiptBranch,frozen,receiptHead,receipt,i>=5),
+      frozenReads,frozenLegacyDenied,receiptReads:[read('OLD',receipt,11),read('NEW',receipt,11)],receiptLegacyDenied:denied(receipt,11)}}
   }
-  return {input,actions,tuple,source,commitment}
+  return {input,actions,tuple,source,commitment,receiptPlan}
 }
 
-test('synthetic F3 model: exact ordered commitment and all one-use transitions; close is readback-only', () => {
+test('synthetic F3 model: canonical manifest, CSPRNG nonce and all exact ordered stages; close is readback-only', () => {
   const model=syntheticF3Model()
   const reordered=Object.fromEntries(Object.entries(model.tuple).reverse())
   assert.equal(f3PrivateRouteModelCommitment(reordered),model.commitment)
+  const manifest=f3PrivateRouteModelManifest(model.tuple)
+  assert.deepEqual(parseF3PrivateRouteModelManifest(manifest),model.tuple)
+  for(const bytes of [Buffer.concat([manifest,Buffer.from(' ')]),Buffer.concat([Buffer.from([0xef,0xbb,0xbf]),manifest]),
+    Buffer.concat([manifest,Buffer.from([0xff])]),Buffer.from(JSON.stringify([...JSON.parse(manifest),'extra'])),
+    Buffer.from(JSON.stringify(model.tuple)),Buffer.from('{"schemaVersion":"2.0","schemaVersion":"2.0"}')]) {
+    assert.equal(parseF3PrivateRouteModelManifest(bytes),null)
+  }
+  for(const nonce of ['0'.repeat(64),'f'.repeat(64), '01'.repeat(32)]) assert.equal(f3PrivateRouteModelCommitment({...model.tuple,nonce}),null)
+  const first=generateF3ModelNonce(),second=generateF3ModelNonce()
+  assert.match(first,/^[0-9a-f]{64}$/);assert.notEqual(first,second)
+  assert.notEqual(f3PrivateRouteModelCommitment({...model.tuple,nonce:first}),model.commitment)
   for(const action of model.actions) {
     const result=evaluateF3PrivateRouteModel(model.input(action))
     assert.deepEqual(result,action==='VERIFY_CLOSED'?{verdict:'MODEL_READBACK_ONLY',action,writeAuthorized:false}:{verdict:'MODEL_QUALIFIED',action},action)
@@ -932,36 +988,90 @@ test('synthetic F3 model: exact ordered commitment and all one-use transitions; 
   }
 })
 
-test('synthetic F3 model: tuple, actor, window, provider truth and native protection fail closed', () => {
-  const mutations=[
+test('synthetic F3 model: actual thresholds, eligible independent actors and native check identities are binding', () => {
+  const model=syntheticF3Model({requiredApprovals:3,approveCount:2})
+  assert.equal(evaluateF3PrivateRouteModel(model.input('CREATE_ROOT')).verdict,'MODEL_BLOCKED')
+  assert.equal(evaluateF3PrivateRouteModel(syntheticF3Model({requiredApprovals:3,approveCount:3}).input('MERGE_FROZEN')).verdict,'MODEL_QUALIFIED')
+  const cases=[
+    ['CREATE_ROOT',v=>v.observation.rootProofs.pop()],
+    ['CREATE_ROOT',v=>v.observation.rootProofs[1]=v.observation.rootProofs[0]],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews.pop()],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[1]={...v.observation.frozenPr.reviews[0],proofRef:'9'.repeat(64)}],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].actor=v.tuple.writerActor],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].actor=['user','999']],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].credentialRef=v.tuple.writerCredentialRef],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].authenticatedActorAndScopeAtEvent=false],
+    ['MERGE_FROZEN',v=>delete v.observation.frozenPr.reviews[0].credentialScopeProofRef],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].oid='9'.repeat(40)],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].prNumber=2],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].baseRepositoryId='999'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].headRepositoryId='999'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].dismissed=true],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].latestReviewablePushApproved=false],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.allChecksObserved=false],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.allReviewsObserved=false],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.effectiveReviewDecision='CHANGES_REQUESTED'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.nativeMergeBlockers.push('UNRESOLVED_CHANGE_REQUEST')],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.effectiveMergeability='BLOCKED'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.effectiveDecisionObservedAt='2001-01-01T04:00:00.000Z'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.checks.pop()],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.checks[0].appId='999'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.checks[0].headOid='9'.repeat(40)],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.checks[0].conclusion='FAILURE'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.baseRepositoryId='999'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.headRepositoryId='999'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.baseOid='9'.repeat(40)],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.headBaseUpToDate=false],
+    ['MERGE_FROZEN',v=>v.observation.credentials.find(c=>c.ref===v.tuple.reviewerCredentialRefs[0]).reviewEligible=false],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.receiptApprovals.pop()],
+  ]
+  for(const [i,[action,mutate]] of cases.entries()) {const v=syntheticF3Model().input(action);mutate(v);assert.equal(evaluateF3PrivateRouteModel(v).verdict,'MODEL_BLOCKED',`case ${i}`)}
+})
+
+test('synthetic F3 model: tuple, provider truth, native protection and all credential scopes fail closed', () => {
+  const cases=[
     v=>v.tuple.nonce='e'.repeat(64),v=>v.tuple.repositoryId='999',v=>v.tuple.installationId='999',
     v=>v.tuple.target='../outside',v=>v.tuple.stage='E1',v=>v.tuple.profile='SG2',v=>v.tuple.extra=true,
-    v=>v.tuple.sourceByteLength++,v=>v.tuple.sourceSha256='0'.repeat(64),v=>v.tuple.receiptSha256='0'.repeat(64),
-    v=>v.tuple.reviewerActor=v.tuple.writerActor,v=>v.tuple.oldReaderActor=v.tuple.legacyActor,
+    v=>v.tuple.sourceByteLength++,v=>v.tuple.sourceSha256='0'.repeat(64),v=>v.tuple.receiptTemplateSha256='0'.repeat(64),
+    v=>v.tuple.reviewerActors[0]=v.tuple.writerActor,v=>v.tuple.oldReaderActor=v.tuple.legacyActor,
     v=>v.tuple.newReaderActor=v.tuple.legacyActor,v=>v.tuple.visibility='public',v=>v.tuple.branch='other',
+    v=>v.tuple.reviewerCredentialRefs[0]=v.tuple.writerCredentialRef,v=>v.tuple.oldReaderCredentialRef=v.tuple.writerCredentialRef,
     v=>v.now='2001-01-02T00:00:00.000Z',v=>v.now='2000-12-31T23:59:59.999Z',v=>v.commitment=null,
     v=>v.observation.repository.id='999',v=>v.observation.repository.ownerId='999',
     v=>v.observation.repository.installationId='999',v=>v.observation.repository.visibility='public',
     v=>v.observation.authenticatedWriter=['user','999'],v=>v.observation.writerCanPush=false,
+    v=>v.observation.authenticatedWriterCredentialRef=v.tuple.oldReaderCredentialRef,
     v=>v.observation.completeProviderRead=false,v=>v.observation.stableProviderRead=false,
+    v=>v.observation.providerObservedAt='2001-01-01T01:00:00.000Z',v=>v.observation.nativeRulesObservedAt='2001-01-01T01:00:00.000Z',
+    v=>v.observation.credentials[0].observedAt='2001-01-01T01:00:00.000Z',
     v=>v.observation.nativeRules.bypassActors=['fixture'],v=>v.observation.nativeRules.linearHistory=true,
     v=>delete v.observation.nativeRules.noForcePush,v=>v.observation.nativeRules.requiredApprovals=0,
     v=>v.observation.nativeRules.requireLatestPushApproval=false,v=>v.observation.nativeRules.noDeletion=false,
     v=>v.observation.nativeRules.allowInitialCreation=false,
-    v=>v.observation.rootProof.actor=v.tuple.writerActor,v=>v.observation.rootProof.commitment='0'.repeat(64),
+    v=>v.observation.nativeRules.requireBranchesUpToDate=false,v=>v.observation.nativeRules.requiredChecks=[],
+    v=>v.observation.rootProofs[0].actor=v.tuple.writerActor,v=>v.observation.rootProofs[0].commitment='0'.repeat(64),
     v=>v.observation.root.entries.push({path:'synthetic-extra'}),v=>v.observation.root.parents.push('0'.repeat(40)),
     v=>v.observation.completeOperationHistory=false,
+    v=>v.observation.credentials.pop(),v=>v.observation.credentials[0].permissions.contents='read',
+    v=>v.observation.credentials[0].repositoryScope.push('999'),v=>v.observation.credentials[0].organizationId='999',
+    v=>v.observation.credentials[0].installationId='999',v=>v.observation.credentials[0].actor=['user','999'],
+    v=>v.observation.credentials[0].completeEffectiveScope=false,v=>v.observation.credentials[0].permissions.other.push('admin'),
+    v=>v.observation.credentials.find(c=>c.ref===v.tuple.oldReaderCredentialRef).permissions.contents='write',
+    v=>v.observation.credentials.find(c=>c.ref===v.tuple.newReaderCredentialRef).sharedOwnerCredential=true,
+    v=>v.observation.credentials.find(c=>c.ref===v.tuple.newReaderCredentialRef).organizationControlledScope=false,
+    v=>v.observation.credentials.find(c=>c.ref===v.tuple.newReaderCredentialRef).repositoryScope=['999'],
   ]
-  for(const [index,mutate] of mutations.entries()) {
-    const input=syntheticF3Model().input('CREATE_ROOT');mutate(input)
-    assert.equal(evaluateF3PrivateRouteModel(input).verdict,'MODEL_BLOCKED',`case ${index}`)
-  }
+  for(const [i,mutate] of cases.entries()){const v=syntheticF3Model().input('CREATE_ROOT');mutate(v);assert.equal(evaluateF3PrivateRouteModel(v).verdict,'MODEL_BLOCKED',`case ${i}`)}
 })
 
-test('synthetic F3 model: rejects replay, unexpected refs, content changes, self-review and bad readback', () => {
+test('synthetic F3 model: exact state, chained atomic consumption, replay, and readbacks fail closed', () => {
   const cases=[
     ['CREATE_ROOT',v=>v.observation.refs.push({name:'refs/heads/main',oid:v.tuple.rootCommit})],
     ['CREATE_ROOT',v=>v.observation.refs.push({name:'refs/tags/extra',oid:v.tuple.rootCommit})],
+    ['CREATE_ROOT',v=>v.observation.atomicIntent.unconsumed=false],
+    ['CREATE_ROOT',v=>v.observation.atomicIntent.observedAt='2001-01-01T01:00:00.000Z'],
+    ['CREATE_ROOT',v=>v.observation.atomicIntent.atomicScopeVerified=false],
+    ['CREATE_ROOT',v=>v.observation.atomicIntent.mode='OTHER'],
     ['CREATE_FROZEN_BRANCH',v=>v.observation.operationHistory.push({...v.observation.operationHistory[0]})],
     ['CREATE_FROZEN_BRANCH',v=>v.observation.refs[0].oid='9'.repeat(40)],
     ['CREATE_FROZEN_BRANCH',v=>v.observation.frozenHead.entries.push({path:'extra'})],
@@ -969,47 +1079,65 @@ test('synthetic F3 model: rejects replay, unexpected refs, content changes, self
     ['CREATE_FROZEN_BRANCH',v=>v.observation.frozenHead.entries[0].bytes=Buffer.from('different')],
     ['CREATE_FROZEN_BRANCH',v=>v.observation.frozenHead.entries[0].blob='9'.repeat(40)],
     ['CREATE_FROZEN_BRANCH',v=>v.observation.frozenHead.parents=[]],
-    ['MERGE_FROZEN',v=>v.observation.frozenPr.review.actor=v.tuple.writerActor],
-    ['MERGE_FROZEN',v=>v.observation.frozenPr.review.headOid='9'.repeat(40)],
-    ['MERGE_FROZEN',v=>v.observation.frozenPr.allChecksObserved=false],
-    ['MERGE_FROZEN',v=>v.observation.frozenPr.checksPassed=false],
-    ['MERGE_FROZEN',v=>v.observation.frozenPr.baseOid='9'.repeat(40)],
-    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenPr.mergedBy=v.tuple.reviewerActor],
+    ['CREATE_FROZEN_BRANCH',v=>v.observation.operationHistory[0].atomicConsumed=false],
+    ['CREATE_FROZEN_BRANCH',v=>v.observation.atomicIntent.intentDigest=v.observation.operationHistory[0].intentDigest],
+    ['CREATE_FROZEN_BRANCH',v=>v.observation.atomicIntent.proofRef=v.observation.operationHistory[0].atomicReceiptRef],
+    ['MERGE_FROZEN',v=>v.observation.operationHistory[1].previousProofRef='9'.repeat(64)],
+    ['MERGE_FROZEN',v=>v.observation.operationHistory[1].atomicReceiptRef=v.observation.operationHistory[0].atomicReceiptRef],
+    ['MERGE_FROZEN',v=>v.observation.operationHistory[1].beforeRefs[0].oid='9'.repeat(40)],
+    ['MERGE_FROZEN',v=>v.observation.atomicIntent.mode='MERGE_IF_EXACT_HEAD_ONLY'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.number++],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenPr.mergedBy=v.tuple.reviewerActors[0]],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads.pop()],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].actor=v.tuple.legacyActor],
-    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].permission='admin'],
-    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].sharedOwnerCredential=true],
-    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].organizationControlledScope=false],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].credentialRef=v.tuple.writerCredentialRef],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[1].credentialRef=v.tuple.oldReaderCredentialRef],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[1].authenticatedActorAndScopeAtEvent=false],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].sha256='9'.repeat(64)],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].blob='9'.repeat(40)],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].observedAt='2001-01-01T00:00:00.000Z'],
-    ['CREATE_RECEIPT_BRANCH',v=>v.observation.receiptHead.entries[0].bytes=Buffer.from('changed design')],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenLegacyDenied.accessGranted=true],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenLegacyDenied.actualAuthenticatedLegacyContext=false],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.operationHistory[2].observedAt='2001-01-01T04:00:00.000Z'],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenLegacyDenied.actor=v.tuple.writerActor],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.refs.push({name:`refs/heads/${v.tuple.receiptBranch}`,oid:v.observation.receiptHead.oid})],
-    ['MERGE_RECEIPT',v=>v.observation.receiptPr.review.latestReviewablePushApproved=false],
+    ['MERGE_RECEIPT',v=>v.observation.receiptPr.reviews[0].latestReviewablePushApproved=false],
     ['MERGE_RECEIPT',v=>v.observation.refs[1].oid='9'.repeat(40)],
     ['VERIFY_CLOSED',v=>v.observation.receiptReads[0].actor=v.tuple.writerActor],
     ['VERIFY_CLOSED',v=>v.observation.receiptReads[0].proofRef=v.observation.receiptReads[1].proofRef],
     ['VERIFY_CLOSED',v=>v.observation.receipt.parents=[v.observation.frozen.oid]],
     ['VERIFY_CLOSED',v=>v.observation.operationHistory.pop()],
     ['VERIFY_CLOSED',v=>v.action='CREATE_RECEIPT_BRANCH'],
+    ['VERIFY_CLOSED',v=>v.observation.receiptLegacyDenied.httpStatus=200],
   ]
-  for(const [index,[action,mutate]] of cases.entries()) {
-    const input=syntheticF3Model().input(action);mutate(input)
-    assert.equal(evaluateF3PrivateRouteModel(input).verdict,'MODEL_BLOCKED',`case ${index}`)
-  }
+  for(const [i,[action,mutate]] of cases.entries()){const v=syntheticF3Model().input(action);mutate(v);assert.equal(evaluateF3PrivateRouteModel(v).verdict,'MODEL_BLOCKED',`case ${i}`)}
+  // Reuse a formerly valid write request with DURABLY advanced evidence.
+  // An unchanged fabricated snapshot cannot itself demonstrate atomicity.
+  const model=syntheticF3Model()
+  const fresh=model.input('CREATE_FROZEN_BRANCH')
+  const consumed=model.input('MERGE_FROZEN')
+  assert.equal(evaluateF3PrivateRouteModel(fresh).verdict,'MODEL_QUALIFIED')
+  assert.equal(evaluateF3PrivateRouteModel({...fresh,observation:{...consumed.observation,atomicIntent:fresh.observation.atomicIntent}}).verdict,'MODEL_BLOCKED')
 })
 
-test('synthetic F3 model: an independently recommitted changed receipt still must preserve the frozen byte prefix', () => {
-  const input=syntheticF3Model().input('CREATE_RECEIPT_BRANCH')
-  const bytes=Buffer.from('changed frozen text with a similarly long receipt\n')
-  input.tuple.receiptByteLength=bytes.length
-  input.tuple.receiptSha256=createHash('sha256').update(bytes).digest('hex')
-  input.commitment=f3PrivateRouteModelCommitment(input.tuple)
-  const o=input.observation
-  o.receiptHead.entries[0].bytes=bytes
-  o.receiptHead.entries[0].blob=createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
-  for(const proof of [o.rootProof,...o.operationHistory,...o.frozenReads]) proof.commitment=input.commitment
-  assert.deepEqual(evaluateF3PrivateRouteModel(input),{verdict:'MODEL_BLOCKED',reason:'F3_RECEIPT_BYTES_OR_PARENT'})
+test('synthetic F3 model: only canonical status-only suffix, derived after frozen readback and independently reviewed', () => {
+  const model=syntheticF3Model(), plan=model.receiptPlan
+  assert.ok(plan.bytes.subarray(0,model.source.length).equals(model.source))
+  const suffix=plan.bytes.subarray(model.source.length).toString('utf8')
+  assert.match(suffix,/"formalF3": "CONDITIONAL_ON_PROTECTED_RECEIPT_READBACK"/)
+  assert.match(suffix,/"E1": "NO_GO"/);assert.match(suffix,/"E2": "NO_GO"/)
+  assert.doesNotMatch(suffix,/F3 PASS|receiptMergeOid/)
+  const cases=[
+    v=>v.observation.receiptHead.entries[0].bytes=Buffer.from('changed design'),
+    v=>{const e=v.observation.receiptHead.entries[0];e.bytes=Buffer.concat([e.bytes,Buffer.from('changed roadmap\n')]);e.blob=createHash('sha1').update(`blob ${e.bytes.length}\0`).update(e.bytes).digest('hex')},
+    v=>{const e=v.observation.receiptHead.entries[0];e.bytes=Buffer.from(e.bytes.toString().replace('CONDITIONAL_ON_PROTECTED_RECEIPT_READBACK','PASS'));e.blob=createHash('sha1').update(`blob ${e.bytes.length}\0`).update(e.bytes).digest('hex')},
+    v=>v.observation.frozenReads[0].proofRef='9'.repeat(64),
+    v=>v.observation.receiptApprovals[0].receiptCommitment='9'.repeat(64),
+    v=>v.observation.receiptApprovals[0].receiptSha256='9'.repeat(64),
+    v=>v.observation.receiptApprovals[0].observedAt='2001-01-01T04:00:00.000Z',
+    v=>v.observation.receiptApprovals[0].actor=v.tuple.writerActor,
+  ]
+  for(const [i,mutate] of cases.entries()){const v=syntheticF3Model().input('CREATE_RECEIPT_BRANCH');mutate(v);assert.equal(evaluateF3PrivateRouteModel(v).verdict,'MODEL_BLOCKED',`case ${i}`)}
 })
 
 test('synthetic F3 model: explicit production selector cannot activate the model, leak caller data or touch a missing root', () => {
@@ -1021,16 +1149,11 @@ test('synthetic F3 model: explicit production selector cannot activate the model
   assert.equal(JSON.stringify(result).includes('synthetic'),false)
   assert.equal(JSON.stringify(result).includes(synthetic.commitment),false)
   assert.equal(runGovernancePreflight({f3:'yes'}).verdict,'BLOCKED')
+  assert.equal(evaluateF3PrivateRouteModel(null).verdict,'MODEL_BLOCKED')
+  assert.equal(evaluateF3PrivateRouteModel({...synthetic,observation:null}).verdict,'MODEL_BLOCKED')
 })
 
-
-test('synthetic F3 model: existing reviewer may be the explicitly bound NEW reader, no gratuitous extra identity', () => {
-  const input=syntheticF3Model().input('CREATE_RECEIPT_BRANCH')
-  input.tuple.newReaderActor=input.tuple.reviewerActor
-  input.commitment=f3PrivateRouteModelCommitment(input.tuple)
-  const o=input.observation
-  o.frozenReads[1].actor=input.tuple.reviewerActor
-  o.frozenReads[1].permission='write'
-  for(const proof of [o.rootProof,...o.operationHistory,...o.frozenReads]) proof.commitment=input.commitment
+test('synthetic F3 model: a bound reviewer may read in NEW, no gratuitous identity', () => {
+  const input=syntheticF3Model({reuseNewReviewer:true}).input('CREATE_RECEIPT_BRANCH')
   assert.deepEqual(evaluateF3PrivateRouteModel(input),{verdict:'MODEL_QUALIFIED',action:input.action})
 })
