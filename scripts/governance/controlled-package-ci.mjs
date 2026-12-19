@@ -7474,7 +7474,11 @@ export const BSDC_V11_DOCUMENTATION_REVIEW=Object.freeze({"prNumber":1057,"branc
 // Independent, byte-only validation from accepted authority main. Never
 // import the candidate lab helper or read a candidate-side grant.
 const TRUSTED_MANIFEST_LEDGER='Canon/registries/governance-manifest-successors-v1.json'
-const TRUSTED_MANIFEST_MAIN='refs/remotes/origin/main'
+// Immutable last pre-native evidence cohort, for historical source readers only.
+// The live GitHub main and current SDK inputs are checked independently by native CI.
+// A current document edit must never re-authorize this closed historical graph.
+export const HISTORICAL_GOVERNANCE_COHORT='3b9c3a36dd7836e5cf271d4954f7f5ab9938b7e0'
+const TRUSTED_MANIFEST_MAIN=HISTORICAL_GOVERNANCE_COHORT
 function trustedManifestSuccessorAdmission(current,historical,cfg,receipt,actual){
  const ledger=JSON.parse(Buffer.from(historical(TRUSTED_MANIFEST_MAIN,TRUSTED_MANIFEST_LEDGER)).toString('utf8'))
  let main=Buffer.from(historical(TRUSTED_MANIFEST_MAIN,cfg.manifestPath))

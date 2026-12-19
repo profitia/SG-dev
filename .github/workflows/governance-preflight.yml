@@ -129,7 +129,7 @@ jobs:
       - name: Current technical workspace and SDK integrity
         run: |
           node --test scripts/governance/native-package-ci.test.mjs scripts/governance/native-snapshot-ci.test.mjs scripts/governance/development-workspace.test.mjs scripts/governance/development-bridge.test.mjs
-          node --test --test-name-pattern='environment topology|verified topology|active environment|fresh provider snapshots|provider snapshot detects|rejects substitution|project boundary policy' scripts/governance/governance.test.mjs
+          node --test --test-name-pattern='environment topology|verified topology|active environment|fresh provider snapshots|provider snapshot detects|rejects substitution|project boundary policy|native Development preflight|SG2 PMOS applies|registered Architecture respects|synthetic preflight still rejects|canonical code-state gate' scripts/governance/governance.test.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
