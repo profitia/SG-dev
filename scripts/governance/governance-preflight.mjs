@@ -25,6 +25,210 @@ const asIsEvidence = Object.freeze({
   branch: 'architecture/asis-ref-01-publication-20261121',
 })
 
+
+// PREPARATION ONLY. No live authorization has been bound. A future exact,
+// independently reviewed authority-main change must bind the opaque commitment
+// AND an authenticated provider/identity/protection evidence adapter. Neither a
+// CLI argument, environment variable nor synthetic model input is that adapter.
+// This does not alter the previous AS-IS exception or any established profile.
+const PRIVATE_F3_ROUTE_COMMITMENT = null
+const F3_DOMAIN = 'profitia.private-f3.route-model.v1'
+const F3_TUPLE_KEYS = Object.freeze([
+  'schemaVersion', 'nonce', 'profile', 'taskId', 'initiativeId', 'stage', 'environment',
+  'repositoryOwner', 'repositoryName', 'repositoryId', 'organizationId', 'installationId',
+  'visibility', 'branch', 'target', 'sourceSha256', 'sourceByteLength', 'receiptSha256', 'receiptByteLength',
+  'rootCommit', 'frozenHeadCommit', 'frozenBranch', 'receiptBranch', 'initialNativeRulesSha256', 'publicationNativeRulesSha256',
+  'writerActor', 'reviewerActor', 'oldReaderActor', 'newReaderActor', 'legacyActor',
+  'approvalRef', 'validFrom', 'validUntil',
+])
+const F3_RULE_KEYS = Object.freeze([
+  'effective', 'allowInitialCreation', 'requirePullRequest', 'requiredApprovals',
+  'dismissStaleReviews', 'requireLatestPushApproval', 'noForcePush', 'noDeletion',
+  'linearHistory', 'allowMergeCommit', 'bypassActors',
+])
+const F3_ACTIONS = Object.freeze([
+  'CREATE_ROOT', 'CREATE_FROZEN_BRANCH', 'MERGE_FROZEN',
+  'CREATE_RECEIPT_BRANCH', 'MERGE_RECEIPT', 'VERIFY_CLOSED',
+])
+const hex = (v, length) => typeof v === 'string' && v.length === length && /^[0-9a-f]+$/.test(v)
+const numericId = (v) => typeof v === 'string' && /^[1-9][0-9]{0,20}$/.test(v)
+const safeId = (v) => typeof v === 'string' && /^[A-Z0-9][A-Z0-9_-]{0,159}$/.test(v)
+const slugPart = (v) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(v) && !v.includes('..') && !v.endsWith('.')
+const branchPart = (v) => typeof v === 'string' && v.length <= 160 && v.split('/').every(part => slugPart(part) && !part.endsWith('.lock'))
+const exactKeys = (value, keys) => value !== null && typeof value === 'object' && !Array.isArray(value)
+  && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key))
+const actor = (value) => Array.isArray(value) && value.length === 2
+  && ['user', 'installation'].includes(value[0]) && numericId(value[1])
+const sameActor = (a, b) => actor(a) && actor(b) && a[0] === b[0] && a[1] === b[1]
+const sameList = (a, b) => Array.isArray(a) && a.length === b.length && a.every((v, i) => v === b[i])
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const gitBlobSha = (bytes) => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
+const instant = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v)
+  && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v
+const boundedBytes = (v) => Number.isSafeInteger(v) && v > 0 && v <= 10 * 1024 * 1024
+
+function validF3Tuple(value) {
+  return exactKeys(value, F3_TUPLE_KEYS) && value.schemaVersion === '1.0' && hex(value.nonce, 64)
+    && value.profile === 'ARCHITECTURE' && safeId(value.taskId) && safeId(value.initiativeId)
+    && value.stage === 'F3' && value.environment === 'development'
+    && slugPart(value.repositoryOwner) && slugPart(value.repositoryName)
+    && numericId(value.repositoryId) && numericId(value.organizationId) && numericId(value.installationId)
+    && value.visibility === 'private' && value.branch === 'main'
+    && value.target === `Canon/proposals/bsdc/ARCHITECTURE/${value.initiativeId}.md`
+    && hex(value.sourceSha256, 64) && boundedBytes(value.sourceByteLength)
+    && hex(value.receiptSha256, 64) && boundedBytes(value.receiptByteLength)
+    && value.receiptByteLength > value.sourceByteLength && value.receiptSha256 !== value.sourceSha256
+    && hex(value.rootCommit, 40) && hex(value.frozenHeadCommit, 40) && value.rootCommit !== value.frozenHeadCommit
+    && branchPart(value.frozenBranch) && branchPart(value.receiptBranch)
+    && new Set([value.branch, value.frozenBranch, value.receiptBranch]).size === 3
+    && hex(value.initialNativeRulesSha256, 64) && hex(value.publicationNativeRulesSha256, 64) && hex(value.approvalRef, 64)
+    && [value.writerActor, value.reviewerActor, value.oldReaderActor, value.newReaderActor, value.legacyActor].every(actor)
+    && value.reviewerActor[0] === 'user' && value.legacyActor[0] === 'user'
+    && !sameActor(value.writerActor, value.reviewerActor)
+    && [value.writerActor, value.reviewerActor, value.oldReaderActor, value.newReaderActor].every(a => !sameActor(a, value.legacyActor))
+    && [value.writerActor, value.oldReaderActor, value.newReaderActor].every(a => a[0] !== 'installation' || a[1] === value.installationId)
+    && instant(value.validFrom) && instant(value.validUntil) && Date.parse(value.validFrom) < Date.parse(value.validUntil)
+}
+
+// Fixed field order, explicit domain, private nonce. Only the digest may be
+// proposed for public authority; the manifest itself must not be logged there.
+export function f3PrivateRouteModelCommitment(tuple) {
+  if (!validF3Tuple(tuple)) return null
+  return sha256(JSON.stringify([F3_DOMAIN, ...F3_TUPLE_KEYS.map(key => tuple[key])]))
+}
+
+export function f3PrivateRouteModelRulesDigest(rules) {
+  if (!exactKeys(rules, F3_RULE_KEYS) || rules.effective !== true || typeof rules.allowInitialCreation !== 'boolean'
+    || rules.requirePullRequest !== true || !Number.isSafeInteger(rules.requiredApprovals) || rules.requiredApprovals < 1
+    || rules.dismissStaleReviews !== true || rules.requireLatestPushApproval !== true
+    || rules.noForcePush !== true || rules.noDeletion !== true || rules.linearHistory !== false
+    || rules.allowMergeCommit !== true || !sameList(rules.bypassActors, [])) return null
+  return sha256(JSON.stringify([`${F3_DOMAIN}.rules`, ...F3_RULE_KEYS.map(key => rules[key])]))
+}
+
+// Model only: these structures represent facts an independent authenticated
+// collector would have to establish from complete, fresh provider/Git reads.
+// A caller-supplied object is NOT that collector. This code cannot publish,
+// confer permissions, alter ordinary gates or return a production PASS.
+// In particular no live CLI path invokes the model or accepts its result.
+export function evaluateF3PrivateRouteModel({ tuple, commitment, now, action, observation } = {}) {
+  const blocked = reason => ({ verdict: 'MODEL_BLOCKED', reason })
+  if (!hex(commitment, 64) || f3PrivateRouteModelCommitment(tuple) !== commitment) return blocked('F3_COMMITMENT_MISMATCH')
+  if (!instant(now) || Date.parse(now) < Date.parse(tuple.validFrom) || Date.parse(now) >= Date.parse(tuple.validUntil)) return blocked('F3_AUTHORIZATION_WINDOW')
+  if (!F3_ACTIONS.includes(action)) return blocked('F3_UNKNOWN_ACTION')
+  const o = observation
+  const r = o?.repository
+  if (!r || r.id !== tuple.repositoryId || r.owner !== tuple.repositoryOwner || r.name !== tuple.repositoryName
+    || r.ownerId !== tuple.organizationId || r.installationId !== tuple.installationId || r.visibility !== tuple.visibility
+    || r.defaultBranch !== tuple.branch || !sameActor(o.authenticatedWriter, tuple.writerActor)
+    || o.writerCanPush !== true || o.completeProviderRead !== true || o.stableProviderRead !== true) return blocked('F3_REPOSITORY_OR_ACTOR')
+  // Initial creation is a separate, independently approved provider fact;
+  // the model does not assert that a real provider permits this under PR rules.
+  const expectedRules = action === 'CREATE_ROOT' ? tuple.initialNativeRulesSha256 : tuple.publicationNativeRulesSha256
+  if (f3PrivateRouteModelRulesDigest(o.nativeRules) !== expectedRules
+    || (action === 'CREATE_ROOT' && o.nativeRules.allowInitialCreation !== true)) return blocked('F3_NATIVE_PROTECTION')
+  if (!Array.isArray(o.refs) || o.refs.some(entry => !exactKeys(entry, ['name','oid']) || !hex(entry.oid, 40))
+    || new Set(o.refs.map(entry => entry.name)).size !== o.refs.length) return blocked('F3_REF_INVENTORY')
+  const refs = new Map(o.refs.map(entry => [entry.name, entry.oid]))
+  const allowedRefs = [tuple.branch, tuple.frozenBranch, tuple.receiptBranch].map(ref => `refs/heads/${ref}`)
+  if (o.refs.some(entry => !allowedRefs.includes(entry.name))) return blocked('F3_UNEXPECTED_REF')
+  const [mainRef, frozenRef, receiptRef] = allowedRefs
+  const main = refs.get(mainRef)
+  const frozen = o.frozen
+  const receipt = o.receipt
+  const before = (v) => instant(v) && Date.parse(v) >= Date.parse(tuple.validFrom) && Date.parse(v) <= Date.parse(now)
+  const file = (commit, expected, length) => {
+    if (!commit || !hex(commit.oid, 40) || !Array.isArray(commit.parents) || !Array.isArray(commit.entries) || commit.entries.length !== 1) return null
+    const entry = commit.entries[0]
+    return entry?.path === tuple.target && entry.mode === '100644' && entry.type === 'blob'
+      && Buffer.isBuffer(entry.bytes) && entry.bytes.length === length && sha256(entry.bytes) === expected
+      && entry.blob === gitBlobSha(entry.bytes) ? entry : null
+  }
+  const candidate = (commit, base, expected, length) => file(commit, expected, length) && sameList(commit.parents, [base])
+  const proof = (p, expectedActor, expectedAction, oid) => p?.repositoryId === tuple.repositoryId && p.commitment === commitment
+    && p.action === expectedAction && p.oid === oid && sameActor(p.actor, expectedActor) && hex(p.proofRef, 64) && before(p.observedAt)
+  const root = o.root
+  if (root?.oid !== tuple.rootCommit || !sameList(root.parents, []) || !sameList(root.entries, [])
+    || !proof(o.rootProof, tuple.reviewerActor, 'CREATE_ROOT', tuple.rootCommit)) return blocked('F3_ROOT_OR_INDEPENDENT_PROOF')
+  // Remote refs alone cannot prove single consumption (a deleted candidate
+  // branch could otherwise be recreated). The future collector must establish
+  // complete irreversible event/receipt history and perform native write-time
+  // compare-and-set against the re-read exact ref/PR state, not trust this model.
+  const priorActions = F3_ACTIONS.slice(0, F3_ACTIONS.indexOf(action))
+  const priorOids = [tuple.rootCommit, tuple.frozenHeadCommit, frozen?.oid, o.receiptHead?.oid, receipt?.oid]
+  if (o.completeOperationHistory !== true || !Array.isArray(o.operationHistory)
+    || o.operationHistory.length !== priorActions.length
+    || new Set(o.operationHistory.map(p => p?.proofRef)).size !== priorActions.length
+    || !o.operationHistory.every((p, i) => hex(priorOids[i], 40) && proof(p, tuple.writerActor, priorActions[i], priorOids[i])
+      && (i === 0 || Date.parse(p.observedAt) >= Date.parse(o.operationHistory[i - 1].observedAt)))) return blocked('F3_OPERATION_HISTORY')
+  const pr = (p, head, branch, base, merged, mergedCommit = null) => {
+    if (!p || !Number.isSafeInteger(p.number) || p.number < 1 || p.repositoryId !== tuple.repositoryId
+      || p.baseRef !== tuple.branch || p.headRef !== branch || p.baseOid !== base || p.headOid !== head
+      || !sameActor(p.author, tuple.writerActor) || p.allChecksObserved !== true || p.checksPassed !== true
+      || p.review?.decision !== 'APPROVED' || !sameActor(p.review.actor, tuple.reviewerActor)
+      || p.review.headOid !== head || !before(p.review.observedAt) || p.review.latestReviewablePushApproved !== true
+      || !hex(p.review.proofRef, 64)) return false
+    return merged ? p.state === 'MERGED' && p.mergeOid === mergedCommit?.oid && sameActor(p.mergedBy, tuple.writerActor)
+      && before(p.mergedAt) && Date.parse(p.mergedAt) >= Date.parse(p.review.observedAt)
+      : p.state === 'OPEN' && p.mergeOid === null
+  }
+  const frozenCandidate = candidate(o.frozenHead, tuple.rootCommit, tuple.sourceSha256, tuple.sourceByteLength)
+    && o.frozenHead.oid === tuple.frozenHeadCommit
+  const frozenFile = file(frozen, tuple.sourceSha256, tuple.sourceByteLength)
+  const frozenAccepted = frozenCandidate && frozenFile && sameList(frozen.parents, [tuple.rootCommit, tuple.frozenHeadCommit])
+    && pr(o.frozenPr, tuple.frozenHeadCommit, tuple.frozenBranch, tuple.rootCommit, true, frozen)
+  const reads = (evidence, commit, entry, mergedAt) => Array.isArray(evidence) && evidence.length === 2
+    && new Set(evidence.map(read => read?.proofRef)).size === 2
+    && ['OLD', 'NEW'].every((context, i) => {
+      const p = evidence.find(read => read?.context === context)
+      const expectedActor = i === 0 ? tuple.oldReaderActor : tuple.newReaderActor
+      return proof(p, expectedActor, `READ_${context}`, commit.oid)
+        && (context === 'OLD' ? p.permission === 'read' && p.organizationControlledScope === true && p.sharedOwnerCredential === false
+          : ['read', 'triage', 'write', 'maintain', 'admin'].includes(p.permission))
+        && p.target === tuple.target && p.blob === entry.blob && p.sha256 === sha256(entry.bytes)
+        && p.byteLength === entry.bytes.length && Date.parse(p.observedAt) >= Date.parse(mergedAt)
+    })
+  const allowed = () => ({ verdict: 'MODEL_QUALIFIED', action })
+  const checkFrozenRef = () => !refs.has(frozenRef) || refs.get(frozenRef) === tuple.frozenHeadCommit
+  if (action === 'CREATE_ROOT') return refs.size === 0 ? allowed() : blocked('F3_ROOT_ALREADY_CONSUMED')
+  if (action === 'CREATE_FROZEN_BRANCH') return refs.size === 1 && main === tuple.rootCommit && frozenCandidate
+    ? allowed() : blocked('F3_FROZEN_CREATION_STATE')
+  if (action === 'MERGE_FROZEN') return refs.size === 2 && main === tuple.rootCommit && refs.get(frozenRef) === tuple.frozenHeadCommit
+    && frozenCandidate && pr(o.frozenPr, tuple.frozenHeadCommit, tuple.frozenBranch, tuple.rootCommit, false)
+    ? allowed() : blocked('F3_FROZEN_MERGE_STATE')
+  if (!frozenAccepted || !checkFrozenRef() || !reads(o.frozenReads, frozen, frozenFile, o.frozenPr.mergedAt)) return blocked('F3_FROZEN_READBACK')
+  const receiptHead = o.receiptHead
+  const receiptFile = file(receiptHead, tuple.receiptSha256, tuple.receiptByteLength)
+  // This preparation model chooses an append-only receipt, not a semantic
+  // classifier: separately owner-approved exact receipt bytes must already be
+  // bound. Prefix equality alone does not establish a status-only decision.
+  const receiptCandidate = receiptFile && candidate(receiptHead, frozen.oid, tuple.receiptSha256, tuple.receiptByteLength)
+    && receiptFile.bytes.subarray(0, tuple.sourceByteLength).equals(frozenFile.bytes)
+  if (!receiptCandidate) return blocked('F3_RECEIPT_BYTES_OR_PARENT')
+  if (action === 'CREATE_RECEIPT_BRANCH') return main === frozen.oid && !refs.has(receiptRef)
+    ? allowed() : blocked('F3_RECEIPT_CREATION_STATE')
+  if (action === 'MERGE_RECEIPT') return main === frozen.oid && refs.get(receiptRef) === receiptHead.oid
+    && pr(o.receiptPr, receiptHead.oid, tuple.receiptBranch, frozen.oid, false)
+    ? allowed() : blocked('F3_RECEIPT_MERGE_STATE')
+  const finalFile = file(receipt, tuple.receiptSha256, tuple.receiptByteLength)
+  return main === receipt?.oid && (!refs.has(receiptRef) || refs.get(receiptRef) === receiptHead.oid) && finalFile
+    && finalFile.bytes.subarray(0, tuple.sourceByteLength).equals(frozenFile.bytes)
+    && sameList(receipt.parents, [frozen.oid, receiptHead.oid])
+    && pr(o.receiptPr, receiptHead.oid, tuple.receiptBranch, frozen.oid, true, receipt)
+    && reads(o.receiptReads, receipt, finalFile, o.receiptPr.mergedAt)
+    ? { verdict: 'MODEL_READBACK_ONLY', action, writeAuthorized: false } : blocked('F3_FINAL_READBACK')
+}
+
+// Explicit F3 selectors fail closed before resolving paths, opening a private
+// authorization file, printing provider errors or invoking any external tool.
+// Returning a distinct blocked gate avoids masquerading as ordinary routing.
+function inactivePrivateF3Gate(args) {
+  if (!Object.keys(args).some(key => key === 'f3' || key.startsWith('f3_'))) return null
+  const reason = PRIVATE_F3_ROUTE_COMMITMENT === null ? 'F3_COMMITMENT_NOT_BOUND' : 'F3_TRUSTED_ADAPTER_NOT_QUALIFIED'
+  return { schemaVersion: '3.0', mode: 'development', verdict: 'BLOCKED',
+    gates: { F3_PRIVATE_PUBLICATION_GATE: gate('BLOCKED', reason) }, blockingGates: ['F3_PRIVATE_PUBLICATION_GATE'] }
+}
+
 function parseArgs(argv) {
   const result = { mode: 'development', targets: [], legacyExceptions: [], json: false, ci: false, offline: false, allowDirty: false, requireBegin: false, skipRuntime: false, checkEstate: false }
   for (let index = 0; index < argv.length; index += 1) {
@@ -104,6 +308,8 @@ function verifyAsIsEvidence({ args, profile, repositoryRoot, remote, topLevel, b
 }
 
 export function runGovernancePreflight(args) {
+  const privateF3Gate = inactivePrivateF3Gate(args)
+  if (privateF3Gate) return privateF3Gate
   const repositoryRoot = args.repository_root ? path.resolve(args.repository_root) : governanceRoot
   const gates = {}
   const manifest = validateGovernanceManifest(governanceRoot)
