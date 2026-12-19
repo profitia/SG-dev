@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "scope": "CURRENT_SDK_SOURCE_INTEGRITY_ONLY",
-  "sourceSnapshotSha": "2ce331d1228cea482171e086d34379620399bae6",
+  "sourceSnapshotSha": "85abae76b30cd391f17c08029f30b7eaec2dd86f",
   "status": "PRIVATE_PROTOTYPE_NOT_ADMITTED",
   "platformVersion": "1.38.0",
   "runtimeActivated": false,
@@ -1720,7 +1720,7 @@
     "scripts/governance/controlled-package-ci.mjs": "d29860b38c8dc46c4f2f991aab29daf7125bc168b1ec9b5a13ea0ba0b3b4c039",
     "scripts/governance/controlled-package-ci.test.mjs": "2568cf158abdca508013119c43e6dcb9027ae81b6d5a3406dae959ab5f246c48",
     "scripts/governance/development-execution.mjs": "9fd9a11c305b9169605e7343cdfe90f6e55c886c912aca0781d7ff0a87cb7a0c",
-    "scripts/governance/governance.test.mjs": "6c5db28602878ee9d01a72c0b7529d126b3f55fdc83335ecbe78d74c775a120a",
+    "scripts/governance/governance.test.mjs": "939d8aa73ece48a9630ed9590368d9104da93900e10122b1dc6acfc48dfe1448",
     "scripts/governance/platform-source-hub-foundation.test.mjs": "0c4dbbc6747b40486ae2a96ea74d1b737b3575c96ac095615f26454f6ae09aea",
     "apps/dashboard-preview/middleware.ts": "98419c05619f0617b1d69f34c5d2b811b22fdebec97254899e85f4402d1faf56",
     "apps/dashboard-preview/tests/native-embedded-command.test.ts": "b1ea4cdcf70fd5bc9debcc84231a8de17a526e38bc34f1f7e94833c0a0d36515",
@@ -1734,7 +1734,8 @@
     "apps/sg-runtime/app/api/internal/forecast/readiness/route.ts": "04a25e2334409a616c11c6608d3b4cef087d696bb232634ecbdf1a8f6d2ce803",
     "apps/sg-runtime/lib/platform/forecast-finder-preview-transport.ts": "c4d72e881a7ef573462f51a026c91a2a31766bc3ca36df976b9dfe47f9f0caad",
     "apps/sg-runtime/tests/forecast-finder-preview-read.test.mjs": "20335012cb2cdb62fc84775a5ae4a2c7433cd830d150d0cb4ea1490a1c359638",
-    "apps/sg-runtime/tests/forecast-finder-preview-transport.test.mjs": "66667923215dfbf493bdb614f61b10112a586b10cbc347d861caf185fcf5a74e"
+    "apps/sg-runtime/tests/forecast-finder-preview-transport.test.mjs": "66667923215dfbf493bdb614f61b10112a586b10cbc347d861caf185fcf5a74e",
+    "scripts/governance/governance-preflight.mjs": "b505b5cceb9d64f1a0b769dd80a6c5659a88565037939d14ed7eb2da61dfb583"
   },
   "baselines": {
     "acceptedmain": {
