@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync, writeFileSync, rmSync, symlinkSync, realpathSync} from 'node:fs'
+import {mkdtempSync, writeFileSync, rmSync, symlinkSync, realpathSync, mkdirSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import {assertRegularDelta,nativeIntegrationIdentity} from './native-package-ci.mjs'
+import {assertRegularDelta,nativeIntegrationIdentity,assertExecutionSourceAfter} from './native-package-ci.mjs'
 function fixture(t) {
   const root=mkdtempSync(path.join(realpathSync(tmpdir()),'github-native-input-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -54,4 +54,23 @@ test('native workflow_run starts trusted integration for exactly one same-reposi
   assert.throws(()=>nativeIntegrationIdentity(stale,env,f.root))
   const ambiguous=structuredClone(event);ambiguous.workflow_run.pull_requests.push(pr)
   assert.throws(()=>nativeIntegrationIdentity(ambiguous,env,f.root))
+})
+
+
+test('regenerated tracked Prisma outputs allow only nondeterministic path and trailing whitespace changes',t=>{
+  const f=fixture(t), folder=path.join(f.root,'apps/sg-runtime/generated/market-data-client')
+  mkdirSync(folder,{recursive:true})
+  const declaration=path.join(folder,'index.d.ts'), runtime=path.join(folder,'index.js')
+  const generated=root=>`const config = {"value": "${root}/apps/sg-runtime/generated/market-data-client", "sourceFilePath": "${root}/apps/sg-runtime/prisma-market-data/schema.prisma"}\nexport const contract = 1\n`
+  writeFileSync(declaration,'export type Contract = 1\n');writeFileSync(runtime,generated('/historic'))
+  f.git('add','.');f.git('commit','-qm','generated fixtures')
+  writeFileSync(declaration,'export type Contract = 1 \n');writeFileSync(runtime,generated('/runner'))
+  assert.doesNotThrow(()=>assertExecutionSourceAfter(f.root))
+  writeFileSync(runtime,generated('/runner').replace('contract = 1','contract = 2'))
+  assert.throws(()=>assertExecutionSourceAfter(f.root),/does not reproduce/)
+  writeFileSync(runtime,generated('/runner'))
+  writeFileSync(path.join(f.root,'file'),'changed authored source')
+  assert.throws(()=>assertExecutionSourceAfter(f.root),/authored tracked/)
+  f.git('restore','file');f.git('add',path.relative(f.root,declaration))
+  assert.throws(()=>assertExecutionSourceAfter(f.root),/authored tracked/)
 })
