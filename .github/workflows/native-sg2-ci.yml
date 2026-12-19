@@ -1,22 +1,24 @@
 name: Native SG2 integration
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_run:
+    workflows: [Platform contract integration]
+    types: [in_progress]
   push:
     branches: [main]
 permissions: {}
 concurrency:
-  group: native-sg2-${{ github.event.pull_request.number || github.ref }}
+  group: native-sg2-${{ github.event.workflow_run.pull_requests[0].number || github.ref }}
   cancel-in-progress: true
 jobs:
   native-development-qualification:
-    # Base workflow only; untrusted candidate execution is in an isolated network namespace.
+    # Trusted default-branch workflow_run starts alongside the public PR workflow;
+    # its result is not used as authority. Untrusted candidate execution is isolated.
     # This job does not admit a source or grant merge/release authority.
     if: >-
       ${{ github.ref == 'refs/heads/main' && github.repository_id == '1247665550' &&
-          (github.event_name == 'push' || (github.event_name == 'pull_request_target' &&
-            !github.event.pull_request.draft && github.event.pull_request.head.repo.id == github.event.repository.id)) }}
+          (github.event_name == 'push' || (github.event_name == 'workflow_run' &&
+            github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.id == github.event.repository.id &&
+            github.event.workflow_run.pull_requests[0].number != null)) }}
     runs-on: ubuntu-latest
     # Existing full operation-context suite has observed ~35 min duration.
     timeout-minutes: 60
@@ -43,12 +45,12 @@ jobs:
         run: |
           set -euo pipefail
           candidate="$GITHUB_SHA"
-          if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
-            read -r pr head < <(jq -er 'select(.repository.id==1247665550 and .pull_request.head.repo.id==1247665550 and .pull_request.base.ref=="main") | [.number,.pull_request.head.sha] | @tsv' "$GITHUB_EVENT_PATH")
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            read -r pr head < <(jq -er 'select(.repository.id==1247665550 and .workflow_run.event=="pull_request" and .workflow_run.head_repository.id==1247665550 and (.workflow_run.pull_requests|length)==1 and .workflow_run.pull_requests[0].head.repo.id==1247665550 and .workflow_run.pull_requests[0].base.repo.id==1247665550 and .workflow_run.pull_requests[0].base.ref=="main" and .workflow_run.pull_requests[0].head.sha==.workflow_run.head_sha) | [.workflow_run.pull_requests[0].number,.workflow_run.head_sha] | @tsv' "$GITHUB_EVENT_PATH")
             [[ "$pr" =~ ^[1-9][0-9]*$ && "$head" =~ ^[a-f0-9]{40}$ ]]
             repo=repos/profitia/SG-dev
             test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-            candidate=$(gh api "$repo/pulls/$pr" | jq -er --arg head "$head" 'select(.state=="open" and .merged==false and .head.repo.id==1247665550 and .base.repo.id==1247665550 and .base.ref=="main" and .head.sha==$head and .mergeable==true) | .merge_commit_sha | select(test("^[a-f0-9]{40}$"))')
+            candidate=$(gh api "$repo/pulls/$pr" | jq -er --arg head "$head" 'select(.state=="open" and .merged==false and .draft==false and .head.repo.id==1247665550 and .base.repo.id==1247665550 and .base.ref=="main" and .head.sha==$head and .mergeable==true) | .merge_commit_sha | select(test("^[a-f0-9]{40}$"))')
             gh api "$repo/git/commits/$candidate" | jq -e --arg sha "$candidate" --arg base "$GITHUB_SHA" --arg head "$head" 'select(.sha==$sha and [.parents[].sha]==[$base,$head])' >/dev/null
           fi
           printf 'sha=%s\n' "$candidate" >> "$GITHUB_OUTPUT"
@@ -199,7 +201,7 @@ jobs:
     # records PR checks on the head SHA; strict up-to-date branch protection
     # plus exact merge-parent verification binds this status to its tested base.
     needs: native-development-qualification
-    if: ${{ always() && github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft }}
+    if: ${{ always() && github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.id == github.event.repository.id && github.event.workflow_run.pull_requests[0].number != null }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -214,11 +216,11 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$MERGE" =~ ^[a-f0-9]{40}$ ]]
-          read -r pr head < <(jq -er 'select(.repository.id==1247665550 and .pull_request.head.repo.id==1247665550 and .pull_request.base.ref=="main") | [.number,.pull_request.head.sha] | @tsv' "$GITHUB_EVENT_PATH")
+          read -r pr head < <(jq -er 'select(.repository.id==1247665550 and .workflow_run.event=="pull_request" and .workflow_run.head_repository.id==1247665550 and (.workflow_run.pull_requests|length)==1 and .workflow_run.pull_requests[0].head.repo.id==1247665550 and .workflow_run.pull_requests[0].base.repo.id==1247665550 and .workflow_run.pull_requests[0].base.ref=="main" and .workflow_run.pull_requests[0].head.sha==.workflow_run.head_sha) | [.workflow_run.pull_requests[0].number,.workflow_run.head_sha] | @tsv' "$GITHUB_EVENT_PATH")
           [[ "$pr" =~ ^[1-9][0-9]*$ && "$head" =~ ^[a-f0-9]{40}$ ]]
           repo=repos/profitia/SG-dev
           test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          gh api "$repo/pulls/$pr" | jq -e --arg head "$head" --arg merge "$MERGE" 'select(.state=="open" and .merged==false and .head.repo.id==1247665550 and .base.repo.id==1247665550 and .base.ref=="main" and .head.sha==$head and .merge_commit_sha==$merge)' >/dev/null
+          gh api "$repo/pulls/$pr" | jq -e --arg head "$head" --arg merge "$MERGE" 'select(.state=="open" and .merged==false and .draft==false and .head.repo.id==1247665550 and .base.repo.id==1247665550 and .base.ref=="main" and .head.sha==$head and .merge_commit_sha==$merge)' >/dev/null
           gh api "$repo/git/commits/$MERGE" | jq -e --arg merge "$MERGE" --arg base "$GITHUB_SHA" --arg head "$head" 'select(.sha==$merge and [.parents[].sha]==[$base,$head])' >/dev/null
           state=failure
           [[ "$RESULT" != success ]] || state=success
