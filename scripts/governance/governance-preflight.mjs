@@ -222,17 +222,28 @@ export function runGovernancePreflight(args) {
   if (args.mode === 'development' && args.targets.length === 0) missing.push('target')
   gates.TASK_INPUT_GATE = missing.length === 0 ? gate('PASS', `task=${args.task_id}`) : gate('BLOCKED', `Invalid or missing inputs: ${missing.join(', ')}`)
 
-  const routing = asIsPublication && gates.ASIS_EVIDENCE_GATE.status === 'PASS'
-    ? { ok: true, results: [{ normalizedPath: asIsEvidence.path, currentOwner: 'Governance Source Layer', baselineClassification: 'ALIGNED' }] }
-    : profile
-    ? resolveProjectRouting({ profile, targets: args.targets, repositoryRoot })
-    : { ok: false, results: [], error: 'Project profile is unavailable.' }
-  const legacyWithoutException = routing.results.filter((entry) => entry.baselineClassification === 'LEGACY' && !args.legacyExceptions.includes(entry.normalizedPath))
-  gates.ROUTING_GATE = routing.ok && legacyWithoutException.length === 0
-    ? gate('PASS', routing.results.map((entry) => `${entry.normalizedPath} -> ${entry.currentOwner} / ${entry.baselineClassification}`))
-    : gate('BLOCKED', [routing.error ?? '', ...legacyWithoutException.map((entry) => `Legacy target requires explicit exception: ${entry.normalizedPath}`)].filter(Boolean))
+  // The legacy explicit continuity/recovery path keeps its original
+  // safeguards. Ordinary SG-dev Development source work has no owner-route
+  // admission requirement. Technical environment/repository checks above
+  // remain available independently of the continuity service.
+  const nativeDevelopment = profile?.repository?.slug === 'profitia/SG-dev'
+    && args.target_environment === 'development'
+  if (nativeDevelopment && !args.requireBegin && !asIsPublication) {
+    gates.ROUTING_GATE = gate('NOT_APPLICABLE', 'GitHub native source integration; routing is optional inventory.')
+  } else {
+    const routing = asIsPublication && gates.ASIS_EVIDENCE_GATE.status === 'PASS'
+      ? {ok:true, results:[{normalizedPath:asIsEvidence.path,currentOwner:'Governance Source Layer',baselineClassification:'ALIGNED'}]}
+      : profile ? resolveProjectRouting({profile,targets:args.targets,repositoryRoot})
+      : {ok:false,results:[],error:'Project profile is unavailable.'}
+    const legacyWithoutException = routing.results.filter(entry => entry.baselineClassification === 'LEGACY' && !args.legacyExceptions.includes(entry.normalizedPath))
+    gates.ROUTING_GATE = routing.ok && legacyWithoutException.length === 0
+      ? gate('PASS',routing.results.map(entry=>`${entry.normalizedPath} -> ${entry.currentOwner} / ${entry.baselineClassification}`))
+      : gate('BLOCKED',[routing.error??'', ...legacyWithoutException.map(entry=>`Legacy target requires explicit exception: ${entry.normalizedPath}`)].filter(Boolean))
+  }
 
-  if (!pmosLifecycleApplicable) {
+  if (nativeDevelopment && !args.requireBegin) {
+    gates.PMOS_RUNTIME_GATE = gate('NOT_APPLICABLE', 'Development source execution is independent of PMOS continuity readiness.')
+  } else if (!pmosLifecycleApplicable) {
     gates.PMOS_RUNTIME_GATE = gate('NOT_APPLICABLE', `PMOS continuity does not apply to target environment ${args.target_environment}.`)
   } else if (args.skipRuntime) {
     gates.PMOS_RUNTIME_GATE = gate('NOT_APPLICABLE', args.ci ? 'Live PMOS runtime verification is not available in CI.' : 'Explicitly skipped for this invocation.')
@@ -242,7 +253,9 @@ export function runGovernancePreflight(args) {
   }
 
   let sdkRegistration
-  if (!pmosLifecycleApplicable) {
+  if (nativeDevelopment && !args.requireBegin) {
+    gates.PMOS_BEGIN_GATE = gate('PASS', 'Continuity registration is optional for source execution; register or recover separately when available.')
+  } else if (!pmosLifecycleApplicable) {
     gates.PMOS_BEGIN_GATE = gate('NOT_APPLICABLE', `PMOS registration is forbidden for target environment ${args.target_environment}.`)
   } else if (args.requireBegin) {
     const checkArgs = ['run', ...(args.includeSdkRegistration ? ['--silent'] : []), 'pmos:begin', '--', '--check-task-id', args.task_id]

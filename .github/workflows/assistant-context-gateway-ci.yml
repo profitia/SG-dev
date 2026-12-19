@@ -29,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -54,13 +56,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - uses: ./.github/actions/native-sdk
       - run: npm --prefix apps/architecture-lab ci --ignore-scripts --no-audit --no-fund && npm --prefix packages/platform-contracts ci --ignore-scripts --no-audit --no-fund
       - run: node --test packages/platform-contracts/test/assistant-*.test.mjs packages/platform-contracts/test/operation-context.test.mjs
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
       - name: Native private history when the SG2 source is adopted
         if: hashFiles('apps/sg-runtime/migrations/assistant/**', 'apps/sg-runtime/tests/assistant-history-postgres.test.mjs') != ''
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: |
           test -f apps/sg-runtime/migrations/assistant/001-history.sql
           test -f apps/sg-runtime/tests/assistant-history-postgres.test.mjs

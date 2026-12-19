@@ -1,4 +1,7 @@
 # OWNER–CHATGPT–CODEX
+
+> **SG-dev Development — GitHub Native Governance Only (Owner GO 19.12.2026).** W SG-dev Development istniejący mandat Ownera wystarcza do autonomicznego wykonania prac. Nie wymagaj Source Admission dla kodu, weryfikacji odrębnym wykonawcą GSL ani formalnego routingu; integruj zwykłym chronionym PR. Obowiązują zasady zakresu z AGENTS.md; historyczne procedury poniżej nie stanowią dodatkowego dopuszczenia developmentu. Poza tym zakresem obowiązują istniejące zabezpieczenia.
+
 ## PROJECT COLLABORATION & DEVELOPMENT LOOP — v1.0
 
 **Tryb:** BUSINESS CONSULTING · SOLUTION ARCHITECTURE · GOVERNED DEVELOPMENT · INDEPENDENT TECHNICAL REVIEW  

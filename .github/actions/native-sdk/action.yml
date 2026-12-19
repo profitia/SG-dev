@@ -1,0 +1,20 @@
+name: Native Snapshot SDK
+description: Reconstruct physical test inputs from the exact integration Git tree; no admission or PMOS
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        root=$(git rev-parse --show-toplevel)
+        sha=$(git rev-parse HEAD)
+        test "$sha" = "$GITHUB_SHA"
+        base="$sha"
+        if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then base=$(git rev-parse "$sha^1"); fi
+        node scripts/governance/native-snapshot-ci.mjs materialize "$root" ARCHITECTURE "NATIVE-CI-$GITHUB_RUN_ID" "$base" "$sha" "$RUNNER_TEMP/task-sdk-product-input.json"
+        node scripts/governance/native-snapshot-ci.mjs verify "$root" ARCHITECTURE "NATIVE-CI-$GITHUB_RUN_ID" "$base" "$sha" "$RUNNER_TEMP/task-sdk-product-input.json"
+        {
+          echo "CANDIDATE_ROOT=$root"
+          echo "NATIVE_SDK_WORKSPACE=$root"
+          echo "TASK_SDK_RUNTIME_INPUT_DIGEST=$(sha256sum "$RUNNER_TEMP/task-sdk-product-input.json" | cut -d' ' -f1)"
+        } >> "$GITHUB_ENV"

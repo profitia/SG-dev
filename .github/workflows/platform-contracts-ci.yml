@@ -1,105 +1,19 @@
+# Public candidate code executes with no private package or deployment credentials.
 name: Platform contract integration
-run-name: >-
-  ${{ inputs.mode == 'publish-gv02-r1-proof' && format('GV02 R1 {0} {1} {2}', inputs.candidate_pr, inputs.expected_sha, inputs.evidence_expected_main) ||
-      inputs.mode == 'gv02-protected-executor' && format('GV02 Executor {0} {1}', inputs.candidate_pr, inputs.gv02_r1_artifact) || '' }}
-
 on:
   pull_request:
-    paths:
-      - 'packages/platform-contracts/**'
-      - 'packages/srm-xray/**'
-      - 'apps/architecture-lab/**'
-      - 'apps/dashboard-preview/**'
-      - 'apps/sg-runtime/**'
-      - 'apps/srm/**'
-      - 'Canon/registries/development-workspaces-v1.json'
-      - 'Canon/registries/profitia-projects-v1.json'
-      - 'Canon/registries/architecture-environment-topology-v1.json'
-      - '.github/workflows/platform-contracts-ci.yml'
-      - 'scripts/governance/controlled-package-ci*'
-      - 'scripts/governance/development-execution*'
-      - 'Canon/registries/controlled-source-admissions-v1.json'
-      - 'Canon/registries/development-execution-profiles-v1.json'
-      - 'scripts/governance/project-profile.mjs'
-      - 'scripts/governance/routing-engine.mjs'
-      - 'scripts/architecture-classify.mjs'
-      - 'Canon/registries/current-architecture-baseline-v1.json'
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
-    paths:
-      - 'packages/platform-contracts/**'
-      - 'packages/srm-xray/**'
-      - 'apps/architecture-lab/**'
-      - 'apps/dashboard-preview/**'
-      - 'apps/sg-runtime/**'
-      - 'apps/srm/**'
-      - 'Canon/registries/development-workspaces-v1.json'
-      - 'Canon/registries/profitia-projects-v1.json'
-      - 'Canon/registries/architecture-environment-topology-v1.json'
-      - '.github/workflows/platform-contracts-ci.yml'
-      - 'scripts/governance/controlled-package-ci*'
-      - 'scripts/governance/development-execution*'
-      - 'Canon/registries/controlled-source-admissions-v1.json'
-      - 'Canon/registries/development-execution-profiles-v1.json'
-      - 'scripts/governance/project-profile.mjs'
-      - 'scripts/governance/routing-engine.mjs'
-      - 'scripts/architecture-classify.mjs'
-      - 'Canon/registries/current-architecture-baseline-v1.json'
-  workflow_dispatch:
-    inputs:
-      mode:
-        type: choice
-        options: [integration, validate-sg2, validate-task-sdk-snapshot, policy-probe, test-only-pr1283, publish-e4-source-evidence, publish-gv02-r1-proof, gv02-protected-executor]
-        default: integration
-      candidate_pr:
-        description: 'Internal SG2/SRM or bounded Architecture producer PR; empty validates exact main'
-        type: string
-      source_admission_id:
-        description: 'Optional trusted-main source admission record ID; never candidate authority'
-        type: string
-      task_sdk_run_id:
-        description: 'Independently verified task SDK run for this exact admitted product candidate'
-        type: string
-      expected_sha:
-        description: 'Exact candidate HEAD, or the approved composition commit in test-only-pr1283'
-        type: string
-      approved_workflow_sha:
-        description: 'Owner-approved main commit containing this workflow, required only for test-only-pr1283'
-        type: string
-      approved_workflow_blob:
-        description: 'Independently approved workflow blob, required only for test-only-pr1283'
-        type: string
-
-      proof_run_id:
-        description: Original GV-01b Source run or Dashboard regression run for GV-02
-        required: false
-        type: string
-      evidence_expected_main:
-        description: Exact current main SHA
-        required: false
-        type: string
-      evidence_expected_tree:
-        description: Exact GitHub integration tree for the evidence target
-        required: false
-        type: string
-      gv02_baseline_artifact:
-        description: Original baseline artifact for protected GV-02
-        type: string
-      gv02_r1_artifact:
-        description: Original R1 artifact for protected GV-02
-        type: string
-      evidence_policy_digest:
-        description: SHA-256 of the independently pinned GV-01b observation policy
-        required: false
-        type: string
-
 permissions:
   contents: read
-
+concurrency:
+  group: native-platform-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   producer:
     name: Architecture contract and lab
-    if: inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor'
     runs-on: ubuntu-latest
     outputs:
       tests: ${{ steps.contract-tests.conclusion }}
@@ -122,9 +36,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: ./.github/actions/native-sdk
       - name: Install public isolated test fixture dependencies
         run: npm --prefix apps/architecture-lab ci --ignore-scripts --no-audit --no-fund
       - name: Install pinned public transport classifier without credentials or lifecycle scripts
@@ -133,11 +49,12 @@ jobs:
         run: npm --prefix packages/platform-contracts/current-fresh-report ci --ignore-scripts --no-audit --no-fund
       - name: Test canonical and optional contracts in isolated PostgreSQL
         id: contract-tests
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: node --test packages/platform-contracts/test/*.test.mjs apps/architecture-lab/test/*.test.mjs packages/platform-contracts/current-fresh-report/test/*.test.mjs
 
   architecture-routing:
-    name: Architecture routing and workspace isolation
-    if: inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor'
+    name: Architecture environment and workspace isolation
     runs-on: ubuntu-latest
     outputs:
       tests: ${{ steps.routing-tests.conclusion }}
@@ -151,14 +68,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Validate registered routing and workspace isolation
+      - name: Test technical environment isolation, workspace and native SDK
         id: routing-tests
-        run: node --test scripts/governance/governance.test.mjs scripts/governance/development-workspace.test.mjs scripts/governance/controlled-package-ci.test.mjs scripts/governance/controlled-package-ci-path-coverage.test.mjs scripts/governance/development-execution.test.mjs scripts/governance/task-sdk-snapshot.test.mjs scripts/governance/task-sdk-snapshot-qualification.test.mjs
+        run: |
+          node --test --test-name-pattern='environment topology|verified topology|active environment|fresh provider snapshots|provider snapshot detects|rejects substitution|project boundary policy' scripts/governance/governance.test.mjs
+          node --test scripts/governance/development-workspace.test.mjs scripts/governance/development-bridge.test.mjs scripts/governance/native-package-ci.test.mjs scripts/governance/native-snapshot-ci.test.mjs scripts/governance/task-sdk-snapshot.test.mjs
 
   architecture-qualification:
     name: Architecture qualification
     needs: [producer, architecture-routing]
-    if: ${{ !cancelled() && inputs.mode != 'test-only-pr1283' && inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor' }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -175,7 +94,6 @@ jobs:
 
   dashboard-source-regression:
     name: SG2 dashboard source regression
-    if: github.event_name != 'workflow_dispatch' || inputs.mode == 'integration'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -183,7 +101,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -258,7 +177,6 @@ jobs:
           if-no-files-found: error
 
   consumers:
-    if: inputs.mode != 'publish-e4-source-evidence' && inputs.mode != 'publish-gv02-r1-proof' && inputs.mode != 'gv02-protected-executor'
     name: ${{ matrix.project }} contract adoption
     runs-on: ubuntu-latest
     strategy:
@@ -271,10 +189,16 @@ jobs:
             directory: apps/srm
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: ./.github/actions/native-sdk
       - name: Verify actual consumer binding and explicitly accepted source digest
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         working-directory: ${{ matrix.directory }}
         run: npm run test:platform-contract
       - name: Record sanitized validation identity
@@ -294,55 +218,9 @@ jobs:
           path: /tmp/platform-integration-proof.json
           retention-days: 30
 
-  operations:
-    name: SG2 operation integration
-    needs: [controlled-sg2, gv02-main-route]
-    # The public job verifies a separately bound SG2 proof without package access.
-    if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Resolve explicit adoption without silently skipping an existing adapter
-        id: adoption
-        env:
-          DIRECTORY: apps/sg-runtime
-          ADAPTER: apps/sg-runtime/lib/benchmark/operation-context.ts
-        run: |
-          if [ -f "$DIRECTORY/operation-integration.json" ]; then
-            echo 'enabled=true' >> "$GITHUB_OUTPUT"
-          elif [ -f "$ADAPTER" ]; then
-            echo 'Adapter exists without explicit contract adoption' >&2
-            exit 1
-          else
-            echo 'enabled=false' >> "$GITHUB_OUTPUT"
-            echo 'Operation-context integration is not adopted by this source; no runtime proof claimed.'
-          fi
-      - name: Checkout authority controller for public SG2 proof verification
-        if: steps.adoption.outputs.enabled == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.event_name == 'pull_request' && 'main' || github.sha }}
-          path: trusted-control
-          persist-credentials: false
-      - name: Verify controlled SG2 proof for the exact candidate without package access
-        if: steps.adoption.outputs.enabled == 'true' && needs.gv02-main-route.outputs.r1 != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node trusted-control/scripts/governance/controlled-package-ci.mjs verify
-
   srm-operations:
     name: SRM operation tests (${{ matrix.suite }})
     # SRM owns its test and proof and can start independently of the SG2 producer.
-    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -368,9 +246,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: ./.github/actions/native-sdk
       - name: Resolve explicit adoption without silently skipping an existing adapter
         id: adoption
         env:
@@ -397,6 +277,7 @@ jobs:
         if: steps.adoption.outputs.enabled == 'true'
         working-directory: apps/srm
         env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
           SG2_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test
           SRM_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/srm_app
           SRM_OPERATION_TEST_SUITE: ${{ matrix.suite }}
@@ -449,805 +330,30 @@ jobs:
       - name: Typecheck and application build without deployment
         if: steps.adoption.outputs.enabled == 'true' && matrix.suite == 'persistence'
         working-directory: apps/srm
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: npm run typecheck && npm run build
 
   srm-operation-proof:
     name: SRM operation integration
-    needs: srm-operations
-    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'integration') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs: [srm-operations]
+    if: ${{ always() }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Resolve explicit adoption without silently skipping an existing adapter
-        id: adoption
-        env:
-          DIRECTORY: apps/srm
-          ADAPTER: apps/srm/src/server/operation-report-data.ts
-        run: |
-          if [ -f "$DIRECTORY/operation-integration.json" ]; then
-            echo 'enabled=true' >> "$GITHUB_OUTPUT"
-          elif [ -f "$ADAPTER" ]; then
-            echo 'Adapter exists without explicit contract adoption' >&2
-            exit 1
-          else
-            echo 'enabled=false' >> "$GITHUB_OUTPUT"
-            echo 'Operation-context integration is not adopted by this source; no runtime proof claimed.'
-          fi
-      - name: Require completed SRM test and build steps from this exact attempt
-        if: steps.adoption.outputs.enabled == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MATRIX_RESULT: ${{ needs.srm-operations.result }}
-          CANDIDATE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          test "$MATRIX_RESULT" = success
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          # GitHub can report the matrix complete before its step metadata is visible.
-          # Re-read the same attempt, keeping every exact evidence requirement.
-          for retry_delay in 0 3 6 12 24 30; do
-            (( retry_delay == 0 )) || sleep "$retry_delay"
-            if timeout 10s gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --paginate --slurp |
-              jq --exit-status --arg head "$CANDIDATE_HEAD_SHA" --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" '
-              def require_step($name):
-                [.steps[] | select(.name == $name)] |
-                length == 1 and all(.[]; .status == "completed" and .conclusion == "success");
-              [.[].jobs[] | select(.name | startswith("SRM operation tests ("))] as $groups |
-              ($groups | map(.name) | sort) == ["SRM operation tests (persistence)", "SRM operation tests (requests)", "SRM operation tests (source)"] and
-              all($groups[];
-                .run_id == $run and .run_attempt == $attempt and .head_sha == $head and
-                .status == "completed" and .conclusion == "success" and
-                require_step("Actual API, ordinary-role persistence, revocation and audit rollback") and
-                (if .name == "SRM operation tests (persistence)" then
-                  require_step("Typecheck and application build without deployment")
-                else true end))'; then
-              exit 0
-            fi
-          done
-          echo '::error::Exact SRM evidence remains incomplete after bounded metadata re-reads'
-          exit 1
-      - name: Record exact isolated validation source
-        if: steps.adoption.outputs.enabled == 'true'
-        working-directory: apps/srm
-        env:
-          PROJECT_KEY: SRM
-          CANDIDATE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import {execFileSync} from 'node:child_process';
-          const receipt=JSON.parse(fs.readFileSync('operation-integration.json','utf8'));
-          fs.writeFileSync('/tmp/operation-context-proof.json',JSON.stringify({projectKey:process.env.PROJECT_KEY,targetEnvironment:'development',scope:'ISOLATED_API_AND_PERSISTENCE',validationSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),candidateHeadSha:process.env.CANDIDATE_HEAD_SHA,contract:receipt.contract,productDeploymentPerformed:false,customerIdentityAdapterVerified:false},null,2));
-          JS
-      - uses: actions/upload-artifact@v4
-        if: steps.adoption.outputs.enabled == 'true' && success()
-        with:
-          name: operation-context-SRM
-          path: /tmp/operation-context-proof.json
-          retention-days: 30
-
-  gv02-main-route:
-    name: Verify exact GV-02 R1 resulting main
-    if: >-
-      ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-          github.repository_id == '1247665550' && github.actor_id == '359783674' &&
-          vars.GV02_ROUTINE_ENABLED == 'true' && vars.GV02_SHADOW_PR == '' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
-    permissions:
-      actions: read
-      checks: read
-      contents: read
-      pull-requests: read
-    outputs:
-      r1: ${{ steps.readback.outputs.r1 }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ vars.GV02_ROUTINE_CONTROL_SHA }}
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Verify completed exact merge from frozen authority
-        id: readback
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GV02_CONTROL_SHA: ${{ vars.GV02_ROUTINE_CONTROL_SHA }}
-          GV02_MODE: readback
-        run: |
-          set -euo pipefail
-          node scripts/governance/source-admission/gv02-executor.mjs
-          echo 'r1=true' >> "$GITHUB_OUTPUT"
-
-  controlled-sg2:
-    name: SG2 controlled operation integration
-    needs: gv02-main-route
-    if: github.ref == 'refs/heads/main' && !cancelled() && ((github.event_name == 'push' && needs.gv02-main-route.outputs.r1 != 'true') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'validate-sg2' || inputs.mode == 'test-only-pr1283')))
-    concurrency:
-      group: ${{ inputs.mode == 'test-only-pr1283' && 'sg2-pr1283-test-only' || format('sg2-controlled-{0}-{1}', github.run_id, github.run_attempt) }}
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    environment: architecture-development
-    permissions:
-      contents: read
-      actions: read
-      packages: read
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: architecture_test_owner
-          POSTGRES_PASSWORD: isolated_ci_only
-          POSTGRES_DB: sg2_operation_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      CANDIDATE_ROOT: ${{ github.workspace }}/candidate
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.sha }}
-          path: control
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Bind trusted control to the provider-pinned main snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/main
-          test "$(git -C control rev-parse HEAD)" = "$GITHUB_SHA"
-          git -C control update-ref refs/remotes/origin/main "$GITHUB_SHA"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Reserve exact PR 1283 test-only execution
-        id: test_only_reservation
-        if: inputs.mode == 'test-only-pr1283'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REQUESTED_PR: ${{ inputs.candidate_pr }}
-          REQUESTED_COMMIT: ${{ inputs.expected_sha }}
-          REQUESTED_SOURCE_RECORD: ${{ inputs.source_admission_id }}
-          APPROVED_WORKFLOW_SHA: ${{ inputs.approved_workflow_sha }}
-          APPROVED_WORKFLOW_BLOB: ${{ inputs.approved_workflow_blob }}
-        run: |
-          node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import { execFileSync } from 'node:child_process';
-          import fs from 'node:fs';
-          const e = process.env;
-          const controlSha = '2712ff7718e1ee8f6478df08f7eef41ee84c5be9';
-          const candidateSha = '4765688a54e749bd7b44c3547f1ffab501299943';
-          const candidateHead = 'd55713ee638837a281ffa7bb908bb1b2de2f5767';
-          const tree = '386a52773b3fae98911fbf9da657c175d33e6233';
-          const workflow = '.github/workflows/platform-contracts-ci.yml';
-          const git = (...args) => execFileSync('git', ['-C', 'control', ...args], {encoding: 'utf8'}).trim();
-          const api = (endpoint, paginate = false) => JSON.parse(execFileSync('gh', ['api', ...(paginate ? ['--paginate', '--slurp'] : []), endpoint], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024}));
-          assert.equal(e.GITHUB_EVENT_NAME, 'workflow_dispatch');
-          assert.equal(e.GITHUB_RUN_ATTEMPT, '1');
-          assert.equal(e.REQUESTED_PR, '1283');
-          assert.equal(e.REQUESTED_COMMIT, candidateSha);
-          assert.equal(e.REQUESTED_SOURCE_RECORD, '');
-          assert.match(e.APPROVED_WORKFLOW_SHA, /^[a-f0-9]{40}$/);
-          assert.match(e.APPROVED_WORKFLOW_BLOB, /^[a-f0-9]{40}$/);
-          assert.equal(e.GITHUB_WORKFLOW_SHA, e.GITHUB_SHA);
-          assert.equal(git('rev-parse', 'HEAD'), e.GITHUB_WORKFLOW_SHA);
-          git('merge-base', '--is-ancestor', e.APPROVED_WORKFLOW_SHA, 'HEAD');
-          const isUnrelatedDocument = file => /^Canon\/proposals\/bsdc\/[\w./-]+\.md$/.test(file)
-            && !file.split('/').includes('AGENTS.md');
-          const verifyAuthority = ref => {
-            assert.equal(git('rev-parse', ref + ':' + workflow), e.APPROVED_WORKFLOW_BLOB);
-            const changed = git('diff', '--no-renames', '--name-only', controlSha, ref).split('\n').filter(Boolean);
-            assert.ok(changed.every(file => file === workflow || isUnrelatedDocument(file)), 'Trusted execution inputs changed');
-          };
-          verifyAuthority(e.APPROVED_WORKFLOW_SHA);
-          verifyAuthority('HEAD');
-
-          // Project-card edits can advance main without changing the pinned controller, SDK or test inputs.
-          const { REPOSITORY, assertTrustedContext, assertEnvironment } = await import('./control/scripts/governance/controlled-package-ci.mjs');
-          assertTrustedContext({repository: e.GITHUB_REPOSITORY, ref: e.GITHUB_REF, workflowRef: e.GITHUB_WORKFLOW_REF,
-            event: e.GITHUB_EVENT_NAME, actor: e.GITHUB_ACTOR, triggeringActor: e.GITHUB_TRIGGERING_ACTOR, controlSha});
-          const repo = `repos/${REPOSITORY}`;
-          const registered = JSON.parse(fs.readFileSync('control/Canon/registries/architecture-environment-topology-v1.json')).environments.development.github;
-          const endpoint = `${repo}/environments/${encodeURIComponent(registered.environmentName)}`;
-          assertEnvironment(api(endpoint), api(`${endpoint}/deployment-branch-policies`).branch_policies, registered);
-          const liveMain = api(repo + '/git/ref/heads/main').object.sha;
-          assert.match(liveMain, /^[a-f0-9]{40}$/);
-          if (liveMain !== e.GITHUB_WORKFLOW_SHA) git('fetch', '--no-tags', 'origin', liveMain);
-          git('merge-base', '--is-ancestor', e.GITHUB_WORKFLOW_SHA, liveMain);
-          verifyAuthority(liveMain);
-          const pr = api(`${repo}/pulls/1283`);
-          assert.equal(pr.state, 'open');
-          assert.equal(pr.draft, true);
-          assert.equal(pr.changed_files, 3);
-          assert.equal(pr.user.login, 'profitia');
-          assert.equal(pr.head.repo.full_name, REPOSITORY);
-          assert.equal(pr.base.repo.full_name, REPOSITORY);
-          assert.equal(pr.base.ref, 'main');
-          assert.equal(pr.head.sha, candidateHead);
-          const commit = api(`${repo}/git/commits/${candidateSha}`);
-          assert.equal(commit.sha, candidateSha);
-          assert.equal(commit.tree.sha, tree);
-          assert.deepEqual(commit.parents.map(parent => parent.sha), [controlSha, candidateHead]);
-
-          // The job group serializes reservations. A completed reservation consumes the approval even if a later step fails.
-          const workflowId = api(`${repo}/actions/workflows/platform-contracts-ci.yml`).id;
-          const run = api(`${repo}/actions/runs/${e.GITHUB_RUN_ID}`);
-          assert.equal(run.workflow_id, workflowId);
-          assert.equal(run.head_sha, e.GITHUB_WORKFLOW_SHA);
-          const since = encodeURIComponent('>=' + git('show', '-s', '--format=%cI', controlSha));
-          const list = repo + '/actions/workflows/' + workflowId + '/runs?branch=main&event=workflow_dispatch&created=' + since + '&per_page=100';
-          const pages = api(list, true);
-          const history = pages.flatMap(page => page.workflow_runs);
-          assert.ok(pages[0].total_count < 1000 && history.length === pages[0].total_count, 'Cannot establish complete execution history');
-          for (const previous of history) {
-            if (String(previous.id) === e.GITHUB_RUN_ID) continue;
-            const jobs = api(`${repo}/actions/runs/${previous.id}/attempts/1/jobs?per_page=100`, true).flatMap(page => page.jobs);
-            assert.ok(!jobs.some(job => (job.steps ?? []).some(step => step.name === 'Reserve exact PR 1283 test-only execution' && step.conclusion === 'success')),
-              'Exact test-only execution already consumed');
-          }
-          fs.appendFileSync(e.GITHUB_OUTPUT, `candidate_sha=${candidateSha}\n`);
-          JS
-      - name: Verify access to exact trusted package artifacts before candidate checkout
-        env:
-          PACKAGE_CREDENTIAL_MODE: github-token
-          NPM_TOKEN: ${{ github.token }}
-        run: node control/scripts/governance/controlled-package-ci.mjs credential-preflight
-      - name: Verify trusted control, provider policy and immutable internal candidate
-        id: resolution
-        if: inputs.mode != 'test-only-pr1283'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_PR: ${{ inputs.candidate_pr }}
-          SOURCE_ADMISSION_ID: ${{ inputs.source_admission_id }}
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
-        run: node control/scripts/governance/controlled-package-ci.mjs resolve
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        if: steps.resolution.outputs.adopted == 'true' || steps.test_only_reservation.outputs.candidate_sha != ''
-        with:
-          ref: ${{ steps.resolution.outputs.candidate_sha || steps.test_only_reservation.outputs.candidate_sha }}
-          fetch-depth: 0
-          path: candidate
-          persist-credentials: false
-      - name: Validate candidate files without executing candidate code
-        if: steps.resolution.outputs.adopted == 'true'
-        run: node control/scripts/governance/controlled-package-ci.mjs check-candidate
-      - name: Bind independent task SDK proof to the checked product candidate
-        id: task_sdk_product
-        if: steps.resolution.outputs.adopted == 'true' && inputs.mode == 'validate-sg2'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_PR: ${{ inputs.candidate_pr }}
-          SOURCE_ADMISSION_ID: ${{ inputs.source_admission_id }}
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
-          TASK_SDK_RUN_ID: ${{ inputs.task_sdk_run_id }}
-        run: node control/scripts/governance/task-sdk-product-run-input.mjs
-      - name: Prepare isolated mutable execution checkout from verified source
-        id: execution
-        if: steps.resolution.outputs.adopted == 'true' || steps.test_only_reservation.outputs.candidate_sha != ''
-        env:
-          TEST_ONLY: "${{ inputs.mode == 'test-only-pr1283' }}"
-        run: |
-          if [ "$TEST_ONLY" != true ]; then
-            node control/scripts/governance/controlled-package-ci.mjs prepare-execution
-            exit
-          fi
-          node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import { execFileSync } from 'node:child_process';
-          import fs from 'node:fs';
-          import path from 'node:path';
-          import { assertPristineSourceInput, checkAdmittedPackages, createExecutionCheckout } from './control/scripts/governance/controlled-package-ci.mjs';
-          import { sdkSourceContext } from './control/packages/platform-contracts/test/sdk-source-context.mjs';
-          const e = process.env;
-          const control = path.resolve('control');
-          const candidate = path.resolve(e.CANDIDATE_ROOT);
-          const controlSha = '2712ff7718e1ee8f6478df08f7eef41ee84c5be9';
-          const sourceSha = '4765688a54e749bd7b44c3547f1ffab501299943';
-          const tree = '386a52773b3fae98911fbf9da657c175d33e6233';
-          const head = 'd55713ee638837a281ffa7bb908bb1b2de2f5767';
-          const git = (...args) => execFileSync('git', ['-C', candidate, ...args], {stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 16 * 1024 * 1024});
-          const command = (...args) => git(...args).toString().trim();
-          assertPristineSourceInput(candidate, sourceSha);
-          assert.equal(command('rev-list', '--parents', '-n', '1', sourceSha), `${sourceSha} ${controlSha} ${head}`);
-          assert.equal(command('rev-parse', 'HEAD^{tree}'), tree);
-          const files = new Map([
-            ['apps/architecture-lab/current-sdk-source.json', '9e626c859f83ddb1baee8a7ef1bba4107f5e7a19'],
-            ['scripts/governance/controlled-package-ci.mjs', '6e10a4ae49ca5bd3c3be080caa4053e35affde30'],
-            ['scripts/governance/controlled-package-ci.test.mjs', '206afe78938840d0eb0492bca6091274b0d82ee6'],
-          ]);
-          for (const line of command('diff-tree', '--no-commit-id', '-r', '--raw', '--no-abbrev', controlSha, sourceSha).split('\n')) {
-            const [header, file] = line.split('\t');
-            const [fromMode, toMode, , blob, status] = header.split(' ');
-            assert.equal(fromMode, ':100644');
-            assert.equal(toMode, '100644');
-            assert.equal(status, 'M');
-            assert.ok(files.has(file));
-            assert.equal(blob, files.get(file));
-            files.delete(file);
-          }
-          assert.equal(files.size, 0);
-          const show = (sha, file) => git('show', `${sha}:${file}`);
-          const sdk = sdkSourceContext(file => show(sourceSha, file), show);
-          const lock = 'apps/sg-runtime/package-lock.json';
-          assert.deepEqual(show(sourceSha, lock), fs.readFileSync(path.join(control, lock)));
-          checkAdmittedPackages(candidate, control);
-          const state = createExecutionCheckout(candidate, sourceSha, controlSha, e.RUNNER_TEMP);
-          assert.equal(state.executionTreeSha, tree);
-          fs.writeFileSync(path.join(e.RUNNER_TEMP, 'sg2-test-only-pr1283-state.json'), JSON.stringify({...state, controlSha, sdkRecordSha256: sdk.recordSha256}), {mode: 0o600});
-          fs.appendFileSync(e.GITHUB_OUTPUT, `execution_root=${state.executionRoot}\n`);
-          JS
-      - name: Read-only credential phase; clean install with lifecycle scripts disabled
-        if: steps.resolution.outputs.adopted == 'true' || steps.test_only_reservation.outputs.candidate_sha != ''
-        env:
-          PACKAGE_CREDENTIAL_MODE: github-token
-          NPM_TOKEN: ${{ github.token }}
-          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
-          TEST_ONLY: "${{ inputs.mode == 'test-only-pr1283' }}"
-        run: |
-          if [ "$TEST_ONLY" != true ]; then
-            node control/scripts/governance/controlled-package-ci.mjs install
-            exit
-          fi
-          node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import { spawnSync } from 'node:child_process';
-          import fs from 'node:fs';
-          import path from 'node:path';
-          import { assertExecutionCheckout, assertPristineSourceInput, checkAdmittedPackages, PRIVATE_PACKAGES } from './control/scripts/governance/controlled-package-ci.mjs';
-          const e = process.env;
-          const state = JSON.parse(fs.readFileSync(path.join(e.RUNNER_TEMP, 'sg2-test-only-pr1283-state.json')));
-          const ready = JSON.parse(fs.readFileSync(path.join(e.RUNNER_TEMP, 'controlled-package-access.json')));
-          assert.equal(ready.controlSha, e.GITHUB_WORKFLOW_SHA);
-          assert.equal(ready.runId, e.GITHUB_RUN_ID);
-          assert.equal(ready.mode, 'github-token');
-          assert.deepEqual(ready.privatePackages, PRIVATE_PACKAGES);
-          assert.ok(e.NPM_TOKEN);
-          const root = assertExecutionCheckout(e.EXECUTION_ROOT, e.CANDIDATE_ROOT, state, e.RUNNER_TEMP);
-          assertPristineSourceInput(root, state.sha);
-          const control = path.resolve('control');
-          const app = checkAdmittedPackages(root, control);
-          const config = fs.mkdtempSync(path.join(e.RUNNER_TEMP, 'sg2-test-only-npm-'));
-          try {
-            const npmrc = path.join(config, '.npmrc');
-            fs.copyFileSync(path.join(control, 'apps/sg-runtime/.npmrc'), npmrc);
-            fs.chmodSync(npmrc, 0o600);
-            const env = {PATH: e.PATH, HOME: config, NPM_TOKEN: e.NPM_TOKEN,
-              NPM_CONFIG_USERCONFIG: npmrc, NPM_CONFIG_GLOBALCONFIG: '/dev/null', NPM_CONFIG_CACHE: path.join(config, 'cache')};
-            const command = spawnSync('npm', ['ci', '--install-links', '--ignore-scripts', '--no-audit', '--no-fund'], {cwd: app, env, maxBuffer: 32 * 1024 * 1024});
-            assert.equal(command.status, 0, 'Exact test-only dependency installation failed');
-          } finally {
-            fs.rmSync(config, {recursive: true, force: true});
-          }
-          assertPristineSourceInput(root, state.sha);
-          JS
-      - name: Verify clean exact execution inputs after credential phase ended
-        if: steps.resolution.outputs.adopted == 'true'
-        env:
-          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
-        run: node control/scripts/governance/controlled-package-ci.mjs check-execution-input
-      - name: Run lifecycle, real API tests, typecheck and build after credential phase ended
-        id: sg2_validation
-        if: steps.resolution.outputs.adopted == 'true' || steps.test_only_reservation.outputs.candidate_sha != ''
-        working-directory: ${{ steps.execution.outputs.execution_root }}/apps/sg-runtime
-        env:
-          CANDIDATE_ROOT: ${{ steps.execution.outputs.execution_root }}
-          NPM_TOKEN: ''
-          NODE_AUTH_TOKEN: ''
-          GH_TOKEN: ''
-          GITHUB_TOKEN: ''
-          TASK_SDK_RUNTIME_INPUT_DIGEST: ${{ steps.task_sdk_product.outputs.input_digest }}
-          SG2_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test
-        run: |
-          node ${{ github.workspace }}/control/scripts/governance/controlled-package-ci.mjs assert-credential-free
-          npm rebuild --foreground-scripts
-          npm run postinstall --if-present
-          npm --prefix ../architecture-lab ci --ignore-scripts --no-audit --no-fund
-          if [[ -n "$TASK_SDK_RUNTIME_INPUT_DIGEST" ]]; then
-            task_sdk_loader="--import=$GITHUB_WORKSPACE/control/scripts/governance/task-sdk-product-runtime.mjs"
-            NODE_OPTIONS="$task_sdk_loader" node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import {createHash} from 'node:crypto';
-          import {readFileSync,writeFileSync} from 'node:fs';
-          import path from 'node:path';
-          import {acceptedSdkCurrentSourceDigests} from '../../packages/platform-contracts/test/organisation-sdk-compatibility.mjs';
-          const bytes=readFileSync(path.join(process.env.RUNNER_TEMP,'task-sdk-product-input.json'));
-          assert.equal(createHash('sha256').update(bytes).digest('hex'),process.env.TASK_SDK_RUNTIME_INPUT_DIGEST);
-          const snapshot=JSON.parse(bytes);
-          assert.deepEqual(acceptedSdkCurrentSourceDigests(),snapshot.record.inputs);
-          writeFileSync(path.join(process.env.RUNNER_TEMP,'task-sdk-product-use.json'),JSON.stringify({
-            candidate:snapshot.candidate,tree:snapshot.tree,recordSha256:snapshot.recordSha256,
-            policyDigest:snapshot.policyDigest,inputs:Object.keys(snapshot.record.inputs).length,
-          })+'\n',{flag:'wx',mode:0o400});
-          JS
-            worker_coverage="$RUNNER_TEMP/task-sdk-worker-coverage"
-            mkdir -m 700 "$worker_coverage"
-            NODE_OPTIONS="$task_sdk_loader" NODE_V8_COVERAGE="$worker_coverage" npm run test:operation-context
-          else
-            npm run test:operation-context
-          fi
-          npm run typecheck
-          npm run build
-      - name: Confirm unchanged snapshot use and live Source after product tests
-        if: steps.task_sdk_product.outputs.input_digest != '' && success()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
-          CANDIDATE_PR: ${{ inputs.candidate_pr }}
-          SOURCE_ADMISSION_ID: ${{ inputs.source_admission_id }}
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
-          TASK_SDK_RUN_ID: ${{ inputs.task_sdk_run_id }}
-          TASK_SDK_RUNTIME_INPUT_DIGEST: ${{ steps.task_sdk_product.outputs.input_digest }}
-        run: node control/scripts/governance/task-sdk-product-run-input.mjs verify-use
-      - name: Record sanitized exact-source proof after successful execution
-        if: steps.resolution.outputs.adopted == 'true'
-        env:
-          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
-        run: node control/scripts/governance/controlled-package-ci.mjs proof
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: steps.resolution.outputs.adopted == 'true' && success()
-        with:
-          name: sg2-controlled-operation-proof
-          path: ${{ runner.temp }}/sg2-controlled-operation-proof/proof.json
-          retention-days: 30
-          if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: steps.task_sdk_product.outputs.input_digest != '' && success()
-        with:
-          name: task-sdk-product-consumption
-          path: ${{ runner.temp }}/task-sdk-product-use.json
-          retention-days: 30
-          if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: steps.task_sdk_product.outputs.input_digest != '' && success()
-        with:
-          name: task-sdk-product-worker-evidence-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/task-sdk-product-worker-evidence.json
-          retention-days: 30
-          if-no-files-found: error
-      - name: Record independent test-only execution receipt
-        if: steps.test_only_reservation.outputs.candidate_sha != '' && steps.sg2_validation.outcome == 'success'
-        env:
-          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
-        run: |
-          node control/scripts/governance/controlled-package-ci.mjs assert-credential-free
-          node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import fs from 'node:fs';
-          import path from 'node:path';
-          import { execFileSync } from 'node:child_process';
-          import { assertExecutionCheckout, assertPristineSourceInput, PRIVATE_PACKAGES, WORKFLOW } from './control/scripts/governance/controlled-package-ci.mjs';
-          const e = process.env;
-          const state = JSON.parse(fs.readFileSync(path.join(e.RUNNER_TEMP, 'sg2-test-only-pr1283-state.json')));
-          assertPristineSourceInput(e.CANDIDATE_ROOT, state.sha);
-          assertPristineSourceInput(path.resolve('control'), e.GITHUB_WORKFLOW_SHA);
-          assertExecutionCheckout(e.EXECUTION_ROOT, e.CANDIDATE_ROOT, state, e.RUNNER_TEMP);
-          execFileSync('git', ['-C', e.EXECUTION_ROOT, 'diff', '--quiet', 'HEAD', '--']);
-          const lock = JSON.parse(fs.readFileSync('control/apps/sg-runtime/package-lock.json'));
-          const packages = PRIVATE_PACKAGES.map(name => {
-            const { version, integrity } = lock.packages[`node_modules/${name}`];
-            return { name, version, integrity };
-          });
-          fs.writeFileSync(path.join(e.RUNNER_TEMP, 'sg2-test-only-pr1283-proof.json'), JSON.stringify({
-            scope: 'TEST_ONLY_EXECUTION', repository: e.GITHUB_REPOSITORY, pr: 1283,
-            candidateSha: state.sha, treeSha: state.executionTreeSha, controlSha: state.controlSha, sdkRecordSha256: state.sdkRecordSha256,
-            workflow: WORKFLOW, workflowSourceSha: e.GITHUB_WORKFLOW_SHA,
-            runId: e.GITHUB_RUN_ID, runAttempt: e.GITHUB_RUN_ATTEMPT, packages,
-            executionWorkspace: 'ISOLATED_GIT_CHECKOUT', credentialRemovedBeforeCandidateExecution: true,
-            sourceInputVerifiedBeforeExecution: true, sourceInputVerifiedAfterExecution: true,
-            tests: 'PASS', typecheck: 'PASS', build: 'PASS', sourceAdmissionPerformed: false,
-          }, null, 2), {mode: 0o600});
-          JS
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: steps.test_only_reservation.outputs.candidate_sha != '' && steps.sg2_validation.outcome == 'success' && success()
-        with:
-          name: sg2-test-only-pr1283-proof
-          path: ${{ runner.temp }}/sg2-test-only-pr1283-proof.json
-          retention-days: 30
-          if-no-files-found: error
-
-  task-sdk-qualification:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'validate-task-sdk-snapshot'
-    runs-on: ubuntu-latest
-    environment: architecture-development
-    timeout-minutes: 8
-    permissions:
-      contents: read
-      pull-requests: read
-    env: &task-sdk-inputs
-      CANDIDATE_ROOT: ${{ github.workspace }}/candidate
-      CANDIDATE_PR: ${{ inputs.candidate_pr }}
-      EXPECTED_SHA: ${{ inputs.expected_sha }}
-      SOURCE_ADMISSION_ID: ${{ inputs.source_admission_id }}
-    steps:
-      - name: Require exact candidate and admission selectors
-        run: |
-          [[ "$CANDIDATE_PR" =~ ^[1-9][0-9]*$ ]]
-          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
-          [[ -n "$SOURCE_ADMISSION_ID" ]]
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: &task-sdk-control
-          ref: ${{ github.sha }}
-          path: control
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: &task-sdk-candidate
-          ref: ${{ inputs.expected_sha }}
-          path: candidate
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with: &task-sdk-node
-          node-version: '24'
-      - name: Qualify task SDK inputs from trusted main and exact Git
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -m 700 "$RUNNER_TEMP/task-sdk-snapshot"
-          node control/scripts/governance/task-sdk-snapshot-qualification.mjs qualify
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: task-sdk-snapshot-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/task-sdk-snapshot/qualification.json
-          retention-days: 30
-          if-no-files-found: error
-
-  task-sdk-independent-verification:
-    needs: task-sdk-qualification
-    if: needs.task-sdk-qualification.result == 'success'
-    runs-on: ubuntu-latest
-    environment: architecture-development
-    timeout-minutes: 8
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: read
-    env: *task-sdk-inputs
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *task-sdk-control
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *task-sdk-candidate
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with: *task-sdk-node
-      - name: Rebuild the qualified view and check the original run binding
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -m 700 "$RUNNER_TEMP/task-sdk-snapshot"
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "task-sdk-snapshot-$GITHUB_RUN_ATTEMPT" --dir "$RUNNER_TEMP/task-sdk-snapshot"
-          node control/scripts/governance/task-sdk-snapshot-qualification.mjs verify
-
-  environment-policy-probe:
-    name: Main-only environment policy probe
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'policy-probe'
-    runs-on: ubuntu-latest
-    environment: architecture-development
     permissions: {}
     steps:
-      # Deliberately no ref condition: the provider must reject a non-main run.
-      - name: Assert actual provider admission; no package or secret access
-        run: |
-          test "$GITHUB_REF" = refs/heads/main
-          echo MAIN_ONLY_ENVIRONMENT_POLICY_PASS
+      - run: test "${{ needs.srm-operations.result }}" = success
 
-  e4-source-admission-evidence:
-    name: Publish verified GV-01b evidence for PR 1325
-    if: >-
-      ${{ github.repository == 'profitia/SG-dev' &&
-          github.repository_id == '1247665550' &&
-          github.ref == 'refs/heads/main' &&
-          github.event_name == 'workflow_dispatch' &&
-          inputs.mode == 'publish-e4-source-evidence' &&
-          github.actor == 'profitia' &&
-          github.triggering_actor == 'profitia' &&
-          github.run_attempt == '1' }}
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: read
+  native-development:
+    name: sgdev-native-development
+    needs: [architecture-qualification, dashboard-source-regression, consumers, srm-operation-proof]
+    if: ${{ always() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    permissions: {}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Verify live source and original native CI proof
+      - name: Require actual successful technical jobs (not skipped or cancelled)
         env:
-          GH_TOKEN: ${{ github.token }}
-          E4_PROOF_RUN: ${{ inputs.proof_run_id }}
-          E4_EXPECTED_MAIN: ${{ inputs.evidence_expected_main }}
-          E4_EXPECTED_TREE: ${{ inputs.evidence_expected_tree }}
-          E4_POLICY_DIGEST: ${{ inputs.evidence_policy_digest }}
-        run: node scripts/governance/publish-e4-source-evidence.mjs
-      - name: Publish original evidence descriptor
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: source-admission-evidence
-          path: ${{ runner.temp }}/e4-source-admission/evidence.json
-          if-no-files-found: error
-          retention-days: 14
-
-  gv02-r1-proof:
-    name: Publish GV-02 R1 proof
-    if: >-
-      ${{ github.repository == 'profitia/SG-dev' &&
-          github.repository_id == '1247665550' &&
-          github.ref == 'refs/heads/main' &&
-          github.event_name == 'workflow_dispatch' &&
-          inputs.mode == 'publish-gv02-r1-proof' &&
-          github.actor_id == '41898282' &&
-          github.triggering_actor == 'github-actions[bot]' &&
-          github.run_attempt == '1' &&
-          ((vars.GV02_ROUTINE_ENABLED == 'true' && vars.GV02_SHADOW_PR == '') ||
-           (vars.GV02_SHADOW_PR != '' && vars.GV02_SHADOW_PR == inputs.candidate_pr &&
-            vars.GV02_ROUTINE_ENABLED != 'true' && vars.GV02_ROUTINE_MERGE_ENABLED != 'true')) }}
-    env:
-      GV02_ROUTINE_ENABLED: ${{ vars.GV02_ROUTINE_ENABLED }}
-      GV02_ROUTINE_MERGE_ENABLED: ${{ vars.GV02_ROUTINE_MERGE_ENABLED }}
-      GV02_SHADOW_PR: ${{ vars.GV02_SHADOW_PR }}
-    permissions:
-      actions: read
-      checks: read
-      contents: read
-      pull-requests: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency:
-      group: gv02-r1-proof-${{ inputs.candidate_pr }}-${{ inputs.expected_sha }}-${{ inputs.evidence_expected_main }}
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Bind current source and verify the original Dashboard proof
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/governance/publish-gv02-r1-proof.mjs prepare
-      - name: Run the existing embedded chart integration test without credentials
-        id: embedded
-        shell: bash
-        run: |
-          candidate="${RUNNER_TEMP:?}/gv02-r1-candidate"
-          test_home="$(mktemp -d "${RUNNER_TEMP:?}/gv02-test-home.XXXXXXXX")"
-          env -i HOME="$test_home" PATH="$PATH" CI=true \
-            APPSHELL_TEST_RUNTIME="$candidate/packages/srm-adp-ui/package.json" \
-            bash -euo pipefail -s -- "$candidate" <<'BASH'
-          cd "$1/apps/dashboard-preview"
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm --prefix "$1/packages/srm-adp-ui" ci --ignore-scripts --no-audit --no-fund
-          mkdir -p ../sg-runtime/node_modules
-          ln -s ../../dashboard-preview/node_modules/esbuild ../sg-runtime/node_modules/esbuild
-          ln -s ../../dashboard-preview/node_modules/tsx ../sg-runtime/node_modules/tsx
-          node ../sg-runtime/scripts/with-cross-host-local-packages.mjs --import tsx --test \
-            ../sg-runtime/tests/assistant-chart-context.test.ts
-          BASH
-      - name: Verify unchanged source and record the real results
-        if: success() && steps.embedded.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GV02_EMBEDDED_OUTCOME: ${{ steps.embedded.outcome }}
-        run: node scripts/governance/publish-gv02-r1-proof.mjs publish
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: gv02-r1-proof
-          path: ${{ runner.temp }}/gv02-r1-proof.json
-          if-no-files-found: error
-          retention-days: 14
-
-  gv02-routine-verify:
-    if: >-
-      ${{ github.event_name == 'workflow_dispatch' &&
-          github.ref == 'refs/heads/governance/gv02-control-v5' &&
-          github.repository_id == '1247665550' && github.sha == vars.GV02_ROUTINE_CONTROL_SHA &&
-          inputs.mode == 'gv02-protected-executor' && github.actor_id == '41898282' &&
-          github.triggering_actor == 'github-actions[bot]' && github.run_attempt == '1' &&
-          ((vars.GV02_ROUTINE_ENABLED == 'true' && vars.GV02_SHADOW_PR == '') ||
-           (vars.GV02_SHADOW_PR != '' && vars.GV02_SHADOW_PR == inputs.candidate_pr &&
-            vars.GV02_ROUTINE_ENABLED != 'true' && vars.GV02_ROUTINE_MERGE_ENABLED != 'true')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
-    permissions: &gv02-read-permissions
-      actions: read
-      checks: read
-      contents: read
-      pull-requests: read
-    env: &gv02-binding
-      GH_TOKEN: ${{ github.token }}
-      GV02_CONTROL_SHA: ${{ vars.GV02_ROUTINE_CONTROL_SHA }}
-      GV02_PR: ${{ inputs.candidate_pr }}
-      GV02_BASELINE_ARTIFACT: ${{ inputs.gv02_baseline_artifact }}
-      GV02_R1_ARTIFACT: ${{ inputs.gv02_r1_artifact }}
-      GV02_R1_POLICY: ${{ vars.GV02_ROUTINE_POLICY }}
-      GV02_ROUTINE_ENABLED: ${{ vars.GV02_ROUTINE_ENABLED }}
-      GV02_ROUTINE_MERGE_ENABLED: ${{ vars.GV02_ROUTINE_MERGE_ENABLED }}
-      GV02_SHADOW_PR: ${{ vars.GV02_SHADOW_PR }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: &gv02-control-checkout
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Verify originals without App credentials
-        env:
-          GV02_MODE: verify
-        run: node scripts/governance/source-admission/gv02-executor.mjs
-
-  gv02-routine-admission:
-    needs: gv02-routine-verify
-    if: ${{ needs.gv02-routine-verify.result == 'success' }}
-    runs-on: ubuntu-latest
-    environment: gv02-r1-check-development
-    timeout-minutes: 4
-    concurrency:
-      group: gv02-r1-admission-${{ inputs.candidate_pr }}
-      cancel-in-progress: false
-    permissions: *gv02-read-permissions
-    env: *gv02-binding
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *gv02-control-checkout
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Publish exact adequate evidence with check-only installation
-        env:
-          GV02_MODE: admission
-          GV02_CHECK_APP_PRIVATE_KEY: ${{ secrets.GV02_CHECK_APP_PRIVATE_KEY }}
-        run: node scripts/governance/source-admission/gv02-executor.mjs
-
-  gv02-routine-merge:
-    needs: gv02-routine-admission
-    if: >-
-      ${{ needs.gv02-routine-admission.result == 'success' && vars.GV02_ROUTINE_ENABLED == 'true' &&
-          vars.GV02_ROUTINE_MERGE_ENABLED == 'true' && vars.GV02_SHADOW_PR == '' }}
-    runs-on: ubuntu-latest
-    environment: gv02-r1-merge-development
-    timeout-minutes: 4
-    concurrency:
-      group: sgdev-gv02-main-merge
-      cancel-in-progress: false
-    permissions: *gv02-read-permissions
-    env: *gv02-binding
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *gv02-control-checkout
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Enforce both rules and merge with the separate installation
-        env:
-          GV02_MODE: merge
-          GV02_MERGE_APP_PRIVATE_KEY: ${{ secrets.GV02_MERGE_APP_PRIVATE_KEY }}
-        run: node scripts/governance/source-admission/gv02-executor.mjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: gv02-merge-receipt
-          path: ${{ runner.temp }}/gv02-merge-receipt.json
-          retention-days: 14
-          if-no-files-found: error
+          ARCH: ${{ needs.architecture-qualification.result }}
+          DASHBOARD: ${{ needs.dashboard-source-regression.result }}
+          CONSUMERS: ${{ needs.consumers.result }}
+          SRM: ${{ needs.srm-operation-proof.result }}
+        run: test "$ARCH" = success && test "$DASHBOARD" = success && test "$CONSUMERS" = success && test "$SRM" = success

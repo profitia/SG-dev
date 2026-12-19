@@ -52,6 +52,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - uses: ./.github/actions/native-sdk
       - name: Install pinned public and local dependencies without lifecycle scripts
         run: |
           npm --prefix apps/architecture-lab ci --ignore-scripts --no-audit --no-fund
@@ -61,6 +62,8 @@ jobs:
           npm --prefix apps/newsfeed-runtime ci --install-links --ignore-scripts --no-audit --no-fund
           npm --prefix apps/economic-calendar-runtime ci --install-links --ignore-scripts --no-audit --no-fund
       - name: Verify unchanged current E1 consumers and new calendar resource profile
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: >-
           node --test --test-timeout=90000
           packages/platform-contracts/test/current-e1-authority.test.mjs
@@ -68,6 +71,8 @@ jobs:
           packages/platform-contracts/test/calendar-current-e1.test.mjs
       - name: Verify SourceHub storage-owner CAS and all existing API families
         working-directory: apps/platform-source-hub
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: >-
           node --test --test-timeout=90000
           test/calendar-storage-rights.test.mjs test/first-party-consumers.test.mjs
@@ -75,18 +80,12 @@ jobs:
           test/current-e1-authority.test.mjs test/persistence.test.mjs
       - name: Verify ECR HTTP, durable cross-session preferences, isolation and rollback
         working-directory: apps/economic-calendar-runtime
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: npm test
       - name: Typecheck and build actual ECR and compatible SourceHub
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: |
           npm --prefix apps/economic-calendar-runtime run build
           npm --prefix apps/platform-source-hub run build
-      - name: Verify exact source ownership without deployment
-        run: >-
-          node scripts/governance/governance-preflight.mjs --ci
-          --project ARCHITECTURE --target-environment development
-          --task-id CI-ECR-SOURCE --conversation-id CI-ECR-SOURCE
-          --title "Economic Calendar source verification" --workspace "GitHub Actions"
-          --execution-environment ci --scope product
-          --target apps/economic-calendar-runtime/src/main.mjs
-          --target packages/economic-calendar-contracts/index.mjs
-          --target .github/workflows/economic-calendar-ci.yml

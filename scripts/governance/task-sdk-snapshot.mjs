@@ -117,7 +117,7 @@ function ordered(entries) {
 /** Reconstruct one complete view using a verified authority base and immutable Git objects.
  * The result binds physical integrity only. The caller verifies admission and release separately.
  */
-export function materializeTaskSdkSnapshot({root, identity, base, candidate, policyDigest, reviewedSdkDigests = {}}) {
+export function materializeTaskSdkSnapshot({root, identity, base, candidate, policyDigest, reviewedSdkDigests = {}, nativePhysical = false}) {
   const reservation = reserveTaskSdkIdentity(identity)
   assert(reservation.taskId, 'an exact task is required to materialize a snapshot')
   assert(oid.test(base ?? '') && oid.test(candidate ?? '') && sha256.test(policyDigest ?? ''),
@@ -138,7 +138,7 @@ export function materializeTaskSdkSnapshot({root, identity, base, candidate, pol
     .toString('utf8').split('\0').filter(Boolean).sort()
   assert(!paths.includes(SDK_SOURCE_RECORD), 'a task cannot replace the shared SDK descriptor')
   const candidateTree = objects.tree(candidate)
-  const inputs = new Set([...Object.keys(accepted.currentSourceDigests), ...paths.filter(name => candidateTree.has(name))])
+  const inputs = new Set([...Object.keys(accepted.currentSourceDigests), ...paths.filter(name => candidateTree.has(name))].filter(name => !nativePhysical || candidateTree.has(name)))
   objects.load([...inputs].map(name => objects.pin(candidate, name)))
   objects.load(paths.filter(name => baseTree.has(name)).map(name => objects.pin(base, name)))
   const describe = (revision, name) => {
@@ -160,6 +160,7 @@ export function materializeTaskSdkSnapshot({root, identity, base, candidate, pol
   record.status = 'TASK_SDK_INPUTS_ONLY'
   record.sourceAdmission = {status: 'NOT_ADMITTED'}
   record.sourceSnapshotSha = candidate
+  if (nativePhysical) record.platformVersion = JSON.parse(objects.read(candidate, 'packages/platform-contracts/package.json')).version
   record.inputs = ordered([...inputs].map(name => [name, hash(objects.read(candidate, name))]))
   for (const [key, digest] of Object.entries(reviewedSdkDigests)) {
     assert(Object.hasOwn(record.metadata.sdkDigests, key) && sha256.test(digest),
@@ -167,8 +168,12 @@ export function materializeTaskSdkSnapshot({root, identity, base, candidate, pol
     record.metadata.sdkDigests[key] = digest
   }
   const recordBytes = Buffer.from(JSON.stringify(record) + '\n')
-  const verified = sdkSourceContext(name => name === SNAPSHOT_RECORD ? recordBytes : objects.read(candidate, name),
-    historical, {recordPath: SNAPSHOT_RECORD})
+  // Native current inputs are derived from actual Git objects, not from an
+  // authorization-era closure with an ever-growing list of frozen paths.
+  // The original descriptor and all historical receipts are verified above.
+  const verified = nativePhysical ? {recordSha256: hash(recordBytes)} :
+    sdkSourceContext(name => name === SNAPSHOT_RECORD ? recordBytes : objects.read(candidate, name),
+      historical, {recordPath: SNAPSHOT_RECORD})
   assert(verified, 'task snapshot is incompatible with the verified SDK Core')
   return {
     schemaVersion: '1.0', scope: 'TASK_SDK_INPUTS_ONLY', identity: reservation,

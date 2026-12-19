@@ -1,0 +1,232 @@
+name: Native SG2 integration
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: native-sg2-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-development-qualification:
+    # Base workflow only; untrusted candidate execution is in an isolated network namespace.
+    # This job does not admit a source or grant merge/release authority.
+    if: >-
+      ${{ github.ref == 'refs/heads/main' && github.repository_id == '1247665550' &&
+          (github.event_name == 'push' || (github.event_name == 'pull_request_target' &&
+            !github.event.pull_request.draft && github.event.pull_request.head.repo.id == github.event.repository.id)) }}
+    runs-on: ubuntu-latest
+    # Existing full operation-context suite has observed ~35 min duration.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+      pull-requests: read
+    outputs:
+      merge: ${{ steps.integration.outputs.sha }}
+    env:
+      CANDIDATE_ROOT: ${{ github.workspace }}/candidate
+      AUTHORITY_ROOT: ${{ github.workspace }}/control
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve live GitHub integration tree from trusted base
+        id: integration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidate="$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+            read -r pr head < <(jq -er 'select(.repository.id==1247665550 and .pull_request.head.repo.id==1247665550 and .pull_request.base.ref=="main") | [.number,.pull_request.head.sha] | @tsv' "$GITHUB_EVENT_PATH")
+            [[ "$pr" =~ ^[1-9][0-9]*$ && "$head" =~ ^[a-f0-9]{40}$ ]]
+            repo=repos/profitia/SG-dev
+            test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+            candidate=$(gh api "$repo/pulls/$pr" | jq -er --arg head "$head" 'select(.state=="open" and .merged==false and .head.repo.id==1247665550 and .base.repo.id==1247665550 and .base.ref=="main" and .head.sha==$head and .mergeable==true) | .merge_commit_sha | select(test("^[a-f0-9]{40}$"))')
+            gh api "$repo/git/commits/$candidate" | jq -e --arg sha "$candidate" --arg base "$GITHUB_SHA" --arg head "$head" 'select(.sha==$sha and [.parents[].sha]==[$base,$head])' >/dev/null
+          fi
+          printf 'sha=%s\n' "$candidate" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ steps.integration.outputs.sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Materialize and independently reconstruct the physical SDK for exact integration
+        id: snapshot
+        env:
+          NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
+        run: |
+          set -euo pipefail
+          node control/scripts/governance/native-snapshot-ci.mjs materialize "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
+          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
+          cp "$RUNNER_TEMP/native-snapshot.json" "$RUNNER_TEMP/task-sdk-product-input.json"
+          chmod 400 "$RUNNER_TEMP/task-sdk-product-input.json"
+          printf 'digest=%s\n' "$(sha256sum "$RUNNER_TEMP/task-sdk-product-input.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Prepare isolated exact source before package access
+        id: execution
+        env:
+          NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
+        run: node control/scripts/governance/native-package-ci.mjs prepare
+      - name: Prepare public test tools before private package access
+        env:
+          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
+        run: |
+          set -euo pipefail
+          # Never execute candidate code in a networked privileged context.
+          # The build context is empty and the Dockerfile comes from trusted main.
+          docker build -t sgdev-native-test - <<'DOCKER'
+          FROM node:24.15.0-bookworm
+          RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-pip && rm -rf /var/lib/apt/lists/*
+          DOCKER
+          mkdir -p "$RUNNER_TEMP/native-public/wheels" "$RUNNER_TEMP/native-public/home"
+          # Download only the trusted base's public Python requirements.
+          docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -v "$AUTHORITY_ROOT/tooling/Benchmark-Forecasting/requirements.txt:/requirements.txt:ro" \
+            -v "$RUNNER_TEMP/native-public/wheels:/wheels" sgdev-native-test \
+            python3 -m pip download --only-binary=:all: -r /requirements.txt -d /wheels
+          # Prisma's public engine cache is populated without candidate source or credentials.
+          prisma=$(jq -er '.packages["node_modules/prisma"].version' "$AUTHORITY_ROOT/apps/sg-runtime/package-lock.json")
+          [[ "$prisma" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/public -v "$RUNNER_TEMP/native-public/home:/public" sgdev-native-test \
+            npm install --prefix /public/tools "prisma@$prisma" --no-audit --no-fund
+          # Public fixture dependencies do not require access to any private package.
+          docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -v "$EXECUTION_ROOT/apps/architecture-lab:/app" -w /app sgdev-native-test \
+            npm ci --ignore-scripts --no-audit --no-fund
+      - name: Fetch only integrity-validated private artifacts in a clean trusted directory
+        env:
+          NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
+          NPM_TOKEN: ${{ github.token }}
+          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
+        run: node control/scripts/governance/native-package-ci.mjs fetch-private
+      - name: Fetch locked public archives without any credential
+        env:
+          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
+        run: |
+          set -euo pipefail
+          # Each URL comes from the already validated lock; no package scripts,
+          # file dependencies or candidate configuration are executed here.
+          cache="$RUNNER_TEMP/native-npm-cache/cache"
+          mkdir -p "$cache"
+          cd "$RUNNER_TEMP/native-public"
+          export NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG=/dev/null NPM_CONFIG_CACHE="$cache"
+          export NPM_TOKEN='' NODE_AUTH_TOKEN='' GITHUB_TOKEN='' GH_TOKEN=''
+          # Cache only the verified tarball bytes, never credentialed npm cache
+          # metadata, headers, config or logs.
+          for archive in "$RUNNER_TEMP/native-npm-cache/artifacts/"*.tgz; do
+            npm cache add --ignore-scripts --no-audit --no-fund -- "$archive" >/dev/null 2>&1
+          done
+          jq -j '[.packages[]|.resolved? // empty|select(startswith("https://registry.npmjs.org/"))]|unique[]|., "\u0000"' "$EXECUTION_ROOT/apps/sg-runtime/package-lock.json" > urls
+          xargs -0 -P 8 -n 1 sh -c 'npm cache add --ignore-scripts --no-audit --no-fund -- "$1" >/dev/null 2>&1' _ < urls
+      - name: Execute actual operation tests and build with no credentials or external network
+        env:
+          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
+          TASK_SDK_RUNTIME_INPUT_DIGEST: ${{ steps.snapshot.outputs.digest }}
+        run: |
+          set -euo pipefail
+          node "$AUTHORITY_ROOT/scripts/governance/controlled-package-ci.mjs" assert-credential-free
+          db="sgdev-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-db"
+          # A shared loopback-only namespace has no bridge gateway, host service
+          # route, external DNS or network peer other than the synthetic DB.
+          trap 'docker rm -f "$db" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$db" --network none \
+            -e POSTGRES_USER=architecture_test_owner -e POSTGRES_PASSWORD=isolated_ci_only \
+            -e POSTGRES_DB=sg2_operation_test postgres:16
+          for i in {1..30}; do docker exec "$db" pg_isready -U architecture_test_owner && break; sleep 2; done
+          docker exec "$db" pg_isready -U architecture_test_owner
+          # No runner environment, command channels, credentials, Docker socket,
+          # host network or repository write credential enter this container.
+          # The alternate object database and snapshot are read-only.
+          run_isolated() {
+            local label="$1" command="$2"
+            local -a extra=()
+            if [[ "$label" == "offline locked installation" ]]; then
+              extra+=(--mount "type=bind,source=$RUNNER_TEMP/native-npm-cache/offline-lock.json,target=$EXECUTION_ROOT/apps/sg-runtime/package-lock.json,readonly")
+            fi
+            echo "Running actual $label in isolated candidate container"
+          docker run --rm --init --log-driver none "${extra[@]}" --network "container:$db" --user "$(id -u):$(id -g)" \
+            --cap-drop ALL --security-opt no-new-privileges --pids-limit 1024 \
+            -v "$EXECUTION_ROOT:$EXECUTION_ROOT" \
+            -v "$EXECUTION_ROOT/.git:$EXECUTION_ROOT/.git:ro" \
+            -v "$CANDIDATE_ROOT/.git/objects:$CANDIDATE_ROOT/.git/objects:ro" \
+            -v "$AUTHORITY_ROOT:$AUTHORITY_ROOT:ro" \
+            -v "$RUNNER_TEMP/task-sdk-product-input.json:$RUNNER_TEMP/task-sdk-product-input.json:ro" \
+            -v "$RUNNER_TEMP/native-public/wheels:/wheels:ro" \
+            -v "$RUNNER_TEMP/native-public/home:/public" \
+            -v "$RUNNER_TEMP/native-npm-cache/cache:/npm-cache" \
+            -w "$EXECUTION_ROOT/apps/sg-runtime" \
+            -e HOME=/public -e CI=true -e GITHUB_ACTIONS=true -e GITHUB_REF=refs/heads/main \
+            -e GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" -e GITHUB_SHA="$GITHUB_SHA" \
+            -e RUNNER_TEMP="$RUNNER_TEMP" -e CANDIDATE_ROOT="$EXECUTION_ROOT" \
+            -e TASK_SDK_RUNTIME_INPUT_DIGEST="$TASK_SDK_RUNTIME_INPUT_DIGEST" \
+            -e PIP_NO_INDEX=1 -e PIP_FIND_LINKS=/wheels -e NEXT_TELEMETRY_DISABLED=1 \
+            -e npm_config_nodedir=/usr/local -e NPM_CONFIG_CACHE=/npm-cache -e NPM_TOKEN= \
+            -e SG2_OPERATION_TEST_OWNER_URL=postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test \
+            -e AUTHORITY_ROOT="$AUTHORITY_ROOT" sgdev-native-test bash -euo pipefail -c "$command" >/dev/null 2>&1 || {
+              echo "$label failed (private candidate stdout not published)"
+              exit 1
+            }
+            echo "$label PASS"
+          }
+          run_isolated 'offline locked installation' 'npm ci --offline --install-links --ignore-scripts --no-audit --no-fund'
+          run_isolated 'dependency lifecycle' 'npm rebuild --foreground-scripts && npm run postinstall --if-present'
+          run_isolated 'operation-context regression' 'export NODE_OPTIONS="--import=$AUTHORITY_ROOT/scripts/governance/task-sdk-product-runtime.mjs"; npm run test:operation-context'
+          run_isolated 'typecheck' 'npm run typecheck'
+          run_isolated 'application build' 'npm run build'
+      - name: Recheck the independent exact source and snapshot
+        env:
+          NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
+          EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
+        run: |
+          set -euo pipefail
+          node control/scripts/governance/native-package-ci.mjs verify-after
+          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
+
+  publish-native-result:
+    # Separate clean runner. Only GitHub's own job result and live commit
+    # identity can produce a required native commit status. GitHub Actions
+    # records PR checks on the head SHA; strict up-to-date branch protection
+    # plus exact merge-parent verification binds this status to its tested base.
+    needs: native-development-qualification
+    if: ${{ always() && github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Publish actual head status after verifying the live exact test merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE: ${{ needs.native-development-qualification.outputs.merge }}
+          RESULT: ${{ needs.native-development-qualification.result }}
+        run: |
+          set -euo pipefail
+          [[ "$MERGE" =~ ^[a-f0-9]{40}$ ]]
+          read -r pr head < <(jq -er 'select(.repository.id==1247665550 and .pull_request.head.repo.id==1247665550 and .pull_request.base.ref=="main") | [.number,.pull_request.head.sha] | @tsv' "$GITHUB_EVENT_PATH")
+          [[ "$pr" =~ ^[1-9][0-9]*$ && "$head" =~ ^[a-f0-9]{40}$ ]]
+          repo=repos/profitia/SG-dev
+          test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "$repo/pulls/$pr" | jq -e --arg head "$head" --arg merge "$MERGE" 'select(.state=="open" and .merged==false and .head.repo.id==1247665550 and .base.repo.id==1247665550 and .base.ref=="main" and .head.sha==$head and .merge_commit_sha==$merge)' >/dev/null
+          gh api "$repo/git/commits/$MERGE" | jq -e --arg merge "$MERGE" --arg base "$GITHUB_SHA" --arg head "$head" 'select(.sha==$merge and [.parents[].sha]==[$base,$head])' >/dev/null
+          state=failure
+          [[ "$RESULT" != success ]] || state=success
+          # A status on the temporary merge commit would switch GitHub to its
+          # merge-commit status selection, although native PR checks are on HEAD.
+          # Publish at that same HEAD only after proving the actual tested merge.
+          # Strict current-base protection requires a new head after main moves.
+          printf 'Verified PR head %s, base %s, test merge %s; actual suite %s\n' "$head" "$GITHUB_SHA" "$MERGE" "$RESULT"
+          gh api -X POST "$repo/statuses/$head" -f state="$state" -f context=sgdev-native-sg2 \
+            -f description="Actual isolated SG2: $RESULT; test merge ${MERGE:0:12}" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
