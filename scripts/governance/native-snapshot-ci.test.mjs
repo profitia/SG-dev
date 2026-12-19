@@ -18,7 +18,7 @@ function fixture(t) {
   const profilePath='Canon/registries/profitia-projects-v1.json'
   write(profilePath,readFileSync(new URL('../../'+profilePath,import.meta.url)))
   const source='apps/alpha/code.mjs', bytes='export const a=1\n', manifest='packages/platform-contracts/package.json', mb='{"version":"1.0.0"}\n'
-  write('scripts/governance/task-sdk-snapshot.mjs','// frozen core\n');write('packages/platform-contracts/test/sdk-source-context.mjs','// frozen reader\n')
+  write('scripts/governance/task-sdk-snapshot.mjs','// frozen core\n')
   write(source,bytes);write(manifest,mb)
   const inputs={[source]:digest(bytes),[manifest]:digest(mb)}
   const coverage='evidence/predecessor.json', previous=JSON.stringify({inputs})

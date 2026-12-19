@@ -10,7 +10,9 @@ import {materializeTaskSdkSnapshot, verifyTaskSdkSnapshot, reserveTaskSdkIdentit
 import {normalizeRepositorySlug, resolveProjectProfile} from './project-profile.mjs'
 
 const oid=/^[0-9a-f]{40}$/
-const core=['scripts/governance/task-sdk-snapshot.mjs','packages/platform-contracts/test/sdk-source-context.mjs']
+// The snapshot core independently verifies the reader and every physical input
+// through the canonical descriptor; this digest identifies its materializer.
+const core=['scripts/governance/task-sdk-snapshot.mjs']
 const git=(root,...args)=>execFileSync('git',['--no-replace-objects',...args],{cwd:root,stdio:['ignore','pipe','pipe'],maxBuffer:128*1024*1024})
 const hashParts=(...parts)=>{const h=createHash('sha256');parts.forEach(p=>h.update(p));return h.digest('hex')}
 const text=(root,...args)=>git(root,...args).toString('utf8').trimEnd()
