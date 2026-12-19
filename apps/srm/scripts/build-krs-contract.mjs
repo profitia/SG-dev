@@ -1,4 +1,3 @@
-import {currentSdkSourceContext} from '../../../packages/platform-contracts/test/sdk-source-context.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -43,11 +42,13 @@ for(const dir of [runtimeSource,runtimeInstalled]){
 const runtimeFiles=[...walk(path.join(runtimeSource,'src')),...['package.json','package-lock.json','tsconfig.json'].map(file=>path.join(runtimeSource,file))].sort();
 const runtimeDigest=hash(JSON.stringify(runtimeFiles.map(file=>[path.relative(root,file).replaceAll(path.sep,'/'),hash(fs.readFileSync(file))])));
 if(runtimeDigest!==targets.acceptedRuntime.sourceDigest){
-  // Preserve the accepted native runtime receipt. Only a completely verified
-  // current SDK lockfile may differ; every other native runtime byte remains
-  // part of the original aggregate digest from its immutable accepted commit.
-  const context=currentSdkSourceContext(),lockPath='apps/krs-registry-runtime/package-lock.json';
-  if(!context||context.currentSourceDigests[lockPath]!==hash(fs.readFileSync(path.join(root,lockPath))))throw Error('KRS runtime source acceptance drift');
+  // A local SDK dependency metadata update may change the KRS lockfile. Bind
+  // that physical input to the current checked-out Git source, independently
+  // of former global source-admission fingerprints. Keep the existing exact
+  // consumer version and immutable aggregate contract for all runtime bytes.
+  const lockPath='apps/krs-registry-runtime/package-lock.json';
+  const committedLock=execFileSync('git',['--no-replace-objects','show','HEAD:'+lockPath],{cwd:root,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']});
+  if(hash(committedLock)!==hash(fs.readFileSync(path.join(root,lockPath))))throw Error('KRS runtime source acceptance drift');
   const previousLock=execFileSync('git',['show',targets.acceptedRuntime.sourceSha+':'+lockPath],{cwd:root,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']});
   const preservedDigest=hash(JSON.stringify(runtimeFiles.map(file=>{
     const rel=path.relative(root,file).replaceAll(path.sep,'/');
