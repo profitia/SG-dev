@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 import test from 'node:test'
 import pg from 'pg'
-import {assertIsolatedTestConnection} from '../../architecture-lab/src/operation-postgres-fixture.mjs'
+import {assertIsolatedTestConnection,trackPoolClose} from '../../architecture-lab/src/operation-postgres-fixture.mjs'
 import {privateBusinessPlan} from '../db/private-store/initialize.mjs'
 import {createSupplierLocationRuntime,createSupplierLocationHandler,createSupplierLocationHost} from '../src/server/supplier-locations.ts'
 import {projectSupplierHeadquarters,sourceAddressVersion,POLISH_RURAL_ADDRESS_PROJECTION} from '../src/server/supplier-location-sync.ts'
@@ -33,6 +33,7 @@ for(const p1 of[false,true])test((p1?'P1 SQL020/014':'TASK02 SQL019')+' actual S
  const rootUrl=assertIsolatedTestConnection(process.env.SRM_OPERATION_TEST_OWNER_URL,'srm_app','architecture_test_owner')
  const root=new pg.Client({connectionString:rootUrl});await root.connect();const url=new URL(rootUrl);url.pathname='/'+DATABASE
  let owner,pool,auditPool,workPool,workAudit
+ let closePool,closeAudit,closeWorkPool,closeWorkAudit
  try{
   assert.equal((await root.query('SELECT 1 FROM pg_database WHERE datname=$1',[DATABASE])).rowCount,0);await root.query(`CREATE DATABASE ${DATABASE}`)
   await root.query('BEGIN;SELECT pg_advisory_xact_lock(170001,20261017)')
@@ -115,6 +116,7 @@ for(const p1 of[false,true])test((p1?'P1 SQL020/014':'TASK02 SQL019')+' actual S
   await owner.query('COMMIT')
   assert.equal((await owner.query("SELECT count(*)::int n FROM pg_trigger WHERE NOT tgisinternal AND tgenabled<>'O'")).rows[0].n,0)
   const ordinary=new URL(url);ordinary.username=ROLE;ordinary.password='isolated_ci_only';pool=new pg.Pool({connectionString:ordinary.toString(),max:3});auditPool=new pg.Pool({connectionString:ordinary.toString(),max:1})
+  closePool=trackPoolClose(pool);closeAudit=trackPoolClose(auditPool)
 
 
   const clerk={async authenticateRequest(request){const user=request.headers.get('authorization')?.replace(/^Bearer external-/,'');const auth={isAuthenticated:true,tokenType:'session_token',userId:'external-'+user,sessionId:'session-'+user,actor:null,sessionClaims:{iss:ISSUER,sub:'external-'+user,sid:'session-'+user,azp:ORIGIN,exp:Math.floor(Date.now()/1000)+3600}};return{status:[U,V].includes(user)?'signed-in':'signed-out',isAuthenticated:[U,V].includes(user),toAuth:()=>auth}},sessions:{async getSession(id){return{id,userId:id.replace('session-','external-'),status:'active',expireAt:Date.now()+3600000,abandonAt:Date.now()+3600000,actor:null}}},users:{async getUser(id){return{id,banned:false,locked:false,deprovisioned:false}}}}
@@ -272,6 +274,7 @@ for(const p1 of[false,true])test((p1?'P1 SQL020/014':'TASK02 SQL019')+' actual S
    const wrong=createSrmLocationGeocodingRequest(options,{executorApplicationId:'incorrect-executor',job});await assert.rejects(wrong.request(input),isOperationDenied)
    const admitted=await geo.request(input);assert.equal(admitted.status,'ACCEPTED');assert.deepEqual((await geo.request(input)).receipt,admitted.receipt)
    const workerUrl=new URL(url);workerUrl.username=WORKER;workerUrl.password='isolated_ci_only';workPool=new pg.Pool({connectionString:workerUrl.toString(),max:3});workAudit=new pg.Pool({connectionString:workerUrl.toString(),max:1})
+   closeWorkPool=trackPoolClose(workPool);closeWorkAudit=trackPoolClose(workAudit)
    const worker=createDelegatedNativeWorkHost({application:{appId:WORKER_APP,profileId:'PLATFORM_INTERNAL',environment:'development',deploymentId:'geo-fixture',configurationVersion:'geo-v1',identityIssuer:'urn:profitia:database-service-runtime:v1',organisationId:null,features:['job_execution'],operations:['job.execute']},
     binding:{...options.binding,applicationId:WORKER_APP,role:WORKER,service:{schemaDigest:hash(core('005-service-read.sql')),profileId:'PLATFORM_INTERNAL',deploymentId:'geo-fixture',configurationVersion:'geo-v1'}},job,privateWork:{schemaDigest:hash(core('016-delegated-native-work.sql'))},...createSrmNativePgDriver(workPool,workAudit),
     readExternalAccount:createClerkAccountStatusReader({environment:'development',issuer:ISSUER,client:clerk})})
@@ -460,6 +463,8 @@ for(const p1 of[false,true])test((p1?'P1 SQL020/014':'TASK02 SQL019')+' actual S
    })
   }
  }finally{
-  await workPool?.end();await workAudit?.end();await pool?.end();await auditPool?.end();await owner?.end();await root.query(`DROP DATABASE IF EXISTS ${DATABASE} WITH(FORCE)`);await root.end()
+  await closeWorkPool?.();await closeWorkAudit?.();await closePool?.();await closeAudit?.();await owner?.end()
+  // A remaining backend is a fixture leak: fail rather than force-kill it after a subtest passed.
+  try{await root.query(`DROP DATABASE IF EXISTS ${DATABASE}`)}finally{await root.end()}
  }
 })
