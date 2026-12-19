@@ -49,6 +49,8 @@ jobs:
         run: npm --prefix packages/platform-contracts/current-fresh-report ci --ignore-scripts --no-audit --no-fund
       - name: Test canonical and optional contracts in isolated PostgreSQL
         id: contract-tests
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: node --test packages/platform-contracts/test/*.test.mjs apps/architecture-lab/test/*.test.mjs packages/platform-contracts/current-fresh-report/test/*.test.mjs
 
   architecture-routing:
@@ -75,6 +77,7 @@ jobs:
   architecture-qualification:
     name: Architecture qualification
     needs: [producer, architecture-routing]
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -194,6 +197,8 @@ jobs:
           node-version: '24'
       - uses: ./.github/actions/native-sdk
       - name: Verify actual consumer binding and explicitly accepted source digest
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         working-directory: ${{ matrix.directory }}
         run: npm run test:platform-contract
       - name: Record sanitized validation identity
@@ -272,6 +277,7 @@ jobs:
         if: steps.adoption.outputs.enabled == 'true'
         working-directory: apps/srm
         env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
           SG2_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test
           SRM_OPERATION_TEST_OWNER_URL: postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/srm_app
           SRM_OPERATION_TEST_SUITE: ${{ matrix.suite }}

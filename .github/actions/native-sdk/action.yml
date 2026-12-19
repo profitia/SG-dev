@@ -17,5 +17,4 @@ runs:
           echo "CANDIDATE_ROOT=$root"
           echo "NATIVE_SDK_WORKSPACE=$root"
           echo "TASK_SDK_RUNTIME_INPUT_DIGEST=$(sha256sum "$RUNNER_TEMP/task-sdk-product-input.json" | cut -d' ' -f1)"
-          echo "NODE_OPTIONS=--import=$root/scripts/governance/task-sdk-product-runtime.mjs"
         } >> "$GITHUB_ENV"

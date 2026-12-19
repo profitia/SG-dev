@@ -2,7 +2,7 @@
 // owner decision, receipt authority or merge operation is read or produced here.
 import assert from 'node:assert/strict'
 import {execFileSync, spawnSync} from 'node:child_process'
-import {readFileSync, writeFileSync, mkdtempSync, rmSync, realpathSync} from 'node:fs'
+import {readFileSync, writeFileSync, mkdirSync, rmSync, realpathSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {assertPristineSourceInput, assertExecutionCheckout, createExecutionCheckout,
@@ -67,7 +67,7 @@ export function prepareNativeExecution({event, env, source, authority}) {
   assertRegularDelta(source, identity.base, identity.candidate)
   const execution = createExecutionCheckout(source, identity.candidate, identity.base, env.RUNNER_TEMP)
   const state = {...identity, ...execution, runId:env.GITHUB_RUN_ID, attempt:env.GITHUB_RUN_ATTEMPT}
-  checkAdmittedPackages(execution.executionRoot, authority)
+  checkNativePackageInputs(execution.executionRoot)
   writeFileSync(statePath(env), JSON.stringify(state)+'\n', {mode:0o600, flag:'wx'})
   return state
 }
@@ -84,37 +84,63 @@ function verifiedExecution(env, source, authority) {
   return {s, root}
 }
 
-export function installNativePackages(env, source, authority) {
+// Reuse the mature technical dependency-layout and registry restrictions,
+// but compare the candidate's actual manifest and lock, not an earlier
+// GSL-approved artifact or source revision. Private artifacts are authenticated
+// by their live registry metadata and locked sha512 below.
+export function checkNativePackageInputs(root) {
+  return checkAdmittedPackages(root, root)
+}
+
+function nativeCacheRoot(env) { return path.join(realpathSync(env.RUNNER_TEMP),'native-npm-cache') }
+export function fetchNativePrivatePackages(env, source, authority) {
   const {s, root} = verifiedExecution(env, source, authority)
-  assertPristineSourceInput(root, s.candidate)
+  assertPristineSourceInput(root,s.candidate)
+  const app = checkNativePackageInputs(root)
+  const lock = json(path.join(app,'package-lock.json'))
   assert(env.NPM_TOKEN && !env.NODE_AUTH_TOKEN && !env.SG2_PACKAGES_READ_TOKEN, 'automatic package credential required')
-  const app = checkAdmittedPackages(root, authority)
-  const lock = json(path.join(authority, 'apps/sg-runtime/package-lock.json'))
-  const directory = mkdtempSync(path.join(realpathSync(env.RUNNER_TEMP), 'native-npm-'))
+  const directory = nativeCacheRoot(env)
+  mkdirSync(directory,{mode:0o700})
+  const npmrc = path.join(directory,'.npmrc')
+  const artifacts=path.join(directory,'artifacts')
+  mkdirSync(artifacts,{mode:0o700})
+  const home = path.join(directory,'home')
+  mkdirSync(home,{mode:0o700})
   try {
-    const npmrc = path.join(directory, '.npmrc')
-    writeFileSync(npmrc, readFileSync(path.join(authority, 'apps/sg-runtime/.npmrc')), {mode:0o600})
-    const isolated = {PATH:env.PATH,HOME:directory,NPM_TOKEN:env.NPM_TOKEN,
-      NPM_CONFIG_USERCONFIG:npmrc,NPM_CONFIG_GLOBALCONFIG:'/dev/null',NPM_CONFIG_CACHE:path.join(directory,'cache')}
-    const npm = (args,cwd=directory) => {
-      const r=spawnSync('npm',args,{cwd,env:isolated,encoding:'utf8',timeout:600000,maxBuffer:32*1024*1024})
-      if(r.status!==0) throw new Error(classifyPackageFailure((r.stderr??'')+(r.stdout??'')))
+    writeFileSync(npmrc,readFileSync(path.join(authority,'apps/sg-runtime/.npmrc')),{mode:0o600})
+    const isolated={PATH:env.PATH,HOME:home,NPM_TOKEN:env.NPM_TOKEN,NPM_CONFIG_USERCONFIG:npmrc,
+      NPM_CONFIG_GLOBALCONFIG:'/dev/null',NPM_CONFIG_CACHE:path.join(directory,'credentialed-cache')}
+    const npm = args => {
+      // Candidate directories, manifests, npm scripts and executable code are
+      // NEVER passed to the credentialed npm process.
+      const r=spawnSync('npm',args,{cwd:directory,env:isolated,encoding:'utf8',timeout:600000,maxBuffer:32*1024*1024})
+      if(r.status!==0)throw new Error(classifyPackageFailure((r.stderr??'')+(r.stdout??'')))
       return r.stdout
     }
-    for (const name of PRIVATE_PACKAGES) {
-      const pin=lock.packages?.['node_modules/'+name]
-      const spec=trustedPackageProbeSpec(name,pin)
+    for(const name of PRIVATE_PACKAGES){
+      const pin=lock.packages?.['node_modules/'+name],spec=trustedPackageProbeSpec(name,pin)
       const flags=['--registry=https://npm.pkg.github.com','--ignore-scripts','--no-audit','--no-fund']
-      assertTrustedPackageRegistryMetadata(name,pin,JSON.parse(npm(['view',spec,'dist','--json',...flags])))
-      const report=JSON.parse(npm(['pack',spec,'--json','--pack-destination',directory,...flags]))
-      assert(Array.isArray(report) && report.length===1)
-      assertTrustedPackedArtifact(directory,report[0],name,pin)
+      const metadata=JSON.parse(npm(['view',spec,'dist','--json',...flags]))
+      assertTrustedPackageRegistryMetadata(name,pin,metadata)
+      const report=JSON.parse(npm(['pack',spec,'--json','--pack-destination',artifacts,...flags]))
+      assert(Array.isArray(report)&&report.length===1)
+      assertTrustedPackedArtifact(artifacts,report[0],name,pin)
+      // Some existing lock entries omit resolved. Supply only the actual
+      // authenticated registry URL in the temporary offline installation lock.
+      // The exact committed lock remains untouched for all candidate tests.
+      pin.resolved ??= metadata.tarball
     }
-    npm(['ci','--install-links','--ignore-scripts','--no-audit','--no-fund'],app)
-  } finally { rmSync(directory,{recursive:true,force:true}) }
+  } finally {
+    rmSync(npmrc,{force:true})
+    rmSync(home,{recursive:true,force:true})
+    // npm log files may contain registry request diagnostics: never expose them
+    // to the candidate or upload the cache as an Actions artifact.
+    rmSync(path.join(directory,'credentialed-cache'),{recursive:true,force:true})
+  }
   assertPristineSourceInput(root,s.candidate)
   assertPristineSourceInput(source,s.candidate)
-  console.log('Exact trusted private artifacts and clean isolated installation verified.')
+  writeFileSync(path.join(directory,'offline-lock.json'),JSON.stringify(lock)+'\n',{flag:'wx',mode:0o600})
+  console.log('Exact candidate private artifacts verified by registry and lock integrity; no candidate install or scripts used the credential.')
 }
 
 if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
@@ -124,12 +150,13 @@ if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta
     if(command==='prepare') {
       const state=prepareNativeExecution({event:json(env.GITHUB_EVENT_PATH),env,source,authority})
       writeFileSync(env.GITHUB_OUTPUT,`execution_root=${state.executionRoot}\n`,{flag:'a'})
-    } else if(command==='install') installNativePackages(env,source,authority)
+    } else if(command==='fetch-private') fetchNativePrivatePackages(env,source,authority)
     else if(command==='verify-after') {
       assert(credentialFree(env), 'credential present during candidate validation')
       const {s,root}=verifiedExecution(env,source,authority)
       assert.equal(git(root,'rev-parse','HEAD^{tree}'),s.tree)
+      assert.equal(git(root,'status','--porcelain=v1','--untracked-files=no'),'','candidate changed tracked test inputs')
       console.log('GitHub integration input remains verified; execution checkout is isolated.')
-    } else throw new Error('Use prepare, install or verify-after')
+    } else throw new Error('Use prepare, fetch-private or verify-after')
   } catch(e) {console.error(e.message);process.exitCode=1}
 }

@@ -148,12 +148,30 @@ export function sdkSourceContext(current, historical, options) {
     // a current code change neither rewrites nor needs to re-admit that history.
     assert.equal(digest(JSON.stringify(snapshot.record) + '\n'), snapshot.recordSha256)
     for (const [name, expected] of Object.entries(snapshot.record.inputs))
-      assert.equal(digest(current(name)), expected, 'physical SDK source ' + name)
-    const historicalContext = original.sdkSourceContext(name => historical(snapshot.sourceBase, name), historical)
-    assert(historicalContext, 'immutable SDK descriptor origin required')
-    context = Object.freeze({record: snapshot.record, metadata: snapshot.record.metadata,
-      currentSourceDigests: Object.freeze({...snapshot.record.inputs}),
-      baseline: historicalContext.baseline, recordSha256: snapshot.recordSha256})
+      assert.equal(digest(current(name)), expected, 'current SDK source ' + name)
+    const record = JSON.parse(JSON.stringify(snapshot.record))
+    const freeze = value => {
+      if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value) }
+      return value
+    }
+    const baseline = alias => {
+      const revision = record.baselines[alias]?.sha
+      assert(/^[a-f0-9]{40}$/.test(revision ?? ''), 'declared immutable historical baseline')
+      return name => {
+        assert(typeof name === 'string' && !name.startsWith('/') && name.split('/').every(part => part && part !== '..' && part !== '.'), 'safe historical source path')
+        try { return Buffer.from(historical(revision, name)) } catch (error) {
+          if (original.sdkSourcePathAbsent(error, name, historical))
+            throw Object.assign(Error('Historical source path absent: '+name), {code:'ENOENT'})
+          throw error
+        }
+      }
+    }
+    for (const ref of record.coverageRecords)
+      assert.equal(digest(baseline(ref.baseline)(ref.path)), ref.sha256, 'immutable predecessor record '+ref.path)
+    for (const [name, proof] of Object.entries(record.retainedReceipts))
+      assert.equal(digest(baseline(proof.baseline)(name)), proof.sha256, 'immutable historical receipt '+name)
+    context = Object.freeze({record: freeze(record), metadata: record.metadata,
+      currentSourceDigests: record.inputs, baseline, recordSha256: snapshot.recordSha256})
   } else context = readVerifiedTaskSdkContext(snapshot, current, historical)
   return Object.freeze({...context, baseline(key) {
     const read = context.baseline(key)
