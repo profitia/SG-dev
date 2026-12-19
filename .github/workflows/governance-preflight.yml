@@ -5,7 +5,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   pull_request_target:
     branches: [main]
-    types: [ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_run:
     workflows: [Platform contract integration]
     types: [completed]
@@ -26,7 +26,7 @@ jobs:
     if: >-
       ${{ github.ref == 'refs/heads/main' && github.repository_id == '1247665550' &&
           (vars.GV02_ROUTINE_ENABLED == 'true' || vars.GV02_SHADOW_PR != '') &&
-          (github.event_name == 'pull_request_target' ||
+          ((github.event_name == 'pull_request_target' && github.event.action == 'ready_for_review') ||
            (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -221,15 +221,20 @@ jobs:
           --target scripts/governance/environment-profile.mjs
 
   native-development-qualification:
-    # Technical pilot on the existing protected main push event. Existing
-    # PR and release controls remain unchanged; credentials stay on main.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # WIP technical pilot: trusted main event, same-repository PR or merged main.
+    # This job does not admit a source or grant merge/release authority.
+    if: >-
+      ${{ github.ref == 'refs/heads/main' && github.repository_id == '1247665550' &&
+          (github.event_name == 'push' ||
+           (github.event_name == 'pull_request_target' && !github.event.pull_request.draft &&
+            github.event.pull_request.head.repo.id == github.event.repository.id)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: architecture-development
     permissions:
       contents: read
       packages: read
+      pull-requests: read
     services:
       postgres:
         image: postgres:16
@@ -253,31 +258,66 @@ jobs:
           path: control
           fetch-depth: 0
           persist-credentials: false
+      - name: Resolve live GitHub integration tree from trusted base
+        id: integration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidate="$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+            read -r pr head < <(jq -er 'select(.repository.id==1247665550 and .pull_request.head.repo.id==1247665550 and .pull_request.base.ref=="main") | [.number,.pull_request.head.sha] | @tsv' "$GITHUB_EVENT_PATH")
+            [[ "$pr" =~ ^[1-9][0-9]*$ && "$head" =~ ^[a-f0-9]{40}$ ]]
+            repo=repos/profitia/SG-dev
+            test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+            candidate=$(gh api "$repo/pulls/$pr" | jq -er --arg head "$head" 'select(.state=="open" and .merged==false and .head.repo.id==1247665550 and .base.repo.id==1247665550 and .base.ref=="main" and .head.sha==$head and .mergeable==true) | .merge_commit_sha | select(test("^[a-f0-9]{40}$"))')
+            gh api "$repo/git/commits/$candidate" | jq -e --arg sha "$candidate" --arg base "$GITHUB_SHA" --arg head "$head" 'select(.sha==$sha and [.parents[].sha]==[$base,$head])' >/dev/null
+          fi
+          printf 'sha=%s\n' "$candidate" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ steps.integration.outputs.sha }}
           path: candidate
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Materialize and independently reconstruct the physical SDK for exact main
+      - name: Materialize and independently reconstruct the physical SDK for exact integration
+        id: snapshot
+        env:
+          NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
         run: |
           set -euo pipefail
-          node control/scripts/governance/native-snapshot-ci.mjs materialize "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SHA" "$RUNNER_TEMP/native-snapshot.json"
-          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SHA" "$RUNNER_TEMP/native-snapshot.json"
+          node control/scripts/governance/native-snapshot-ci.mjs materialize "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
+          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
+          if [[ "$NATIVE_TEST_MERGE_SHA" != "$GITHUB_SHA" ]]; then
+            node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {assertTaskSdkReaderCoverage} from './control/scripts/governance/task-sdk-reader-coverage.mjs';
+          const snapshot=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/native-snapshot.json','utf8'));
+          assertTaskSdkReaderCoverage(process.env.CANDIDATE_ROOT,snapshot);
+          JS
+            cp "$RUNNER_TEMP/native-snapshot.json" "$RUNNER_TEMP/task-sdk-product-input.json"
+            chmod 400 "$RUNNER_TEMP/task-sdk-product-input.json"
+            printf 'digest=%s\n' "$(sha256sum "$RUNNER_TEMP/task-sdk-product-input.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
       - name: Prepare isolated exact source before package access
         id: execution
+        env:
+          NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
         run: node control/scripts/governance/native-package-ci.mjs prepare
       - name: Install only integrity-validated pinned private packages without lifecycle
         env:
+          NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
           NPM_TOKEN: ${{ github.token }}
           EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
         run: node control/scripts/governance/native-package-ci.mjs install
       - name: Lifecycle, real operation-context tests, typecheck and build without credentials
         working-directory: ${{ steps.execution.outputs.execution_root }}/apps/sg-runtime
         env:
+          CANDIDATE_ROOT: ${{ steps.execution.outputs.execution_root }}
+          TASK_SDK_RUNTIME_INPUT_DIGEST: ${{ steps.snapshot.outputs.digest }}
           NPM_TOKEN: ''
           NODE_AUTH_TOKEN: ''
           GH_TOKEN: ''
@@ -289,16 +329,29 @@ jobs:
           npm rebuild --foreground-scripts
           npm run postinstall --if-present
           npm --prefix ../architecture-lab ci --ignore-scripts --no-audit --no-fund
-          npm run test:operation-context
+          if [[ -n "$TASK_SDK_RUNTIME_INPUT_DIGEST" ]]; then
+            loader="--import=$AUTHORITY_ROOT/scripts/governance/task-sdk-product-runtime.mjs"
+            NODE_OPTIONS="$loader" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {acceptedSdkCurrentSourceDigests} from '../../packages/platform-contracts/test/organisation-sdk-compatibility.mjs';
+          const snapshot=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/task-sdk-product-input.json','utf8'));
+          assert.deepEqual(acceptedSdkCurrentSourceDigests(),snapshot.record.inputs);
+          JS
+            NODE_OPTIONS="$loader" npm run test:operation-context
+          else
+            npm run test:operation-context
+          fi
           npm run typecheck
           npm run build
       - name: Recheck exact isolated source and physical SDK after testing
         env:
+          NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
           EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
         run: |
           set -euo pipefail
           node control/scripts/governance/native-package-ci.mjs verify-after
-          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SHA" "$RUNNER_TEMP/native-snapshot.json"
+          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: native-development-qualification
