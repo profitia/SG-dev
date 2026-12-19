@@ -77,7 +77,8 @@ export function isSharedProductSdkReader(parentUrl, loaderUrl, {root, objectDire
 
 function bindRuntimeInput(env) {
   const nativePull = env.GITHUB_EVENT_NAME === 'pull_request' && /^refs\/pull\/[1-9][0-9]*\/merge$/.test(env.GITHUB_REF ?? '')
-  assert(env.GITHUB_ACTIONS === 'true' && (env.GITHUB_REF === 'refs/heads/main' || nativePull), 'TASK_SDK_RUNTIME_CONTROL_REQUIRED')
+  const localNative = env.NATIVE_SDK_LOCAL === 'true'
+  assert(localNative || env.GITHUB_ACTIONS === 'true' && (env.GITHUB_REF === 'refs/heads/main' || nativePull), 'TASK_SDK_RUNTIME_INPUT_REQUIRED')
   const root = realpathSync(env.CANDIDATE_ROOT)
   const temp = realpathSync(env.RUNNER_TEMP)
   assert(path.dirname(root) === temp || env.NATIVE_SDK_WORKSPACE === root, 'TASK_SDK_RUNTIME_ISOLATION_REQUIRED')
@@ -88,6 +89,7 @@ function bindRuntimeInput(env) {
   const bytes = readFileSync(filename)
   assert.equal(digest(bytes), env.TASK_SDK_RUNTIME_INPUT_DIGEST, 'TASK_SDK_RUNTIME_INPUT_DIGEST_MISMATCH')
   const snapshot = JSON.parse(bytes)
+  if (localNative) assert(snapshot.nativePhysical, 'NATIVE_PHYSICAL_INPUT_REQUIRED')
   const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], {cwd: root,
     maxBuffer: 24 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']})
   assert.equal(git('rev-parse', 'HEAD').toString().trim(), snapshot.candidate, 'TASK_SDK_RUNTIME_HEAD_MISMATCH')

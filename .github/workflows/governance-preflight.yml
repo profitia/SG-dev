@@ -1,14 +1,8 @@
-name: Governance preflight
+name: Development workspace and continuity
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
-  workflow_run:
-    workflows: [Platform contract integration]
-    types: [completed]
   push:
     branches: [main]
     paths:
@@ -22,40 +16,6 @@ on:
       - 'render.yaml'
 
 jobs:
-  gv02-coordinate:
-    if: >-
-      ${{ github.ref == 'refs/heads/main' && github.repository_id == '1247665550' &&
-          (vars.GV02_ROUTINE_ENABLED == 'true' || vars.GV02_SHADOW_PR != '') &&
-          ((github.event_name == 'pull_request_target' && github.event.action == 'ready_for_review') ||
-           (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    concurrency:
-      group: gv02-coordinate-${{ github.event.pull_request.head.sha || (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_sha) || github.run_id }}
-      cancel-in-progress: false
-    permissions:
-      actions: write
-      checks: read
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Request exact R1 evidence or isolated verification
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GV02_CONTROL_SHA: ${{ vars.GV02_ROUTINE_CONTROL_SHA }}
-          GV02_ROUTINE_ENABLED: ${{ vars.GV02_ROUTINE_ENABLED }}
-          GV02_ROUTINE_MERGE_ENABLED: ${{ vars.GV02_ROUTINE_MERGE_ENABLED }}
-          GV02_SHADOW_PR: ${{ vars.GV02_SHADOW_PR }}
-        run: node scripts/governance/publish-gv02-r1-proof.mjs coordinate
-
   gv02-baseline:
     name: ${{ github.base_ref == 'main' && 'sgdev-gv02-pr-baseline' || 'Governance PR scope' }}
     if: >-
@@ -182,7 +142,7 @@ jobs:
       - name: Type-check PMOS
         working-directory: apps/pmos
         run: npm run typecheck && npm run typecheck:lifecycle
-      - name: Test PMOS lifecycle and PHR gates
+      - name: Test PMOS lifecycle and PHR continuity
         working-directory: apps/pmos
         run: >-
           node_modules/.bin/tsx --test

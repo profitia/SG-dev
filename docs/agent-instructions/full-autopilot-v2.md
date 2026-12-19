@@ -1,4 +1,7 @@
 # FULL AUTOPILOT — OUTCOME FIRST
+
+> **SG-dev Development — GitHub Native Governance Only (Owner GO 19.12.2026).** W SG-dev Development nie eskaluj rutynowych decyzji, nie uzależniaj rozpoczęcia/integracji od GSL, developerskiego Source Admission, PMOS/PHR ani przekazania do innego wątku. Zachowaj wszystkie produktowe mechanizmy dopuszczania operacji i nadania dostępu. Obowiązują zasady zakresu z AGENTS.md; historyczne procedury poniżej nie stanowią dodatkowego dopuszczenia developmentu. Poza tym zakresem obowiązują istniejące zabezpieczenia.
+
 ## Uniwersalny wrapper wykonawczy dla Codex | Wersja 2.0
 
 **Tryb:** FULL AUTOPILOT / UNATTENDED EXECUTION / BUSINESS OUTCOME FIRST  

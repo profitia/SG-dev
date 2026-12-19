@@ -30,12 +30,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.15.0'
-      - name: Validate governance and preserved ownership boundaries
-        run: >-
-          node scripts/governance/validate-governance-manifest.mjs &&
-          node --test scripts/governance/governance.test.mjs
-          scripts/governance/identity-runtime-onboarding.test.mjs
-          scripts/governance/krs-registry-routing.test.mjs
+      - uses: ./.github/actions/native-sdk
       - name: Install only public test and type tooling without lifecycle scripts
         run: |
           npm --prefix apps/platform-source-hub ci --include=dev --install-links --ignore-scripts --no-audit --no-fund
@@ -44,12 +39,6 @@ jobs:
           npm --prefix packages/platform-contracts/current-e1-authority ci --install-links --ignore-scripts --no-audit --no-fund
       - name: Test connector security, filter semantics and neutral consumer contract
         working-directory: apps/newsfeed-runtime
-        run: npm test && npm run typecheck && npm run build
-      - name: Verify every changed path under its actual registered owner
         env:
-          CI_ROUTING_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          CI_ROUTING_EVENT: ${{ github.event_name }}
-          CI_ROUTING_VALIDATION: ${{ github.sha }}
-          CI_ROUTING_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node apps/platform-source-hub/scripts/ci-routing.mjs --base "$CI_ROUTING_BASE"
-      # Provider credentials, paid/live requests and deployments are deliberately absent.
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
+        run: npm test && npm run typecheck && npm run build

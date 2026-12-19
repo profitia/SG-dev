@@ -57,8 +57,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - uses: ./.github/actions/native-sdk
       - run: npm --prefix apps/architecture-lab ci --ignore-scripts --no-audit --no-fund && npm --prefix packages/platform-contracts ci --ignore-scripts --no-audit --no-fund
       - run: node --test packages/platform-contracts/test/assistant-*.test.mjs packages/platform-contracts/test/operation-context.test.mjs
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
       - name: Native private history when the SG2 source is adopted
         if: hashFiles('apps/sg-runtime/migrations/assistant/**', 'apps/sg-runtime/tests/assistant-history-postgres.test.mjs') != ''
         run: |

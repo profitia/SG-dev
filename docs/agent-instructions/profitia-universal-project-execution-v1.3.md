@@ -1,4 +1,7 @@
 # PROFITIA — UNIVERSAL PROJECT EXECUTION WRAPPER
+
+> **SG-dev Development — GitHub Native Governance Only (Owner GO 19.12.2026).** W SG-dev Development wymóg rejestracji przed pracą, autoryzacyjne preflight i obowiązkowe handoffy nie obowiązują. GitHub PR oraz wymagane natywne kontrole są jedynym formalnym mechanizmem integracji; PMOS/PHR służą continuity i recovery. Obowiązują zasady zakresu z AGENTS.md; historyczne procedury poniżej nie stanowią dodatkowego dopuszczenia developmentu. Poza tym zakresem obowiązują istniejące zabezpieczenia.
+
 ## PMOS · Code Routing · Code State · E1/Access · PHR · Observability · Release | v1.3 (VERSIONED SUCCESSOR — MANIFEST-CONTROLLED)
 
 **Status:** `VERSIONED SUCCESSOR / MANIFEST-CONTROLLED` — stosować jako aktywną wersję wyłącznie po właściwym przyjęciu i gdy aktywny manifest na authority main wskazuje ten dokument. Do tego czasu obowiązuje v1.2.  

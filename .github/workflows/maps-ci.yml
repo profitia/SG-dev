@@ -21,14 +21,6 @@ jobs:
         run: npm --prefix apps/maps-runtime run build
       - name: Test contracts, real channel and provider boundaries
         run: npm --prefix apps/maps-runtime test
-      - name: Source routing
-        run: >-
-          node scripts/governance/governance-preflight.mjs --ci --project SRM
-          --target-environment development --task-id CI-MAPS --title 'Maps source validation'
-          --workspace 'GitHub Actions' --execution-environment ci --scope implementation
-          --host-conversation-unavailable --target apps/maps-runtime/package.json
-          --target packages/maps-contracts/index.mjs --target packages/maps-embed/index.mjs
-          --target .github/workflows/maps-ci.yml
       - uses: actions/upload-artifact@v4
         with:
           name: maps-browser-artifact

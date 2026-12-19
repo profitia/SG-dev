@@ -49,3 +49,22 @@ test('successive ordinary integrations use immutable descriptor publication, not
   assert.deepEqual(verifyNativeSnapshot(snap,next),snap)
   assert.throws(()=>verifyNativeSnapshot({...snap,integrationBase:f.base},next),/independently reconstructed/)
 })
+
+test('native SDK keeps history while permitting ordinary deletion of a previous physical input',t=>{
+  const f=fixture(t)
+  const git=(...args)=>execFileSync('git',args,{cwd:f.root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()
+  git('rm',f.source);git('commit','-qm','ordinary source removal')
+  const candidate=git('rev-parse','HEAD')
+  const input={...f,base:f.candidate,candidate},snap=materializeNativeSnapshot(input)
+  assert.equal(snap.nativePhysical,true)
+  assert.equal(snap.changes.find(change=>change.path===f.source).after,null)
+  assert(!Object.hasOwn(snap.record.inputs,f.source))
+  assert.equal(git('show',f.base+':'+f.source),'export const a=1')
+  assert.deepEqual(verifyNativeSnapshot(snap,input),snap)
+})
+
+test('prior native pilot evidence still reconstructs in the original format',t=>{
+  const f=fixture(t),prior=materializeNativeSnapshot(f,{legacyFormat:true})
+  assert(!Object.hasOwn(prior,'nativePhysical'))
+  assert.deepEqual(verifyNativeSnapshot(prior,f),prior)
+})

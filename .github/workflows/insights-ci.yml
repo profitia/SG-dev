@@ -47,10 +47,6 @@ jobs:
           npm --prefix apps/architecture-lab ci --ignore-scripts --no-audit --no-fund
           npm --prefix packages/platform-contracts/current-e1-authority ci --install-links --ignore-scripts --no-audit --no-fund
           python -m pip install -r apps/insights-runtime/render/requirements.txt
-      - name: Validate manifest and Insights routing
-        run: |
-          node scripts/governance/validate-governance-manifest.mjs
-          node scripts/governance/governance-preflight.mjs --ci --project SG2 --workspace 'GitHub Actions' --execution-environment ci --target-environment development --task-id CI-INSIGHTS --host-conversation-unavailable --title 'Insights CI' --scope implementation --target apps/insights-runtime/src/runner.mjs --target packages/insights-contracts/index.mjs --target .github/workflows/insights-ci.yml
       - name: Install test schema and ordinary non-owner role
         env:
           PGHOST: 127.0.0.1

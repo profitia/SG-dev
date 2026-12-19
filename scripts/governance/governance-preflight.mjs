@@ -222,21 +222,25 @@ export function runGovernancePreflight(args) {
   if (args.mode === 'development' && args.targets.length === 0) missing.push('target')
   gates.TASK_INPUT_GATE = missing.length === 0 ? gate('PASS', `task=${args.task_id}`) : gate('BLOCKED', `Invalid or missing inputs: ${missing.join(', ')}`)
 
-  const routing = asIsPublication && gates.ASIS_EVIDENCE_GATE.status === 'PASS'
-    ? { ok: true, results: [{ normalizedPath: asIsEvidence.path, currentOwner: 'Governance Source Layer', baselineClassification: 'ALIGNED' }] }
-    : profile
-    ? resolveProjectRouting({ profile, targets: args.targets, repositoryRoot })
-    : { ok: false, results: [], error: 'Project profile is unavailable.' }
-  const legacyWithoutException = routing.results.filter((entry) => entry.baselineClassification === 'LEGACY' && !args.legacyExceptions.includes(entry.normalizedPath))
-  gates.ROUTING_GATE = routing.ok && legacyWithoutException.length === 0
-    ? gate('PASS', routing.results.map((entry) => `${entry.normalizedPath} -> ${entry.currentOwner} / ${entry.baselineClassification}`))
-    : gate('BLOCKED', [routing.error ?? '', ...legacyWithoutException.map((entry) => `Legacy target requires explicit exception: ${entry.normalizedPath}`)].filter(Boolean))
-
-  // SG-dev Development uses PMOS for continuity only. Keeping the explicit
-  // --require-begin path permits existing task readback/recovery, but ordinary
-  // source work does not need a healthy PMOS database or registration.
+  // The legacy explicit continuity/recovery path keeps its original
+  // safeguards. Ordinary SG-dev Development source work has no owner-route
+  // admission requirement. Technical environment/repository checks above
+  // remain available independently of the continuity service.
   const nativeDevelopment = profile?.repository?.slug === 'profitia/SG-dev'
     && args.target_environment === 'development'
+  if (nativeDevelopment && !args.requireBegin && !asIsPublication) {
+    gates.ROUTING_GATE = gate('NOT_APPLICABLE', 'GitHub native source integration; routing is optional inventory.')
+  } else {
+    const routing = asIsPublication && gates.ASIS_EVIDENCE_GATE.status === 'PASS'
+      ? {ok:true, results:[{normalizedPath:asIsEvidence.path,currentOwner:'Governance Source Layer',baselineClassification:'ALIGNED'}]}
+      : profile ? resolveProjectRouting({profile,targets:args.targets,repositoryRoot})
+      : {ok:false,results:[],error:'Project profile is unavailable.'}
+    const legacyWithoutException = routing.results.filter(entry => entry.baselineClassification === 'LEGACY' && !args.legacyExceptions.includes(entry.normalizedPath))
+    gates.ROUTING_GATE = routing.ok && legacyWithoutException.length === 0
+      ? gate('PASS',routing.results.map(entry=>`${entry.normalizedPath} -> ${entry.currentOwner} / ${entry.baselineClassification}`))
+      : gate('BLOCKED',[routing.error??'', ...legacyWithoutException.map(entry=>`Legacy target requires explicit exception: ${entry.normalizedPath}`)].filter(Boolean))
+  }
+
   if (nativeDevelopment && !args.requireBegin) {
     gates.PMOS_RUNTIME_GATE = gate('NOT_APPLICABLE', 'Development source execution is independent of PMOS continuity readiness.')
   } else if (!pmosLifecycleApplicable) {

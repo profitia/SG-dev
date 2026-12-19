@@ -1,5 +1,8 @@
 # Przyjmowanie wspólnych kontraktów Development
 
+> **SG-dev Development — GitHub Native Governance Only (Owner GO 19.12.2026).** Poniższe dokładne historyczne batch-e, recenzje i dowody zachowują ważność wyłącznie w ich oryginalnym zakresie oraz służą recovery. Zwykła bieżąca integracja kodu korzysta bezpośrednio z GitHub PR, wymaganych natywnych kontroli i fizycznego Native Snapshot SDK. Nie wymagaj Source Admission, GSL ani nowych rekordów dopuszczenia.
+
+
 ## Oil renderer — exact successor scope (2026-11-12)
 
 The separate bounded owner decision is recorded in

@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -49,9 +49,7 @@ jobs:
       - name: Real synthetic PostgreSQL migrations, current operator, immutable history and concurrency
         working-directory: apps/package-limits
         run: npm run test:database
-      - name: Required current routing and governance regression
-        run: node scripts/governance/validate-governance-manifest.mjs && node --test scripts/governance/governance.test.mjs scripts/governance/development-workspace.test.mjs scripts/governance/package-limits-routing.test.mjs
-      - name: Exact SHA, changed paths and canonical CI preflight
+      - name: Record actual GitHub integration and technical digests
         working-directory: apps/package-limits
         env:
           CANDIDATE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
