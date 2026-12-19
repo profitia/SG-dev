@@ -868,14 +868,14 @@ test('synthetic preflight still rejects an actually stale code baseline and a di
 
 // SYNTHETIC ONLY. No target repository, actual actor, Card, credential, policy
 // commitment or live API appears here. Model results never authorize a write.
-function syntheticF3Model({ requiredApprovals = 2, reuseNewReviewer = false, approveCount = 2 } = {}) {
+function syntheticF3Model({ requiredApprovals = 2, reuseNewReviewer = false, approveCount = 2, oldReviewer = false } = {}) {
   const digest = bytes => createHash('sha256').update(bytes).digest('hex')
   const blob = bytes => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
   const ref = label => digest(`synthetic:${label}`)
   const source = Buffer.from('synthetic frozen content\n')
   const rules = {effective:true,allowInitialCreation:true,requirePullRequest:true,requiredApprovals,
     dismissStaleReviews:true,requireLatestPushApproval:true,noForcePush:true,noDeletion:true,
-    linearHistory:false,allowMergeCommit:true,bypassActors:[],requireBranchesUpToDate:true,requiredChecks:[['synthetic-check','109']]}
+    linearHistory:false,allowMergeCommit:true,bypassActors:[],targetRef:'refs/heads/main',deleteBranchOnMerge:false,requireBranchesUpToDate:true,requiredChecks:[['synthetic-check','109']]}
   const publicationRules={...rules,allowInitialCreation:false}
   const tuple = {schemaVersion:'2.0',nonce:Buffer.from(Array.from({length:32},(_,i)=>i)).toString('hex'),profile:'ARCHITECTURE',taskId:'SYNTHETIC-F3-TASK',
     initiativeId:'SYNTHETIC-INITIATIVE',stage:'F3',environment:'development',repositoryOwner:'example-fixture',
@@ -885,7 +885,7 @@ function syntheticF3Model({ requiredApprovals = 2, reuseNewReviewer = false, app
     rootCommit:'1'.repeat(40),frozenHeadCommit:'2'.repeat(40),frozenBranch:'synthetic/frozen',receiptBranch:'synthetic/receipt',
     initialNativeRulesSha256:f3PrivateRouteModelRulesDigest(rules),publicationNativeRulesSha256:f3PrivateRouteModelRulesDigest(publicationRules),
     writerActor:['user','104'],reviewerActors:[['user','105'],['user','108'],['user','110']],
-    oldReaderActor:['installation','103'],newReaderActor:reuseNewReviewer?['user','105']:['user','106'],legacyActor:['user','107'],
+    oldReaderActor:oldReviewer?['user','108']:['installation','103'],newReaderActor:reuseNewReviewer?['user','105']:['user','106'],legacyActor:['user','107'],
     writerCredentialRef:ref('writer'),reviewerCredentialRefs:[ref('reviewer1'),ref('reviewer2'),ref('reviewer3')],
     oldReaderCredentialRef:ref('old'),newReaderCredentialRef:ref(reuseNewReviewer?'reviewer1':'new'),
     approvalRef:ref('owner-approved'),validFrom:'2001-01-01T00:00:00.000Z',validUntil:'2001-01-02T00:00:00.000Z'}
@@ -896,8 +896,17 @@ function syntheticF3Model({ requiredApprovals = 2, reuseNewReviewer = false, app
   const root={oid:tuple.rootCommit,parents:[],entries:[]}
   const frozenHead={oid:tuple.frozenHeadCommit,parents:[root.oid],entries:[entry(source)]}
   const frozen={oid:'3'.repeat(40),parents:[root.oid,frozenHead.oid],entries:[entry(source)]}
-  const proof=(actor,credentialRef,action,oid,label,h)=>({actor,credentialRef,action,oid,proofRef:ref(label),observedAt:at(h),repositoryId:tuple.repositoryId,commitment,
-    authenticatedActorAndScopeAtEvent:true,credentialScopeProofRef:ref(`scope-at-event-${label}`)})
+  const scope=(credentialRef,actor,role,context,observedAt=now,label=credentialRef)=>({ref:credentialRef,actor,organizationId:tuple.organizationId,installationId:tuple.installationId,
+    repositoryScope:[tuple.repositoryId],completeEffectiveScope:true,organizationControlledScope:true,sharedOwnerCredential:false,
+    executionContext:context,actualExecutionContextVerified:true,executionContextProofRef:ref(`context-${label}`),
+    observedAt,proofRef:ref(`credential-proof-${label}`),reviewEligible:role==='reviewer',branchWriteAvailable:role==='writer',
+    permissions:{metadata:'read',contents:role==='writer'?'write':'read',pullRequests:role==='reader'?'none':'write',other:[]}})
+  const proof=(actor,credentialRef,action,oid,label,h)=>{
+    const role=credentialRef===tuple.writerCredentialRef?'writer':tuple.reviewerCredentialRefs.includes(credentialRef)?'reviewer':'reader'
+    const scopeAtEvent=scope(credentialRef,actor,role,credentialRef===tuple.oldReaderCredentialRef?'OLD':'NEW',at(h),`event-${label}`)
+    return {actor,credentialRef,action,oid,proofRef:ref(label),observedAt:at(h),repositoryId:tuple.repositoryId,commitment,
+      authenticatedActorAndScopeAtEvent:true,credentialScopeProofRef:scopeAtEvent.proofRef,scopeAtEvent}
+  }
   const reviewerProofs=(action,oid,label,h)=>tuple.reviewerActors.slice(0,approveCount).map((a,i)=>proof(a,tuple.reviewerCredentialRefs[i],action,oid,`${label}-${i}`,h))
   const read=(context,commit,h)=>{const old=context==='OLD';return {
     ...proof(old?tuple.oldReaderActor:tuple.newReaderActor,old?tuple.oldReaderCredentialRef:tuple.newReaderCredentialRef,
@@ -924,20 +933,16 @@ function syntheticF3Model({ requiredApprovals = 2, reuseNewReviewer = false, app
   const receiptApprovals=reviewerProofs('APPROVE_RECEIPT',receiptHead.oid,'receipt-approved',7)
     .map(p=>({...p,receiptCommitment:receiptPlan.commitment,receiptSha256:receiptPlan.sha256}))
   const credentials=[]
-  const scope=(credentialRef,actor,role)=>({ref:credentialRef,actor,organizationId:tuple.organizationId,installationId:tuple.installationId,
-    repositoryScope:[tuple.repositoryId],completeEffectiveScope:true,organizationControlledScope:true,sharedOwnerCredential:false,
-    observedAt:now,proofRef:ref(`credential-proof-${credentialRef}`),reviewEligible:role==='reviewer',
-    permissions:{metadata:'read',contents:role==='writer'?'write':'read',pullRequests:role==='reader'?'none':'write',other:[]}})
-  credentials.push(scope(tuple.writerCredentialRef,tuple.writerActor,'writer'))
-  for(const [i,a] of tuple.reviewerActors.entries()) credentials.push(scope(tuple.reviewerCredentialRefs[i],a,'reviewer'))
-  credentials.push(scope(tuple.oldReaderCredentialRef,tuple.oldReaderActor,'reader'))
-  if(!reuseNewReviewer) credentials.push(scope(tuple.newReaderCredentialRef,tuple.newReaderActor,'reader'))
+  credentials.push(scope(tuple.writerCredentialRef,tuple.writerActor,'writer','NEW'))
+  for(const [i,a] of tuple.reviewerActors.entries()) credentials.push(scope(tuple.reviewerCredentialRefs[i],a,'reviewer','NEW'))
+  credentials.push(scope(tuple.oldReaderCredentialRef,tuple.oldReaderActor,'reader','OLD'))
+  if(!reuseNewReviewer) credentials.push(scope(tuple.newReaderCredentialRef,tuple.newReaderActor,'reader','NEW'))
   const actions=['CREATE_ROOT','CREATE_FROZEN_BRANCH','MERGE_FROZEN','CREATE_RECEIPT_BRANCH','MERGE_RECEIPT','VERIFY_CLOSED']
   function refsAt(i) {
     const heads=[]
     if(i>=1) heads.push({name:'refs/heads/main',oid:i<3?root.oid:i<5?frozen.oid:receipt.oid})
-    if(i===2) heads.push({name:`refs/heads/${tuple.frozenBranch}`,oid:frozenHead.oid})
-    if(i===4) heads.push({name:`refs/heads/${tuple.receiptBranch}`,oid:receiptHead.oid})
+    if(i>=2) heads.push({name:`refs/heads/${tuple.frozenBranch}`,oid:frozenHead.oid})
+    if(i>=4) heads.push({name:`refs/heads/${tuple.receiptBranch}`,oid:receiptHead.oid})
     return heads
   }
   const history=[]
@@ -1002,11 +1007,16 @@ test('synthetic F3 model: actual thresholds, eligible independent actors and nat
     ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].credentialRef=v.tuple.writerCredentialRef],
     ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].authenticatedActorAndScopeAtEvent=false],
     ['MERGE_FROZEN',v=>delete v.observation.frozenPr.reviews[0].credentialScopeProofRef],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].scopeAtEvent.permissions.contents='write'],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].scopeAtEvent.proofRef='9'.repeat(64)],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].scopeAtEvent.observedAt='2001-01-01T01:00:00.000Z'],
     ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].oid='9'.repeat(40)],
     ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].prNumber=2],
     ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].baseRepositoryId='999'],
     ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].headRepositoryId='999'],
     ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].dismissed=true],
+    ['MERGE_FROZEN',v=>{const r=v.observation.frozenPr.reviews[0];r.observedAt='2001-01-01T02:00:00.000Z';r.scopeAtEvent.observedAt=r.observedAt}],
+    ['MERGE_FROZEN',v=>v.observation.frozenPr.checks[0].observedAt='2001-01-01T02:00:00.000Z'],
     ['MERGE_FROZEN',v=>v.observation.frozenPr.reviews[0].latestReviewablePushApproved=false],
     ['MERGE_FROZEN',v=>v.observation.frozenPr.allChecksObserved=false],
     ['MERGE_FROZEN',v=>v.observation.frozenPr.allReviewsObserved=false],
@@ -1035,6 +1045,7 @@ test('synthetic F3 model: tuple, provider truth, native protection and all crede
     v=>v.tuple.sourceByteLength++,v=>v.tuple.sourceSha256='0'.repeat(64),v=>v.tuple.receiptTemplateSha256='0'.repeat(64),
     v=>v.tuple.reviewerActors[0]=v.tuple.writerActor,v=>v.tuple.oldReaderActor=v.tuple.legacyActor,
     v=>v.tuple.newReaderActor=v.tuple.legacyActor,v=>v.tuple.visibility='public',v=>v.tuple.branch='other',
+    v=>v.tuple.oldReaderActor=v.tuple.writerActor,v=>v.tuple.oldReaderActor=v.tuple.newReaderActor,
     v=>v.tuple.reviewerCredentialRefs[0]=v.tuple.writerCredentialRef,v=>v.tuple.oldReaderCredentialRef=v.tuple.writerCredentialRef,
     v=>v.now='2001-01-02T00:00:00.000Z',v=>v.now='2000-12-31T23:59:59.999Z',v=>v.commitment=null,
     v=>v.observation.repository.id='999',v=>v.observation.repository.ownerId='999',
@@ -1049,6 +1060,7 @@ test('synthetic F3 model: tuple, provider truth, native protection and all crede
     v=>v.observation.nativeRules.requireLatestPushApproval=false,v=>v.observation.nativeRules.noDeletion=false,
     v=>v.observation.nativeRules.allowInitialCreation=false,
     v=>v.observation.nativeRules.requireBranchesUpToDate=false,v=>v.observation.nativeRules.requiredChecks=[],
+    v=>v.observation.nativeRules.targetRef='refs/heads/other',v=>v.observation.nativeRules.deleteBranchOnMerge=true,
     v=>v.observation.rootProofs[0].actor=v.tuple.writerActor,v=>v.observation.rootProofs[0].commitment='0'.repeat(64),
     v=>v.observation.root.entries.push({path:'synthetic-extra'}),v=>v.observation.root.parents.push('0'.repeat(40)),
     v=>v.observation.completeOperationHistory=false,
@@ -1057,6 +1069,10 @@ test('synthetic F3 model: tuple, provider truth, native protection and all crede
     v=>v.observation.credentials[0].installationId='999',v=>v.observation.credentials[0].actor=['user','999'],
     v=>v.observation.credentials[0].completeEffectiveScope=false,v=>v.observation.credentials[0].permissions.other.push('admin'),
     v=>v.observation.credentials.find(c=>c.ref===v.tuple.oldReaderCredentialRef).permissions.contents='write',
+    v=>v.observation.credentials.find(c=>c.ref===v.tuple.oldReaderCredentialRef).executionContext='NEW',
+    v=>v.observation.credentials.find(c=>c.ref===v.tuple.oldReaderCredentialRef).actualExecutionContextVerified=false,
+    v=>v.observation.credentials.find(c=>c.ref===v.tuple.reviewerCredentialRefs[0]).permissions.contents='write',
+    v=>v.observation.credentials.find(c=>c.ref===v.tuple.reviewerCredentialRefs[0]).branchWriteAvailable=true,
     v=>v.observation.credentials.find(c=>c.ref===v.tuple.newReaderCredentialRef).sharedOwnerCredential=true,
     v=>v.observation.credentials.find(c=>c.ref===v.tuple.newReaderCredentialRef).organizationControlledScope=false,
     v=>v.observation.credentials.find(c=>c.ref===v.tuple.newReaderCredentialRef).repositoryScope=['999'],
@@ -1093,12 +1109,18 @@ test('synthetic F3 model: exact state, chained atomic consumption, replay, and r
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].credentialRef=v.tuple.writerCredentialRef],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[1].credentialRef=v.tuple.oldReaderCredentialRef],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[1].authenticatedActorAndScopeAtEvent=false],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].scopeAtEvent.executionContext='NEW'],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.refs.splice(1,1)],
+    ['MERGE_RECEIPT',v=>v.observation.refs.splice(1,1)],
+    ['VERIFY_CLOSED',v=>v.observation.refs.splice(1,1)],
+    ['VERIFY_CLOSED',v=>v.observation.refs.pop()],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].sha256='9'.repeat(64)],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].blob='9'.repeat(40)],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenReads[0].observedAt='2001-01-01T00:00:00.000Z'],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenLegacyDenied.accessGranted=true],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenLegacyDenied.actualAuthenticatedLegacyContext=false],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.operationHistory[2].observedAt='2001-01-01T04:00:00.000Z'],
+    ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozen.oid=v.observation.frozenHead.oid],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.frozenLegacyDenied.actor=v.tuple.writerActor],
     ['CREATE_RECEIPT_BRANCH',v=>v.observation.refs.push({name:`refs/heads/${v.tuple.receiptBranch}`,oid:v.observation.receiptHead.oid})],
     ['MERGE_RECEIPT',v=>v.observation.receiptPr.reviews[0].latestReviewablePushApproved=false],
@@ -1106,6 +1128,7 @@ test('synthetic F3 model: exact state, chained atomic consumption, replay, and r
     ['VERIFY_CLOSED',v=>v.observation.receiptReads[0].actor=v.tuple.writerActor],
     ['VERIFY_CLOSED',v=>v.observation.receiptReads[0].proofRef=v.observation.receiptReads[1].proofRef],
     ['VERIFY_CLOSED',v=>v.observation.receipt.parents=[v.observation.frozen.oid]],
+    ['VERIFY_CLOSED',v=>v.observation.receipt.oid=v.observation.receiptHead.oid],
     ['VERIFY_CLOSED',v=>v.observation.operationHistory.pop()],
     ['VERIFY_CLOSED',v=>v.action='CREATE_RECEIPT_BRANCH'],
     ['VERIFY_CLOSED',v=>v.observation.receiptLegacyDenied.httpStatus=200],
@@ -1154,6 +1177,8 @@ test('synthetic F3 model: explicit production selector cannot activate the model
 })
 
 test('synthetic F3 model: a bound reviewer may read in NEW, no gratuitous identity', () => {
-  const input=syntheticF3Model({reuseNewReviewer:true}).input('CREATE_RECEIPT_BRANCH')
-  assert.deepEqual(evaluateF3PrivateRouteModel(input),{verdict:'MODEL_QUALIFIED',action:input.action})
+  for(const options of [{reuseNewReviewer:true},{oldReviewer:true},{reuseNewReviewer:true,oldReviewer:true}]) {
+    const input=syntheticF3Model(options).input('CREATE_RECEIPT_BRANCH')
+    assert.deepEqual(evaluateF3PrivateRouteModel(input),{verdict:'MODEL_QUALIFIED',action:input.action})
+  }
 })

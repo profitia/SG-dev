@@ -46,6 +46,7 @@ const F3_RULE_KEYS = Object.freeze([
   'effective', 'allowInitialCreation', 'requirePullRequest', 'requiredApprovals',
   'dismissStaleReviews', 'requireLatestPushApproval', 'noForcePush', 'noDeletion',
   'linearHistory', 'allowMergeCommit', 'bypassActors', 'requireBranchesUpToDate', 'requiredChecks',
+  'targetRef', 'deleteBranchOnMerge',
 ])
 const F3_ACTIONS = Object.freeze([
   'CREATE_ROOT', 'CREATE_FROZEN_BRANCH', 'MERGE_FROZEN',
@@ -122,6 +123,7 @@ function validF3Tuple(t) {
     || ![t.initialNativeRulesSha256, t.publicationNativeRulesSha256, t.approvalRef].every(v => hex(v, 64))
     || !actor(t.legacyActor) || t.legacyActor[0] !== 'user'
     || ![t.writerActor, t.oldReaderActor, t.newReaderActor].every(a => permittedActor(a, t))
+    || sameActor(t.oldReaderActor,t.writerActor) || sameActor(t.oldReaderActor,t.newReaderActor)
     || !dense(t.reviewerActors) || t.reviewerActors.length < 1 || t.reviewerActors.length > 10
     || !t.reviewerActors.every(a => permittedActor(a, t) && a[0] === 'user' && !sameActor(a, t.writerActor))
     || !orderedUnique(t.reviewerActors, actorKey)
@@ -164,6 +166,7 @@ export function f3PrivateRouteModelRulesDigest(rules) {
     || rules.dismissStaleReviews !== true || rules.requireLatestPushApproval !== true
     || rules.noForcePush !== true || rules.noDeletion !== true || rules.linearHistory !== false
     || rules.allowMergeCommit !== true || !sameList(rules.bypassActors, [])
+    || rules.targetRef !== 'refs/heads/main' || rules.deleteBranchOnMerge !== false
     || rules.requireBranchesUpToDate !== true || !dense(rules.requiredChecks) || rules.requiredChecks.length===0 || !rules.requiredChecks.every(c => dense(c) && c.length === 2
       && typeof c[0] === 'string' && /^[A-Za-z0-9][A-Za-z0-9 _./:-]{0,159}$/.test(c[0]) && numericId(c[1]))
     || !orderedUnique(rules.requiredChecks, checkKey)) return null
@@ -229,28 +232,32 @@ function evaluateF3PrivateRouteModelInput({ tuple, commitment, now, action, obse
     || r.ownerId !== tuple.organizationId || r.installationId !== tuple.installationId || r.visibility !== tuple.visibility
     || r.defaultBranch !== tuple.branch || !sameActor(o.authenticatedWriter, tuple.writerActor)
     || o.writerCanPush !== true || o.completeProviderRead !== true || o.stableProviderRead !== true) return blocked('F3_REPOSITORY_OR_ACTOR')
-  const credentialBindings = [[tuple.writerCredentialRef, tuple.writerActor, 'writer'],
-    ...tuple.reviewerCredentialRefs.map((ref,i) => [ref,tuple.reviewerActors[i],'reviewer']),
-    [tuple.oldReaderCredentialRef, tuple.oldReaderActor, 'reader']]
-  if (!credentialBindings.some(([ref]) => ref === tuple.newReaderCredentialRef)) credentialBindings.push([tuple.newReaderCredentialRef,tuple.newReaderActor,'reader'])
+  const credentialBindings = [[tuple.writerCredentialRef, tuple.writerActor, 'writer','NEW'],
+    ...tuple.reviewerCredentialRefs.map((ref,i) => [ref,tuple.reviewerActors[i],'reviewer','NEW']),
+    [tuple.oldReaderCredentialRef, tuple.oldReaderActor, 'reader','OLD']]
+  if (!credentialBindings.some(([ref]) => ref === tuple.newReaderCredentialRef)) credentialBindings.push([tuple.newReaderCredentialRef,tuple.newReaderActor,'reader','NEW'])
   const before = (v) => instant(v) && Date.parse(v) >= Date.parse(tuple.validFrom) && Date.parse(v) <= Date.parse(now)
   // Conservative MODEL freshness cap. Actual activation must independently
   // qualify the provider's observation/atomic execution window.
   const current = (v, reference=now) => before(v) && instant(reference)
     && Date.parse(v) <= Date.parse(reference) && Date.parse(reference)-Date.parse(v) <= 5*60*1000
   if (!current(o.providerObservedAt) || !current(o.nativeRulesObservedAt)) return blocked('F3_PROVIDER_STALE')
-  const credentialValid = ([ref, expectedActor, role]) => {
-    const p = o.credentials.find(c => c?.ref === ref)
+  const scopeMatches = (p, [ref, expectedActor, role, context]) => {
     const permissions = p?.permissions
-    return p && sameActor(p.actor, expectedActor) && p.organizationId === tuple.organizationId
+    return p && p.ref === ref && sameActor(p.actor, expectedActor) && p.organizationId === tuple.organizationId
       && p.installationId === tuple.installationId && sameList(p.repositoryScope, [tuple.repositoryId])
       && p.completeEffectiveScope === true && p.organizationControlledScope === true && p.sharedOwnerCredential === false
-      && current(p.observedAt) && hex(p.proofRef, 64)
-      && exactKeys(permissions, ['metadata','contents','pullRequests','other'])
+      && p.executionContext === context && p.actualExecutionContextVerified === true && hex(p.executionContextProofRef,64)
+      && hex(p.proofRef,64) && exactKeys(permissions, ['metadata','contents','pullRequests','other'])
       && permissions.metadata === 'read' && sameList(permissions.other, [])
-      && (role === 'writer' ? permissions.contents === 'write' && permissions.pullRequests === 'write'
-        : role === 'reviewer' ? ['read','write'].includes(permissions.contents) && permissions.pullRequests === 'write' && p.reviewEligible === true
-          : permissions.contents === 'read' && ['none','read'].includes(permissions.pullRequests))
+      && (role === 'writer' ? permissions.contents === 'write' && permissions.pullRequests === 'write' && p.branchWriteAvailable === true
+        : role === 'reviewer' ? permissions.contents === 'read' && permissions.pullRequests === 'write'
+          && p.reviewEligible === true && p.branchWriteAvailable === false
+          : permissions.contents === 'read' && ['none','read'].includes(permissions.pullRequests) && p.branchWriteAvailable === false)
+  }
+  const credentialValid = binding => {
+    const p = o.credentials.find(c => c?.ref === binding[0])
+    return scopeMatches(p,binding) && current(p.observedAt)
   }
   if (!dense(o.credentials) || o.credentials.length !== credentialBindings.length
     || new Set(o.credentials.map(c => c?.ref)).size !== o.credentials.length
@@ -280,9 +287,14 @@ function evaluateF3PrivateRouteModelInput({ tuple, commitment, now, action, obse
       && entry.blob === gitBlobSha(entry.bytes) ? entry : null
   }
   const candidate = (commit, base, expected, length) => sameList(commit?.parents, [base]) ? file(commit, expected, length) : null
-  const proof = (p, expectedActor, credentialRef, expectedAction, oid) => p?.repositoryId === tuple.repositoryId && p.commitment === commitment
-    && p.action === expectedAction && p.oid === oid && sameActor(p.actor, expectedActor) && p.credentialRef === credentialRef
-    && p.authenticatedActorAndScopeAtEvent === true && hex(p.credentialScopeProofRef,64) && hex(p.proofRef, 64) && before(p.observedAt)
+  const proof = (p, expectedActor, credentialRef, expectedAction, oid) => {
+    const binding = credentialBindings.find(b=>b[0]===credentialRef)
+    return p?.repositoryId === tuple.repositoryId && p.commitment === commitment
+      && p.action === expectedAction && p.oid === oid && sameActor(p.actor, expectedActor) && p.credentialRef === credentialRef
+      && p.authenticatedActorAndScopeAtEvent === true && binding && scopeMatches(p.scopeAtEvent,binding)
+      && p.scopeAtEvent.observedAt === p.observedAt && p.scopeAtEvent.proofRef === p.credentialScopeProofRef
+      && hex(p.proofRef,64) && before(p.observedAt)
+  }
   const reviewerProof = (p, action, oid) => {
     const i = tuple.reviewerActors.findIndex(a => sameActor(a,p?.actor))
     return i >= 0 && proof(p, tuple.reviewerActors[i], tuple.reviewerCredentialRefs[i], action, oid)
@@ -319,7 +331,7 @@ function evaluateF3PrivateRouteModelInput({ tuple, commitment, now, action, obse
   const frozenCandidate = candidate(o.frozenHead, tuple.rootCommit, tuple.sourceSha256, tuple.sourceByteLength)
     && o.frozenHead.oid === tuple.frozenHeadCommit
   const frozenFile = file(frozen, tuple.sourceSha256, tuple.sourceByteLength)
-  const frozenAccepted = frozenCandidate && frozenFile && sameList(frozen.parents, [tuple.rootCommit, tuple.frozenHeadCommit])
+  const frozenAccepted = frozenCandidate && frozenFile && new Set([tuple.rootCommit,tuple.frozenHeadCommit,frozen.oid]).size === 3 && sameList(frozen.parents, [tuple.rootCommit, tuple.frozenHeadCommit])
     && pr(o.frozenPr, tuple.frozenHeadCommit, tuple.frozenBranch, tuple.rootCommit, true, frozen)
   const reads = (evidence, denied, commit, entry, mergedAt) => dense(evidence) && evidence.length === 2
     && new Set([...evidence.map(read => read?.proofRef),denied?.proofRef]).size === 3
@@ -334,7 +346,7 @@ function evaluateF3PrivateRouteModelInput({ tuple, commitment, now, action, obse
     && sameActor(denied.actor,tuple.legacyActor) && denied.actualAuthenticatedLegacyContext === true && denied.target === tuple.target
     && denied.action === 'LEGACY_DENIED' && [403,404].includes(denied.httpStatus) && denied.accessGranted === false
     && hex(denied.proofRef,64) && before(denied.observedAt) && Date.parse(denied.observedAt) >= Date.parse(mergedAt)
-  const checkFrozenRef = () => !refs.has(frozenRef) || refs.get(frozenRef) === tuple.frozenHeadCommit
+  const checkFrozenRef = () => refs.get(frozenRef) === tuple.frozenHeadCommit
   const index = F3_ACTIONS.indexOf(action)
   let receiptPlan = null
   if (index >= 3) {
@@ -343,7 +355,8 @@ function evaluateF3PrivateRouteModelInput({ tuple, commitment, now, action, obse
       frozenReads:o.frozenReads,legacyDenied:o.frozenLegacyDenied})
     const approvalAfter = Math.max(...[...o.frozenReads,o.frozenLegacyDenied].map(p => Date.parse(p.observedAt)))
     const receiptFile = receiptPlan && candidate(o.receiptHead,frozen.oid,receiptPlan.sha256,receiptPlan.byteLength)
-    if (!receiptFile || !receiptFile.bytes.equals(receiptPlan.bytes)) return blocked('F3_RECEIPT_BYTES_OR_PARENT')
+    if (!receiptFile || !receiptFile.bytes.equals(receiptPlan.bytes)
+      || new Set([tuple.rootCommit,tuple.frozenHeadCommit,frozen.oid,o.receiptHead.oid]).size!==4) return blocked('F3_RECEIPT_BYTES_OR_PARENT')
     if (!approvals(o.receiptApprovals,'APPROVE_RECEIPT',o.receiptHead.oid,o.publicationRules,p => p.receiptCommitment === receiptPlan.commitment
       && p.receiptSha256 === receiptPlan.sha256 && Date.parse(p.observedAt) >= approvalAfter)) return blocked('F3_RECEIPT_INDEPENDENT_PROOF')
   }
@@ -361,7 +374,7 @@ function evaluateF3PrivateRouteModelInput({ tuple, commitment, now, action, obse
     if (i===0) return map.size===0
     if (i===1) return map.size===1 && map.get(mainRef)===tuple.rootCommit
     if (i===2) return map.size===2 && map.get(mainRef)===tuple.rootCommit && map.get(frozenRef)===tuple.frozenHeadCommit
-    if (i===3 || i===4) return map.get(mainRef)===frozen?.oid && (!map.has(frozenRef) || map.get(frozenRef)===tuple.frozenHeadCommit)
+    if (i===3 || i===4) return map.size===i-1 && map.get(mainRef)===frozen?.oid && map.get(frozenRef)===tuple.frozenHeadCommit
       && (i===3 ? !map.has(receiptRef) : map.get(receiptRef)===o.receiptHead?.oid)
     return false
   }
@@ -380,9 +393,15 @@ function evaluateF3PrivateRouteModelInput({ tuple, commitment, now, action, obse
       && p.intentDigest === intent(i,p.beforeRefs,p.previousProofRef,i===2?tuple.frozenHeadCommit:i===4?o.receiptHead?.oid:priorOids[i])
       && (i===0 ? o.rootProofs.every(a=>Date.parse(a.observedAt)<=Date.parse(p.observedAt)) :
         Date.parse(p.observedAt)>Date.parse(history[i-1].observedAt))
-      && (i!==2 || before(o.frozenPr?.mergedAt) && Date.parse(p.observedAt)>=Date.parse(o.frozenPr.mergedAt))
+      && (i!==2 || before(o.frozenPr?.mergedAt) && Date.parse(p.observedAt)>=Date.parse(o.frozenPr.mergedAt)
+        && Date.parse(o.frozenPr.mergedAt)>=Date.parse(history[i-1].observedAt))
       && (i!==3 || o.receiptApprovals.every(a=>Date.parse(a.observedAt)<=Date.parse(p.observedAt)))
-      && (i!==4 || before(o.receiptPr?.mergedAt) && Date.parse(p.observedAt)>=Date.parse(o.receiptPr.mergedAt)))) return blocked('F3_OPERATION_HISTORY')
+      && (i!==4 || before(o.receiptPr?.mergedAt) && Date.parse(p.observedAt)>=Date.parse(o.receiptPr.mergedAt)
+        && Date.parse(o.receiptPr.mergedAt)>=Date.parse(history[i-1].observedAt)))) return blocked('F3_OPERATION_HISTORY')
+  const prAfterBranchCreation = (p,event) => p?.reviews?.every(a=>Date.parse(a.observedAt)>=Date.parse(event?.observedAt))
+    && p?.checks?.every(c=>Date.parse(c.observedAt)>=Date.parse(event?.observedAt))
+  if (index >= 2 && !prAfterBranchCreation(o.frozenPr,history[1])) return blocked('F3_FROZEN_PR_CHRONOLOGY')
+  if (index >= 4 && !prAfterBranchCreation(o.receiptPr,history[3])) return blocked('F3_RECEIPT_PR_CHRONOLOGY')
   const allowed = () => {
     const target = index===0?tuple.rootCommit:index===1||index===2?tuple.frozenHeadCommit:o.receiptHead?.oid
     // Merge intent binds reviewed HEAD and current base via pre-state refs.
@@ -403,13 +422,14 @@ function evaluateF3PrivateRouteModelInput({ tuple, commitment, now, action, obse
     && frozenCandidate && pr(o.frozenPr, tuple.frozenHeadCommit, tuple.frozenBranch, tuple.rootCommit, false)
     ? allowed() : blocked('F3_FROZEN_MERGE_STATE')
   const receiptHead = o.receiptHead
-  if (action === 'CREATE_RECEIPT_BRANCH') return main === frozen.oid && !refs.has(receiptRef)
+  if (action === 'CREATE_RECEIPT_BRANCH') return refs.size===2 && main === frozen.oid && !refs.has(receiptRef)
     ? allowed() : blocked('F3_RECEIPT_CREATION_STATE')
-  if (action === 'MERGE_RECEIPT') return main === frozen.oid && refs.get(receiptRef) === receiptHead.oid
+  if (action === 'MERGE_RECEIPT') return refs.size===3 && main === frozen.oid && refs.get(receiptRef) === receiptHead.oid
     && o.receiptPr?.number !== o.frozenPr.number && pr(o.receiptPr, receiptHead.oid, tuple.receiptBranch, frozen.oid, false)
     ? allowed() : blocked('F3_RECEIPT_MERGE_STATE')
   const finalFile = file(receipt, receiptPlan.sha256, receiptPlan.byteLength)
-  return main === receipt?.oid && (!refs.has(receiptRef) || refs.get(receiptRef) === receiptHead.oid) && finalFile
+  return refs.size===3 && main === receipt?.oid && refs.get(receiptRef) === receiptHead.oid && finalFile
+    && new Set([tuple.rootCommit,tuple.frozenHeadCommit,frozen.oid,receiptHead.oid,receipt.oid]).size===5
     && finalFile.bytes.equals(receiptPlan.bytes) && sameList(receipt.parents, [frozen.oid, receiptHead.oid])
     && o.receiptPr?.number !== o.frozenPr.number && pr(o.receiptPr, receiptHead.oid, tuple.receiptBranch, frozen.oid, true, receipt)
     && reads(o.receiptReads,o.receiptLegacyDenied,receipt,finalFile,o.receiptPr.mergedAt)
