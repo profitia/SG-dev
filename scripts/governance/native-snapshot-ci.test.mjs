@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 import {mkdirSync,mkdtempSync,writeFileSync,rmSync,readFileSync,realpathSync} from 'node:fs'
 import path from 'node:path'
 import {tmpdir} from 'node:os'
+import {fileURLToPath} from 'node:url'
 import test from 'node:test'
 import {materializeNativeSnapshot,verifyNativeSnapshot} from './native-snapshot-ci.mjs'
 import {SDK_SOURCE_RECORD} from './task-sdk-snapshot.mjs'
@@ -67,4 +68,22 @@ test('prior native pilot evidence still reconstructs in the original format',t=>
   const f=fixture(t),prior=materializeNativeSnapshot(f,{legacyFormat:true})
   assert(!Object.hasOwn(prior,'nativePhysical'))
   assert.deepEqual(verifyNativeSnapshot(prior,f),prior)
+})
+
+test('current SDK fingerprints follow actual ordinary producer changes without a new historical receipt',async t=>{
+  const {cpSync,appendFileSync}=await import('node:fs')
+  const {nativeSdkMetadata}=await import('./native-sdk-metadata.mjs')
+  const repo=new URL('../../',import.meta.url), root=mkdtempSync(path.join(realpathSync(tmpdir()),'sgdev-native-sdk-current-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const historical=JSON.parse(readFileSync(new URL(SDK_SOURCE_RECORD,repo))).metadata
+  const before=await nativeSdkMetadata(fileURLToPath(repo),historical)
+  const target=path.join(root,'packages/platform-contracts')
+  mkdirSync(path.dirname(target),{recursive:true})
+  cpSync(new URL('packages/platform-contracts/',repo),target,{recursive:true,filter:f=>!['node_modules','.git','dist'].includes(path.basename(f))})
+  appendFileSync(path.join(target,'src/operation-context.mjs'),'\n// ordinary producer source change\n')
+  const after=await nativeSdkMetadata(root,historical)
+  assert.notEqual(after.sdkDigests.operationSourceDigest,before.sdkDigests.operationSourceDigest)
+  assert.notEqual(after.optionalPackageDigests.currentFreshReportSourceDigest,before.optionalPackageDigests.currentFreshReportSourceDigest)
+  assert.equal(after.sdkDigests.identitySourceDigest,before.sdkDigests.identitySourceDigest)
+  assert.deepEqual(historical,JSON.parse(readFileSync(new URL(SDK_SOURCE_RECORD,repo))).metadata)
 })

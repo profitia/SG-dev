@@ -8,6 +8,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url'
 import {SDK_SOURCE_RECORD} from './task-sdk-snapshot.mjs'
 import {taskSdkCurrentReaders} from './task-sdk-reader-coverage.mjs'
 import {readVerifiedTaskSdkContext} from './task-sdk-product-proof.mjs'
+import {nativeSdkMetadata} from './native-sdk-metadata.mjs'
 
 const digest = value => createHash('sha256').update(value).digest('hex')
 const sdkPath = 'packages/platform-contracts/test/sdk-source-context.mjs'
@@ -106,6 +107,10 @@ function bindRuntimeInput(env) {
 
 const binding = process.env.TASK_SDK_RUNTIME_INPUT_DIGEST ? bindRuntimeInput(process.env) : null
 const original = binding ? createRequire(import.meta.url)(path.join(binding.root, sdkPath)) : null
+// Compute the actual current producer digests only in this test runtime. The
+// independently verified physical snapshot and historical receipts stay intact.
+const currentNativeMetadata = binding?.snapshot.nativePhysical
+  ? await nativeSdkMetadata(binding.root, binding.snapshot.record.metadata) : null
 
 if (binding) {
   // Node has already initialized coverage in each test worker. Clear the
@@ -152,6 +157,10 @@ export function sdkSourceContext(current, historical, options) {
     for (const [name, expected] of Object.entries(snapshot.record.inputs))
       assert.equal(digest(current(name)), expected, 'current SDK source ' + name)
     const record = JSON.parse(JSON.stringify(snapshot.record))
+    record.metadata = structuredClone(currentNativeMetadata)
+    // The projected context is a current technical view. The separately
+    // verified snapshot record and its hash remain the reproducibility proof.
+    const runtimeRecordSha256 = digest(JSON.stringify(record) + '\n')
     const freeze = value => {
       if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value) }
       return value
@@ -173,7 +182,7 @@ export function sdkSourceContext(current, historical, options) {
     for (const [name, proof] of Object.entries(record.retainedReceipts))
       assert.equal(digest(baseline(proof.baseline)(name)), proof.sha256, 'immutable historical receipt '+name)
     context = Object.freeze({record: freeze(record), metadata: record.metadata,
-      currentSourceDigests: record.inputs, baseline, recordSha256: snapshot.recordSha256})
+      currentSourceDigests: record.inputs, baseline, recordSha256: runtimeRecordSha256})
   } else context = readVerifiedTaskSdkContext(snapshot, current, historical)
   return Object.freeze({...context, baseline(key) {
     const read = context.baseline(key)
