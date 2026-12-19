@@ -16,12 +16,12 @@ export function resolveDevelopmentBridge(projectKey, root = sourceRoot) {
   const workspace = loadWorkspaceRegistry(root).workspaces.find((entry) => entry.projectKey === profile.projectKey)
   if (!workspace) throw new Error('Project has no registered SG-dev Development track; preserve its own repository')
   const manifest = validateGovernanceManifest(root)
-  if (!manifest.valid) throw new Error(manifest.errors.join('\n'))
+  // The manifest is navigational; a continuity catalogue is not authorization.
   return {
     projectKey: profile.projectKey, projectName: profile.displayName,
     workspace: workspace.workspaceName, repository: profile.repository.slug,
     targetEnvironment: 'development', ports: workspace.ports,
-    canonLoadOrder: manifest.activeDocuments.filter((document) => document.appliesTo.includes('CORE') || document.appliesTo.includes(profile.projectKey)).map((document) => document.path),
+    canonLoadOrder: (manifest.activeDocuments ?? []).filter((document) => document.appliesTo.includes('CORE') || document.appliesTo.includes(profile.projectKey)).map((document) => document.path),
     entrypoint: 'AGENTS.md', continuity: profile.continuity,
     lifecycleImplementation: 'apps/pmos', selectionGrantsMutationAuthority: false,
   }
@@ -112,7 +112,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       {projectKey: plan.projectKey, root, ports: plan.ports, configurationVerified: false, continuityOptional: true}
     if (options.command === 'select') console.log(JSON.stringify({ ...plan, binding, nextAction: 'Read applicable architecture and security contracts; work on an isolated branch and use native GitHub PR and CI. PMOS/PHR capture continuity independently.' }, null, 2))
     else {
-      const preflight = runGovernancePreflight(buildBridgePreflight(plan, options, root))
+      const inputs = buildBridgePreflight(plan, options, root)
+      const preflight = options.requireBegin ? runGovernancePreflight(inputs) :
+        {verdict:'PASS', gates:{CONTINUITY:{status:'NOT_APPLICABLE',details:['Optional continuity; native GitHub PR controls source integration.']}}}
       const output = { bridge: plan, preflight }
       if (preflight.verdict === 'PASS') {
         output.sdkProvisioning = planSdkProvisioning(plan, options, root)

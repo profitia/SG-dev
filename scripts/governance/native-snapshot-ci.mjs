@@ -27,7 +27,7 @@ export function nativeSnapshotParameters({root,identity,base,candidate}) {
   return {root,identity:reservation,base,candidate,policyDigest:digest}
 }
 
-export function materializeNativeSnapshot(input) {
+export function materializeNativeSnapshot(input, {legacyFormat=false}={}) {
   const parameters=nativeSnapshotParameters(input)
   // Source metadata stays immutable. Reconstruct the physical view from the
   // exact first-parent commit that published the descriptor, not by regenerating
@@ -37,13 +37,13 @@ export function materializeNativeSnapshot(input) {
   assert(oid.test(sourceBase),'immutable descriptor publication commit required')
   assert.equal(text(input.root,'merge-base',sourceBase,input.base),sourceBase,'descriptor origin must be in integration-base ancestry')
   assert.equal(text(input.root,'rev-parse',`${sourceBase}:${SDK_SOURCE_RECORD}`),text(input.root,'rev-parse',`${input.base}:${SDK_SOURCE_RECORD}`),'descriptor publication identity mismatch')
-  const snapshot=materializeTaskSdkSnapshot({...parameters,base:sourceBase})
-  return {...snapshot,integrationBase:input.base,sourceBase}
+  const snapshot=materializeTaskSdkSnapshot({...parameters,base:sourceBase,nativePhysical:!legacyFormat})
+  return {...snapshot,integrationBase:input.base,sourceBase,...(legacyFormat?{}:{nativePhysical:true})}
 }
 export function verifyNativeSnapshot(snapshot,input) {
   // The earlier physical-only evidence format remains independently verifiable.
   if(!Object.hasOwn(snapshot,'integrationBase'))return verifyTaskSdkSnapshot(snapshot,nativeSnapshotParameters(input))
-  const rebuilt=materializeNativeSnapshot(input)
+  const rebuilt=materializeNativeSnapshot(input,{legacyFormat:!snapshot.nativePhysical})
   assert.deepEqual(snapshot,rebuilt,'native snapshot does not match the independently reconstructed view')
   return rebuilt
 }

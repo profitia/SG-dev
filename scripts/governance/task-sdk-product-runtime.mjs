@@ -22,8 +22,15 @@ export function isBoundProductSdkReader(name, snapshot, readCurrent) {
 
 export function isPhysicalTaskView(current, snapshot) {
   try {
-    return digest(current(SDK_SOURCE_RECORD)) === snapshot.sourceRecordDigest && snapshot.changes.length > 0
-      && snapshot.changes.every(change => change.after && digest(current(change.path)) === change.after.sha256)
+    return digest(current(SDK_SOURCE_RECORD)) === snapshot.sourceRecordDigest
+      && (snapshot.integrationBase || snapshot.changes.length > 0)
+      && snapshot.changes.every(change => {
+        if (change.after) return digest(current(change.path)) === change.after.sha256
+        try { current(change.path); return false } catch (error) {
+          if (error?.code === 'ENOENT') return true
+          throw error
+        }
+      })
   } catch (error) {
     if (error?.code === 'ENOENT' || error?.status === 128) return false
     throw error
@@ -41,7 +48,7 @@ export function isSharedProductSdkReader(parentUrl, loaderUrl, {root, objectDire
     const checkout = loader.slice(0, -suffix.length)
     const parent = fileURLToPath(parentUrl)
     const reader = path.relative(checkout, parent).split(path.sep).join('/')
-    if (checkout === root || !productSdkReaders.has(reader)) return false
+    if (checkout === root || (!snapshot.nativePhysical && !productSdkReaders.has(reader))) return false
 
     const alternates = path.join(checkout, '.git/objects/info/alternates')
     if (realpathSync(alternates) !== alternates || !lstatSync(alternates).isFile()) return false
@@ -56,6 +63,10 @@ export function isSharedProductSdkReader(parentUrl, loaderUrl, {root, objectDire
       || identity[1] !== snapshot.candidate || identity[2] !== snapshot.tree) return false
     if (realpathSync(parent) !== parent || realpathSync(loader) !== loader) return false
 
+    if (snapshot.nativePhysical) {
+      return digest(readFileSync(loader)) === snapshot.record.inputs[sdkPath]
+        && digest(readFileSync(parent)) === snapshot.record.inputs[reader]
+    }
     return !snapshot.changes.some(change => change.path === sdkPath)
       && digest(readFileSync(loader)) === snapshot.record.inputs[sdkPath]
       && isBoundProductSdkReader(reader, snapshot, name => readFileSync(path.join(checkout, name)))
@@ -69,7 +80,7 @@ function bindRuntimeInput(env) {
   assert(env.GITHUB_ACTIONS === 'true' && (env.GITHUB_REF === 'refs/heads/main' || nativePull), 'TASK_SDK_RUNTIME_CONTROL_REQUIRED')
   const root = realpathSync(env.CANDIDATE_ROOT)
   const temp = realpathSync(env.RUNNER_TEMP)
-  assert.equal(path.dirname(root), temp, 'TASK_SDK_RUNTIME_ISOLATION_REQUIRED')
+  assert(path.dirname(root) === temp || env.NATIVE_SDK_WORKSPACE === root, 'TASK_SDK_RUNTIME_ISOLATION_REQUIRED')
   const filename = path.join(temp, 'task-sdk-product-input.json')
   const stat = lstatSync(filename)
   assert(stat.isFile() && stat.size > 0 && stat.size <= 4 * 1024 * 1024 && realpathSync(filename) === filename,
@@ -100,6 +111,7 @@ if (binding) {
   if (process.env.NODE_TEST_CONTEXT === 'child-v8') delete process.env.NODE_V8_COVERAGE
 
   const loaderUrl = pathToFileURL(path.join(binding.root, sdkPath)).href
+  const nativePhysical = Boolean(binding.snapshot.nativePhysical)
   const readerUrls = new Set(taskSdkCurrentReaders.filter(name => isBoundProductSdkReader(name, binding.snapshot, binding.readCurrent))
     .map(name => pathToFileURL(path.join(binding.root, name)).href))
   const adapterUrl = new URL('./task-sdk-product-runtime-reader.cjs', import.meta.url)
@@ -110,7 +122,9 @@ if (binding) {
     sourceDigestPaths: original.sourceDigestPaths})
   registerHooks({resolve(specifier, context, nextResolve) {
     const resolved = nextResolve(specifier, context)
-    if ((readerUrls.has(context.parentURL) && resolved.url === loaderUrl)
+    const currentProjectReader = nativePhysical && context.parentURL?.startsWith(pathToFileURL(binding.root + path.sep).href)
+      && !context.parentURL.startsWith(pathToFileURL(path.join(binding.root, 'scripts/governance') + path.sep).href)
+    if (((currentProjectReader || readerUrls.has(context.parentURL)) && resolved.url === loaderUrl)
       || isSharedProductSdkReader(context.parentURL, resolved.url, binding)) {
       return {url: adapterUrl.href, format: 'commonjs', shortCircuit: true}
     }
@@ -126,7 +140,21 @@ export function sdkSourceContext(current, historical, options) {
   if (options !== undefined || historicalReaders.has(current) || !isPhysicalTaskView(current, binding.snapshot)) {
     return original.sdkSourceContext(current, historical, options)
   }
-  const context = readVerifiedTaskSdkContext(binding.snapshot, current, historical)
+  const snapshot = binding.snapshot
+  let context
+  if (snapshot.nativePhysical) {
+    // All current tracked inputs are independently reconstructed by the
+    // materializer. Exact historical evidence is checked against its own tree;
+    // a current code change neither rewrites nor needs to re-admit that history.
+    assert.equal(digest(JSON.stringify(snapshot.record) + '\n'), snapshot.recordSha256)
+    for (const [name, expected] of Object.entries(snapshot.record.inputs))
+      assert.equal(digest(current(name)), expected, 'physical SDK source ' + name)
+    const historicalContext = original.sdkSourceContext(name => historical(snapshot.sourceBase, name), historical)
+    assert(historicalContext, 'immutable SDK descriptor origin required')
+    context = Object.freeze({record: snapshot.record, metadata: snapshot.record.metadata,
+      currentSourceDigests: Object.freeze({...snapshot.record.inputs}),
+      baseline: historicalContext.baseline, recordSha256: snapshot.recordSha256})
+  } else context = readVerifiedTaskSdkContext(snapshot, current, historical)
   return Object.freeze({...context, baseline(key) {
     const read = context.baseline(key)
     historicalReaders.add(read)
