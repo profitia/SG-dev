@@ -23,6 +23,17 @@ export function nativeIntegrationIdentity(event, env, root) {
   assert.equal(Number(env.GITHUB_REPOSITORY_ID), repoId)
   assert.equal(Number(event.repository?.id), repoId)
   assert(oid.test(env.GITHUB_SHA ?? ''), 'invalid GitHub event commit')
+  // One-off diagnostic branch only; this helper revision must never be merged.
+  // Use real diagnostic push identity and exact pinned existing main source;
+  // no status publication and no authorization or qualification semantics.
+  if (env.GITHUB_EVENT_NAME === 'push' && env.GITHUB_REF === 'refs/heads/architecture/gsl-native-sg2-diagnostic-20261220') {
+    assert.equal(event.ref, env.GITHUB_REF)
+    assert.equal(event.after, env.GITHUB_SHA)
+    const candidate = '5b6c195bf3440151e5c7096d623ab8d1c710fe41'
+    assert.equal(env.DIAGNOSTIC_SOURCE_SHA, candidate)
+    assertPristineSourceInput(root, candidate)
+    return {base:candidate,candidate,tree:git(root,'rev-parse','HEAD^{tree}'),head:candidate,pr:null}
+  }
   const fromWorkflow = env.GITHUB_EVENT_NAME === 'workflow_run'
   const trustedTarget = env.GITHUB_EVENT_NAME === 'pull_request_target' || fromWorkflow
   const candidate = trustedTarget ? env.NATIVE_TEST_MERGE_SHA : env.GITHUB_SHA

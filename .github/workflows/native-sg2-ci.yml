@@ -1,63 +1,52 @@
-name: Native SG2 integration
+name: Native SG2 one-off exact-main diagnostics
+# Task-owned diagnostic branch only. Never merge this workflow revision.
+# No required status publication, deployment, Source Admission or new permissions.
 on:
-  workflow_run:
-    workflows: [Platform contract integration]
-    types: [completed]
   push:
-    branches: [main]
+    branches: [architecture/gsl-native-sg2-diagnostic-20261220]
 permissions: {}
-concurrency:
-  group: native-sg2-${{ github.event_name }}-${{ github.event.workflow_run.pull_requests[0].number || (github.event_name == 'push' && github.ref) || github.run_id }}
-  cancel-in-progress: false
 jobs:
   native-development-qualification:
-    # Use one completed event per public run, avoiding repeated in_progress
-    # notifications and cancellation storms. Its result is not authority.
-    # This job does not admit a source or grant merge/release authority.
-    if: >-
-      ${{ github.ref == 'refs/heads/main' && github.repository_id == '1247665550' &&
-          (github.event_name == 'push' || (github.event_name == 'workflow_run' &&
-            github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.id == github.event.repository.id &&
-            github.event.workflow_run.pull_requests[0].number != null)) }}
+    if: ${{ github.ref == 'refs/heads/architecture/gsl-native-sg2-diagnostic-20261220' && github.repository_id == '1247665550' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     # Existing full operation-context suite has observed ~35 min duration.
     timeout-minutes: 60
     permissions:
       contents: read
       packages: read
-      pull-requests: read
     outputs:
       merge: ${{ steps.integration.outputs.sha }}
     env:
       CANDIDATE_ROOT: ${{ github.workspace }}/candidate
       AUTHORITY_ROOT: ${{ github.workspace }}/control
+      DIAGNOSTIC_SOURCE_SHA: 5b6c195bf3440151e5c7096d623ab8d1c710fe41
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.sha }}
+          ref: 5b6c195bf3440151e5c7096d623ab8d1c710fe41
           path: control
           fetch-depth: 0
           persist-credentials: false
-      - name: Resolve live GitHub integration tree from trusted base
+      - name: Resolve exact trusted actual main for non-qualifying diagnostic
         id: integration
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          candidate="$GITHUB_SHA"
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
-            read -r pr head < <(jq -er 'select(.repository.id==1247665550 and .workflow_run.event=="pull_request" and .workflow_run.head_repository.id==1247665550 and (.workflow_run.pull_requests|length)==1 and .workflow_run.pull_requests[0].head.repo.id==1247665550 and .workflow_run.pull_requests[0].base.repo.id==1247665550 and .workflow_run.pull_requests[0].base.ref=="main" and .workflow_run.pull_requests[0].head.sha==.workflow_run.head_sha) | [.workflow_run.pull_requests[0].number,.workflow_run.head_sha] | @tsv' "$GITHUB_EVENT_PATH")
-            [[ "$pr" =~ ^[1-9][0-9]*$ && "$head" =~ ^[a-f0-9]{40}$ ]]
-            repo=repos/profitia/SG-dev
-            test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-            candidate=$(gh api "$repo/pulls/$pr" | jq -er --arg head "$head" 'select(.state=="open" and .merged==false and .draft==false and .head.repo.id==1247665550 and .base.repo.id==1247665550 and .base.ref=="main" and .head.sha==$head and .mergeable==true) | .merge_commit_sha | select(test("^[a-f0-9]{40}$"))')
-            gh api "$repo/git/commits/$candidate" | jq -e --arg sha "$candidate" --arg base "$GITHUB_SHA" --arg head "$head" 'select(.sha==$sha and [.parents[].sha]==[$base,$head])' >/dev/null
-          fi
-          printf 'sha=%s\n' "$candidate" >> "$GITHUB_OUTPUT"
+          test "$GITHUB_REF" = refs/heads/architecture/gsl-native-sg2-diagnostic-20261220
+          test "$(gh api repos/profitia/SG-dev/git/ref/heads/main --jq .object.sha)" = "$DIAGNOSTIC_SOURCE_SHA"
+          test "$(git -C control rev-parse HEAD)" = "$DIAGNOSTIC_SOURCE_SHA"
+          printf 'sha=%s\n' "$DIAGNOSTIC_SOURCE_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ steps.integration.outputs.sha }}
+          ref: 5b6c195bf3440151e5c7096d623ab8d1c710fe41
           path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: diagnostic
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -69,8 +58,8 @@ jobs:
           NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
         run: |
           set -euo pipefail
-          node control/scripts/governance/native-snapshot-ci.mjs materialize "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
-          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
+          node control/scripts/governance/native-snapshot-ci.mjs materialize "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$DIAGNOSTIC_SOURCE_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
+          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$DIAGNOSTIC_SOURCE_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
           cp "$RUNNER_TEMP/native-snapshot.json" "$RUNNER_TEMP/task-sdk-product-input.json"
           chmod 400 "$RUNNER_TEMP/task-sdk-product-input.json"
           printf 'digest=%s\n' "$(sha256sum "$RUNNER_TEMP/task-sdk-product-input.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -78,7 +67,7 @@ jobs:
         id: execution
         env:
           NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
-        run: node control/scripts/governance/native-package-ci.mjs prepare
+        run: node diagnostic/scripts/governance/native-package-ci.mjs prepare
       - name: Prepare public test tools before private package access
         env:
           EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
@@ -113,7 +102,7 @@ jobs:
           NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
           NPM_TOKEN: ${{ github.token }}
           EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
-        run: node control/scripts/governance/native-package-ci.mjs fetch-private
+        run: node diagnostic/scripts/governance/native-package-ci.mjs fetch-private
       - name: Fetch locked public archives without any credential
         env:
           EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
@@ -168,6 +157,7 @@ jobs:
             local output=/dev/null
             if [[ "$GITHUB_EVENT_NAME" == push ]]; then output="$diagnostic"; fi
             echo "Running actual $label in isolated candidate container"
+          local result=0
           docker run --rm --init --log-driver none "${extra[@]}" --network "container:$db" --user "$(id -u):$(id -g)" \
             --cap-drop ALL --security-opt no-new-privileges --pids-limit 1024 \
             -v "$EXECUTION_ROOT:$EXECUTION_ROOT" \
@@ -180,38 +170,50 @@ jobs:
             -v "$RUNNER_TEMP/native-npm-cache/cache:/npm-cache" \
             -w "$EXECUTION_ROOT/apps/sg-runtime" \
             -e HOME=/public -e CI=true -e GITHUB_ACTIONS=true -e GITHUB_REF=refs/heads/main \
-            -e GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" -e GITHUB_SHA="$GITHUB_SHA" \
+            -e GITHUB_EVENT_NAME=push -e GITHUB_SHA="$DIAGNOSTIC_SOURCE_SHA" \
             -e RUNNER_TEMP="$RUNNER_TEMP" -e CANDIDATE_ROOT="$EXECUTION_ROOT" \
             -e TASK_SDK_RUNTIME_INPUT_DIGEST="$TASK_SDK_RUNTIME_INPUT_DIGEST" \
             -e PIP_NO_INDEX=1 -e PIP_FIND_LINKS=/wheels -e NEXT_TELEMETRY_DISABLED=1 \
             -e npm_config_nodedir=/usr/local -e NPM_CONFIG_CACHE=/npm-cache -e NPM_TOKEN= \
             -e SG2_OPERATION_TEST_OWNER_URL=postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test \
-            -e AUTHORITY_ROOT="$AUTHORITY_ROOT" sgdev-native-test bash -euo pipefail -c "$command" >"$output" 2>&1 || {
-              echo "$label failed (private candidate stdout not published)"
+            -e AUTHORITY_ROOT="$AUTHORITY_ROOT" sgdev-native-test bash -euo pipefail -c "$command" >"$output" 2>&1 || result=$?
+            if [[ "$result" != 0 ]]; then
+              echo "$label failed with container exit $result (private candidate stdout not published)"
               if [[ "$GITHUB_EVENT_NAME" == push ]]; then
                 # Allowlisted public file paths and fixed error categories only.
                 # Even trusted-main logs can contain proprietary dependency output.
                 python3 - "$AUTHORITY_ROOT" "$diagnostic" <<'PYTHON'
-          import re, subprocess, sys
+          import re, subprocess, sys, os
           root, report = sys.argv[1:]
           allowed = set(subprocess.check_output(["git", "-C", root, "ls-files", "apps/sg-runtime/tests"], text=True).splitlines())
-          failed, categories = set(), set()
-          markers = ("ERR_ASSERTION", "ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND", "ENOENT", "EACCES", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN", "ENETUNREACH", "SIGKILL", "ERR_TEST_FAILURE", "BSDC_V13_DOCUMENT_BYTES_REJECTED", "TASK_SDK_RUNTIME_INPUT_REQUIRED", "TASK_SDK_RUNTIME_TREE_MISMATCH", "TASK_SDK_RUNTIME_HEAD_MISMATCH", "ERR_PNPM_NO_OFFLINE_META", "ENOTCACHED", "No matching distribution found", "AssertionError", "permission denied", "read-only file system")
-          # Do not echo arbitrary text, paths, line numbers or test names.
+          failed, categories, counts = set(), set(), []
+          stages = ("test:operation-context", "forecast:python:bootstrap", "test:observability", "test:market-history", "test:assistant", "test:insights-host", "test:procurement-insights", "test:runtime-build-contract")
+          started, last_stage, line_count = [], "none", 0
+          markers = ("ERR_ASSERTION", "ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND", "ENOENT", "EACCES", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN", "ENETUNREACH", "SIGKILL", "SIGTERM", "SIGABRT", "ERR_TEST_FAILURE", "BSDC_V13_DOCUMENT_BYTES_REJECTED", "TASK_SDK_RUNTIME_INPUT_REQUIRED", "TASK_SDK_RUNTIME_TREE_MISMATCH", "TASK_SDK_RUNTIME_HEAD_MISMATCH", "TASK_SDK_RUNTIME_INPUT_DIGEST_MISMATCH", "ENOSPC", "ERR_PNPM_NO_OFFLINE_META", "ENOTCACHED", "No matching distribution found", "AssertionError", "permission denied", "read-only file system", "out of memory", "FATAL ERROR", "ELIFECYCLE", "npm ERR!", "npm error", "[cross-host local SDK]", "ERR_CHILD_PROCESS_STDIO_MAXBUFFER", "spawnSync", "SyntaxError", "TypeError", "ReferenceError", "psql: error", "could not connect", "Test failed", "test failed", "Error:", "not ok", "failing tests", "killed", "Killed", "exited with code", "Test process could not start")
           with open(report, encoding="utf-8", errors="replace") as stream:
-              for line in stream:
-                  if "test at " in line or "not ok" in line or "✖" in line:
+              for raw in stream:
+                  line_count += 1
+                  line = re.sub(r"\x1b\[[0-9;]*m", "", raw)
+                  for stage in stages:
+                      if re.match(r"^> [^ ]+ " + re.escape(stage) + r"\s*$", line):
+                          started.append(stage); last_stage = stage
+                  # Allow only fixed labels, bounded integers, and tracked public paths.
+                  count = re.match(r"^\s*(?:ℹ|#)\s+(tests|pass|fail|skipped|cancelled)\s+(\d{1,6})\s*$", line)
+                  if count: counts.append((last_stage, count.group(1), int(count.group(2))))
+                  if any(marker in line for marker in ("test at ", "not ok", "✖", "Error:", "at ")):
                       for match in re.findall(r"(?:apps/sg-runtime/)?(tests/[a-zA-Z0-9._/-]+\.test\.(?:mjs|js|ts|tsx))", line):
                           file = "apps/sg-runtime/" + match
-                          if file in allowed:
-                              failed.add(file)
+                          if file in allowed: failed.add(file)
                   categories.update(marker for marker in markers if marker in line)
+          print("Main diagnostic captured bytes:", os.stat(report).st_size, "lines:", line_count)
+          print("Main diagnostic fixed stages:", ", ".join(started[:24]) or "unavailable")
+          print("Main diagnostic fixed result counters:", counts[-40:])
           print("Main diagnostic public failing files:", ", ".join(sorted(failed)) or "unavailable")
           print("Main diagnostic fixed categories:", ", ".join(sorted(categories)) or "unavailable")
           PYTHON
               fi
-              exit 1
-            }
+              exit "$result"
+            fi
             echo "$label PASS"
           }
           run_isolated 'offline locked installation' 'npm ci --offline --install-links --ignore-scripts --no-audit --no-fund'
@@ -225,43 +227,5 @@ jobs:
           EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
         run: |
           set -euo pipefail
-          node control/scripts/governance/native-package-ci.mjs verify-after
-          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$GITHUB_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
-
-  publish-native-result:
-    # Separate clean runner. Only GitHub's own job result and live commit
-    # identity can produce a required native commit status. GitHub Actions
-    # records PR checks on the head SHA; strict up-to-date branch protection
-    # plus exact merge-parent verification binds this status to its tested base.
-    needs: native-development-qualification
-    if: ${{ always() && github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.id == github.event.repository.id && github.event.workflow_run.pull_requests[0].number != null }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-      statuses: write
-    steps:
-      - name: Publish actual head status after verifying the live exact test merge
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MERGE: ${{ needs.native-development-qualification.outputs.merge }}
-          RESULT: ${{ needs.native-development-qualification.result }}
-        run: |
-          set -euo pipefail
-          [[ "$MERGE" =~ ^[a-f0-9]{40}$ ]]
-          read -r pr head < <(jq -er 'select(.repository.id==1247665550 and .workflow_run.event=="pull_request" and .workflow_run.head_repository.id==1247665550 and (.workflow_run.pull_requests|length)==1 and .workflow_run.pull_requests[0].head.repo.id==1247665550 and .workflow_run.pull_requests[0].base.repo.id==1247665550 and .workflow_run.pull_requests[0].base.ref=="main" and .workflow_run.pull_requests[0].head.sha==.workflow_run.head_sha) | [.workflow_run.pull_requests[0].number,.workflow_run.head_sha] | @tsv' "$GITHUB_EVENT_PATH")
-          [[ "$pr" =~ ^[1-9][0-9]*$ && "$head" =~ ^[a-f0-9]{40}$ ]]
-          repo=repos/profitia/SG-dev
-          test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          gh api "$repo/pulls/$pr" | jq -e --arg head "$head" --arg merge "$MERGE" 'select(.state=="open" and .merged==false and .draft==false and .head.repo.id==1247665550 and .base.repo.id==1247665550 and .base.ref=="main" and .head.sha==$head and .merge_commit_sha==$merge)' >/dev/null
-          gh api "$repo/git/commits/$MERGE" | jq -e --arg merge "$MERGE" --arg base "$GITHUB_SHA" --arg head "$head" 'select(.sha==$merge and [.parents[].sha]==[$base,$head])' >/dev/null
-          state=failure
-          [[ "$RESULT" != success ]] || state=success
-          # A status on the temporary merge commit would switch GitHub to its
-          # merge-commit status selection, although native PR checks are on HEAD.
-          # Publish at that same HEAD only after proving the actual tested merge.
-          # Strict current-base protection requires a new head after main moves.
-          printf 'Verified PR head %s, base %s, test merge %s; actual suite %s\n' "$head" "$GITHUB_SHA" "$MERGE" "$RESULT"
-          gh api -X POST "$repo/statuses/$head" -f state="$state" -f context=sgdev-native-sg2 \
-            -f description="Actual isolated SG2: $RESULT; test merge ${MERGE:0:12}" \
-            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+          node diagnostic/scripts/governance/native-package-ci.mjs verify-after
+          node control/scripts/governance/native-snapshot-ci.mjs verify "$CANDIDATE_ROOT" SG2 "NATIVE-CI-$GITHUB_RUN_ID" "$DIAGNOSTIC_SOURCE_SHA" "$NATIVE_TEST_MERGE_SHA" "$RUNNER_TEMP/native-snapshot.json"
