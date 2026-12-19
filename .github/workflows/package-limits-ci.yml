@@ -41,10 +41,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24"
+      - uses: ./.github/actions/native-sdk
       - name: Pinned public dependencies and existing local contract; no lifecycle or credentials
         run: npm --prefix apps/package-limits ci --ignore-scripts --install-links --no-audit --no-fund
       - name: Types, executable build, official identity boundary and real HTTP refusal
         working-directory: apps/package-limits
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: npm run typecheck && npm run build && npm test
       - name: Real synthetic PostgreSQL migrations, current operator, immutable history and concurrency
         working-directory: apps/package-limits

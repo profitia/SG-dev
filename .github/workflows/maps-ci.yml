@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths: ['apps/maps-runtime/**', 'packages/maps-contracts/**', 'packages/maps-embed/**', 'packages/platform-contracts/**', '.github/workflows/maps-ci.yml']
+permissions:
+  contents: read
 jobs:
   maps:
     runs-on: ubuntu-latest
@@ -12,14 +14,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
+      - uses: ./.github/actions/native-sdk
       - name: Install local public packages
         run: npm --prefix apps/maps-runtime ci --install-links --ignore-scripts
       - name: Build immutable browser assets
         run: npm --prefix apps/maps-runtime run build
       - name: Test contracts, real channel and provider boundaries
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: npm --prefix apps/maps-runtime test
       - uses: actions/upload-artifact@v4
         with:

@@ -34,6 +34,8 @@ jobs:
           NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: npm run lint && npm run typecheck && npm run build && npm test
       - name: Preserve both existing consumer adoption contracts
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: npm --prefix apps/sg-runtime run test:platform-contract && npm --prefix apps/srm run test:platform-contract
       - name: Record actual GitHub integration and test evidence
         working-directory: apps/identity-runtime
@@ -72,7 +74,7 @@ jobs:
           node-version: '24'
       - uses: ./.github/actions/native-sdk
       - name: Install pinned synthetic fixture dependencies
-        run: npm --prefix apps/architecture-lab ci --ignore-scripts --no-audit --no-fund && npm --prefix packages/platform-contracts ci --ignore-scripts --no-audit --no-fund && npm --prefix packages/platform-contracts/current-e1-authority ci --install-links --ignore-scripts --no-audit --no-fund
+        run: npm --prefix apps/architecture-lab ci --ignore-scripts --no-audit --no-fund && npm --prefix packages/platform-contracts ci --ignore-scripts --no-audit --no-fund && npm --prefix packages/platform-contracts/current-e1-authority ci --install-links --ignore-scripts --no-audit --no-fund && npm --prefix packages/platform-contracts/current-fresh-report ci --ignore-scripts --no-audit --no-fund
       - name: Run unchanged producer and lab including B1 and current candidate compatibility
         env:
           NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
