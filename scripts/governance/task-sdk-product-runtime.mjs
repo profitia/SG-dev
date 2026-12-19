@@ -65,7 +65,8 @@ export function isSharedProductSdkReader(parentUrl, loaderUrl, {root, objectDire
 }
 
 function bindRuntimeInput(env) {
-  assert(env.GITHUB_ACTIONS === 'true' && env.GITHUB_REF === 'refs/heads/main', 'TASK_SDK_RUNTIME_CONTROL_REQUIRED')
+  const nativePull = env.GITHUB_EVENT_NAME === 'pull_request' && /^refs\/pull\/[1-9][0-9]*\/merge$/.test(env.GITHUB_REF ?? '')
+  assert(env.GITHUB_ACTIONS === 'true' && (env.GITHUB_REF === 'refs/heads/main' || nativePull), 'TASK_SDK_RUNTIME_CONTROL_REQUIRED')
   const root = realpathSync(env.CANDIDATE_ROOT)
   const temp = realpathSync(env.RUNNER_TEMP)
   assert.equal(path.dirname(root), temp, 'TASK_SDK_RUNTIME_ISOLATION_REQUIRED')
@@ -80,6 +81,11 @@ function bindRuntimeInput(env) {
     maxBuffer: 24 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']})
   assert.equal(git('rev-parse', 'HEAD').toString().trim(), snapshot.candidate, 'TASK_SDK_RUNTIME_HEAD_MISMATCH')
   assert.equal(git('rev-parse', 'HEAD^{tree}').toString().trim(), snapshot.tree, 'TASK_SDK_RUNTIME_TREE_MISMATCH')
+  if(nativePull){
+    assert.equal(snapshot.candidate,env.GITHUB_SHA,'TASK_SDK_NATIVE_PR_HEAD_MISMATCH')
+    const [sha,base,head,...extra]=git('rev-list','--parents','-1',snapshot.candidate).toString().trim().split(' ')
+    assert(sha===snapshot.candidate&&base===snapshot.integrationBase&&/^[a-f0-9]{40}$/.test(head)&&extra.length===0,'TASK_SDK_NATIVE_PR_PARENTS_MISMATCH')
+  }
   const objectDirectory = realpathSync(git('rev-parse', '--path-format=absolute', '--git-path', 'objects').toString().trim())
   return {root, objectDirectory, snapshot, readCurrent: name => readFileSync(path.join(root, name)),
     readHistorical: (revision, name) => git('show', revision + ':' + name)}
