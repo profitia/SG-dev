@@ -330,6 +330,8 @@ jobs:
       - name: Typecheck and application build without deployment
         if: steps.adoption.outputs.enabled == 'true' && matrix.suite == 'persistence'
         working-directory: apps/srm
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/scripts/governance/task-sdk-product-runtime.mjs
         run: npm run typecheck && npm run build
 
   srm-operation-proof:
