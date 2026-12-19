@@ -2,22 +2,22 @@ name: Native SG2 integration
 on:
   workflow_run:
     workflows: [Platform contract integration]
-    types: [in_progress]
+    types: [completed]
   push:
     branches: [main]
 permissions: {}
 concurrency:
   group: native-sg2-${{ github.event_name }}-${{ github.event.workflow_run.pull_requests[0].number || (github.event_name == 'push' && github.ref) || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   native-development-qualification:
-    # Trusted default-branch workflow_run starts alongside the public PR workflow;
-    # its result is not used as authority. Untrusted candidate execution is isolated.
+    # Use one completed event per public run, avoiding repeated in_progress
+    # notifications and cancellation storms. Its result is not authority.
     # This job does not admit a source or grant merge/release authority.
     if: >-
       ${{ github.ref == 'refs/heads/main' && github.repository_id == '1247665550' &&
           (github.event_name == 'push' || (github.event_name == 'workflow_run' &&
-            github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.id == github.event.repository.id &&
+            github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.id == github.event.repository.id &&
             github.event.workflow_run.pull_requests[0].number != null)) }}
     runs-on: ubuntu-latest
     # Existing full operation-context suite has observed ~35 min duration.
@@ -144,7 +144,11 @@ jobs:
           db="sgdev-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-db"
           # A shared loopback-only namespace has no bridge gateway, host service
           # route, external DNS or network peer other than the synthetic DB.
-          trap 'docker rm -f "$db" >/dev/null 2>&1 || true' EXIT
+          # Only trusted main may obtain bounded diagnostics from public test paths.
+          # Raw process output is never published, uploaded or mounted into a container.
+          diagnostic=$(mktemp "$RUNNER_TEMP/native-sg2-main-diagnostic.XXXXXX")
+          chmod 600 "$diagnostic"
+          trap 'docker rm -f "$db" >/dev/null 2>&1 || true; rm -f "$diagnostic"' EXIT
           docker run -d --name "$db" --network none \
             -e POSTGRES_USER=architecture_test_owner -e POSTGRES_PASSWORD=isolated_ci_only \
             -e POSTGRES_DB=sg2_operation_test postgres:16
@@ -159,6 +163,8 @@ jobs:
             if [[ "$label" == "offline locked installation" ]]; then
               extra+=(--mount "type=bind,source=$RUNNER_TEMP/native-npm-cache/offline-lock.json,target=$EXECUTION_ROOT/apps/sg-runtime/package-lock.json,readonly")
             fi
+            local output=/dev/null
+            if [[ "$GITHUB_EVENT_NAME" == push ]]; then output="$diagnostic"; fi
             echo "Running actual $label in isolated candidate container"
           docker run --rm --init --log-driver none "${extra[@]}" --network "container:$db" --user "$(id -u):$(id -g)" \
             --cap-drop ALL --security-opt no-new-privileges --pids-limit 1024 \
@@ -178,8 +184,30 @@ jobs:
             -e PIP_NO_INDEX=1 -e PIP_FIND_LINKS=/wheels -e NEXT_TELEMETRY_DISABLED=1 \
             -e npm_config_nodedir=/usr/local -e NPM_CONFIG_CACHE=/npm-cache -e NPM_TOKEN= \
             -e SG2_OPERATION_TEST_OWNER_URL=postgresql://architecture_test_owner:isolated_ci_only@127.0.0.1:5432/sg2_operation_test \
-            -e AUTHORITY_ROOT="$AUTHORITY_ROOT" sgdev-native-test bash -euo pipefail -c "$command" >/dev/null 2>&1 || {
+            -e AUTHORITY_ROOT="$AUTHORITY_ROOT" sgdev-native-test bash -euo pipefail -c "$command" >"$output" 2>&1 || {
               echo "$label failed (private candidate stdout not published)"
+              if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+                # Allowlisted public file paths and fixed error categories only.
+                # Even trusted-main logs can contain proprietary dependency output.
+                python3 - "$AUTHORITY_ROOT" "$diagnostic" <<'PYTHON'
+          import re, subprocess, sys
+          root, report = sys.argv[1:]
+          allowed = set(subprocess.check_output(["git", "-C", root, "ls-files", "apps/sg-runtime/tests"], text=True).splitlines())
+          failed, categories = set(), set()
+          markers = ("ERR_ASSERTION", "ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND", "ENOENT", "EACCES", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN", "ENETUNREACH", "SIGKILL", "ERR_TEST_FAILURE", "BSDC_V13_DOCUMENT_BYTES_REJECTED", "TASK_SDK_RUNTIME_INPUT_REQUIRED", "TASK_SDK_RUNTIME_TREE_MISMATCH", "TASK_SDK_RUNTIME_HEAD_MISMATCH", "ERR_PNPM_NO_OFFLINE_META", "ENOTCACHED", "No matching distribution found", "AssertionError", "permission denied", "read-only file system")
+          # Do not echo arbitrary text, paths, line numbers or test names.
+          with open(report, encoding="utf-8", errors="replace") as stream:
+              for line in stream:
+                  if "test at " in line or "not ok" in line or "✖" in line:
+                      for match in re.findall(r"(?:apps/sg-runtime/)?(tests/[a-zA-Z0-9._/-]+\.test\.(?:mjs|js|ts|tsx))", line):
+                          file = "apps/sg-runtime/" + match
+                          if file in allowed:
+                              failed.add(file)
+                  categories.update(marker for marker in markers if marker in line)
+          print("Main diagnostic public failing files:", ", ".join(sorted(failed)) or "unavailable")
+          print("Main diagnostic fixed categories:", ", ".join(sorted(categories)) or "unavailable")
+          PYTHON
+              fi
               exit 1
             }
             echo "$label PASS"
@@ -204,7 +232,7 @@ jobs:
     # records PR checks on the head SHA; strict up-to-date branch protection
     # plus exact merge-parent verification binds this status to its tested base.
     needs: native-development-qualification
-    if: ${{ always() && github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.id == github.event.repository.id && github.event.workflow_run.pull_requests[0].number != null }}
+    if: ${{ always() && github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.id == github.event.repository.id && github.event.workflow_run.pull_requests[0].number != null }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
