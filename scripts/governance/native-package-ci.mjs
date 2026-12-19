@@ -22,20 +22,27 @@ export function nativeIntegrationIdentity(event, env, root) {
   assert.equal(env.GITHUB_REPOSITORY, repository)
   assert.equal(Number(env.GITHUB_REPOSITORY_ID), repoId)
   assert.equal(Number(event.repository?.id), repoId)
-  assert(oid.test(env.GITHUB_SHA ?? ''), 'invalid integration commit')
-  const candidate = env.GITHUB_SHA
+  assert(oid.test(env.GITHUB_SHA ?? ''), 'invalid GitHub event commit')
+  const trustedTarget = env.GITHUB_EVENT_NAME === 'pull_request_target'
+  const candidate = trustedTarget ? env.NATIVE_TEST_MERGE_SHA : env.GITHUB_SHA
+  assert(oid.test(candidate ?? ''), 'invalid integration commit')
   assertPristineSourceInput(root, candidate)
   const tree = git(root, 'rev-parse', 'HEAD^{tree}')
-  if (env.GITHUB_EVENT_NAME === 'pull_request') {
+  if (env.GITHUB_EVENT_NAME === 'pull_request' || trustedTarget) {
     const pr = event.pull_request
     assert.equal(pr?.base.repo.id, repoId)
     assert.equal(pr?.head.repo.id, repoId, 'private package installation is not available to fork PRs')
     assert.equal(pr?.base.ref, 'main')
-    assert.equal(env.GITHUB_REF, `refs/pull/${event.number}/merge`)
-    assert(oid.test(pr.base.sha) && oid.test(pr.head.sha))
-    assert.equal(git(root, 'rev-list', '--parents', '-1', candidate), `${candidate} ${pr.base.sha} ${pr.head.sha}`,
+    assert.equal(env.GITHUB_REF, trustedTarget ? 'refs/heads/main' : `refs/pull/${event.number}/merge`)
+    assert(Number.isSafeInteger(event.number) && event.number > 0)
+    // pull_request_target runs trusted base code. The merge SHA is resolved
+    // by the trusted workflow from live GitHub PR metadata, never a PR input.
+    // Bind both actual parents again before any private dependency access.
+    const base = trustedTarget ? env.GITHUB_SHA : pr.base.sha
+    assert(oid.test(base) && oid.test(pr.head.sha))
+    assert.equal(git(root, 'rev-list', '--parents', '-1', candidate), `${candidate} ${base} ${pr.head.sha}`,
       'integration commit does not bind both GitHub parents')
-    return {base:pr.base.sha, candidate, tree, head:pr.head.sha, pr:event.number}
+    return {base, candidate, tree, head:pr.head.sha, pr:event.number}
   }
   assert(['push','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME) && env.GITHUB_REF === 'refs/heads/main',
     'only native PR or main integration events may install private dependencies')

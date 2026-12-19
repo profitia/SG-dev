@@ -32,3 +32,13 @@ test('credential phase rejects non-regular changed Git objects, but permits ordi
   symlinkSync('file',path.join(f.root,'symlink'));f.git('add','symlink');f.git('commit','-qm','non regular')
   assert.throws(()=>assertRegularDelta(f.root,f.base,f.git('rev-parse','HEAD')),/non-regular/)
 })
+
+test('trusted base event binds GitHub merge commit without treating base event SHA as candidate',t=>{
+  const f=fixture(t)
+  const env={...f.env,GITHUB_EVENT_NAME:'pull_request_target',GITHUB_REF:'refs/heads/main',GITHUB_SHA:f.base,NATIVE_TEST_MERGE_SHA:f.candidate}
+  assert.deepEqual(nativeIntegrationIdentity(f.event,env,f.root),nativeIntegrationIdentity(f.event,f.env,f.root))
+  assert.throws(()=>nativeIntegrationIdentity(f.event,{...env,GITHUB_SHA:f.head},f.root),/both GitHub parents/)
+  assert.throws(()=>nativeIntegrationIdentity(f.event,{...env,NATIVE_TEST_MERGE_SHA:f.head},f.root),/CHECKOUT_MISMATCH/)
+  const fork=structuredClone(f.event);fork.pull_request.head.repo.id=5
+  assert.throws(()=>nativeIntegrationIdentity(fork,env,f.root),/fork PRs/)
+})
