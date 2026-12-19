@@ -79,10 +79,21 @@ export function assertExecutionSourceAfter(root) {
     const source = bytes.toString('utf8')
     if (name === generated + 'index.d.ts') return source.replace(/[ \t]+$/gm, '')
     assert.equal(name, generated + 'index.js')
-    // Only the two generator configuration path values may vary with checkout.
+    // The pinned Prisma generator has two verified host-native variants:
+    // macOS ARM64 (committed output) and the Linux CI image. The corresponding
+    // engine references must agree with the native target, not arbitrary text.
+    const platform = source.match(/"value": "(darwin-arm64|debian-openssl-3\.0\.x)",\s+"native": true/)?.[1]
+    assert(platform, 'unknown generated native Prisma target')
+    const engine = platform === 'darwin-arm64' ? 'libquery_engine-darwin-arm64.dylib.node' : 'libquery_engine-debian-openssl-3.0.x.so.node'
+    const localEngine = `path.join(__dirname, "${engine}");`
+    const cwdEngine = `path.join(process.cwd(), "generated/market-data-client/${engine}")`
+    assert(source.includes(localEngine) && source.includes(cwdEngine), 'generated native Prisma engine references disagree')
     return source
       .replace(/("value": ")[^"\n]*?\/apps\/sg-runtime\/generated\/market-data-client(")/, '$1<checkout>/apps/sg-runtime/generated/market-data-client$2')
       .replace(/("sourceFilePath": ")[^"\n]*?\/apps\/sg-runtime\/prisma-market-data\/schema\.prisma(")/, '$1<checkout>/apps/sg-runtime/prisma-market-data/schema.prisma$2')
+      .replace(/("value": ")(darwin-arm64|debian-openssl-3\.0\.x)(",\s+"native": true)/, '$1<native>$3')
+      .replace(localEngine, 'path.join(__dirname, "<native-engine>");')
+      .replace(cwdEngine, 'path.join(process.cwd(), "generated/market-data-client/<native-engine>")')
   }
   const status = execFileSync('git', ['--no-replace-objects','status','--porcelain=v1','-z','--untracked-files=no'], {cwd:root,encoding:'utf8'}).split('\0').filter(Boolean)
   for (const entry of status) {

@@ -61,14 +61,19 @@ test('regenerated tracked Prisma outputs allow only nondeterministic path and tr
   const f=fixture(t), folder=path.join(f.root,'apps/sg-runtime/generated/market-data-client')
   mkdirSync(folder,{recursive:true})
   const declaration=path.join(folder,'index.d.ts'), runtime=path.join(folder,'index.js')
-  const generated=root=>`const config = {"value": "${root}/apps/sg-runtime/generated/market-data-client", "sourceFilePath": "${root}/apps/sg-runtime/prisma-market-data/schema.prisma"}\nexport const contract = 1\n`
+  const generated=(root,platform='darwin-arm64')=>{
+    const engine=platform==='darwin-arm64'?'libquery_engine-darwin-arm64.dylib.node':'libquery_engine-debian-openssl-3.0.x.so.node'
+    return `const config = {"value": "${root}/apps/sg-runtime/generated/market-data-client", "sourceFilePath": "${root}/apps/sg-runtime/prisma-market-data/schema.prisma", "binaryTargets": [{"value": "${platform}", "native": true}]}\npath.join(__dirname, "${engine}");\npath.join(process.cwd(), "generated/market-data-client/${engine}")\nexport const contract = 1\n`
+  }
   writeFileSync(declaration,'export type Contract = 1\n');writeFileSync(runtime,generated('/historic'))
   f.git('add','.');f.git('commit','-qm','generated fixtures')
-  writeFileSync(declaration,'export type Contract = 1 \n');writeFileSync(runtime,generated('/runner'))
+  writeFileSync(declaration,'export type Contract = 1 \n');writeFileSync(runtime,generated('/runner','debian-openssl-3.0.x'))
   assert.doesNotThrow(()=>assertExecutionSourceAfter(f.root))
-  writeFileSync(runtime,generated('/runner').replace('contract = 1','contract = 2'))
+  writeFileSync(runtime,generated('/runner','debian-openssl-3.0.x').replace('contract = 1','contract = 2'))
   assert.throws(()=>assertExecutionSourceAfter(f.root),/does not reproduce/)
-  writeFileSync(runtime,generated('/runner'))
+  writeFileSync(runtime,generated('/runner','debian-openssl-3.0.x').replace('libquery_engine-debian-openssl-3.0.x.so.node','libquery_engine-darwin-arm64.dylib.node'))
+  assert.throws(()=>assertExecutionSourceAfter(f.root),/engine references disagree/)
+  writeFileSync(runtime,generated('/runner','debian-openssl-3.0.x'))
   writeFileSync(path.join(f.root,'file'),'changed authored source')
   assert.throws(()=>assertExecutionSourceAfter(f.root),/authored tracked/)
   f.git('restore','file');f.git('add',path.relative(f.root,declaration))
