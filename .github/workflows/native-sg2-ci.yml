@@ -158,6 +158,7 @@ jobs:
           docker run --rm --init --log-driver none "${extra[@]}" --network "container:$db" --user "$(id -u):$(id -g)" \
             --cap-drop ALL --security-opt no-new-privileges --pids-limit 1024 \
             -v "$EXECUTION_ROOT:$EXECUTION_ROOT" \
+            -v "$EXECUTION_ROOT/.git:$EXECUTION_ROOT/.git:ro" \
             -v "$CANDIDATE_ROOT/.git/objects:$CANDIDATE_ROOT/.git/objects:ro" \
             -v "$AUTHORITY_ROOT:$AUTHORITY_ROOT:ro" \
             -v "$RUNNER_TEMP/task-sdk-product-input.json:$RUNNER_TEMP/task-sdk-product-input.json:ro" \
