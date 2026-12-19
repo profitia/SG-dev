@@ -232,7 +232,14 @@ export function runGovernancePreflight(args) {
     ? gate('PASS', routing.results.map((entry) => `${entry.normalizedPath} -> ${entry.currentOwner} / ${entry.baselineClassification}`))
     : gate('BLOCKED', [routing.error ?? '', ...legacyWithoutException.map((entry) => `Legacy target requires explicit exception: ${entry.normalizedPath}`)].filter(Boolean))
 
-  if (!pmosLifecycleApplicable) {
+  // SG-dev Development uses PMOS for continuity only. Keeping the explicit
+  // --require-begin path permits existing task readback/recovery, but ordinary
+  // source work does not need a healthy PMOS database or registration.
+  const nativeDevelopment = profile?.repository?.slug === 'profitia/SG-dev'
+    && args.target_environment === 'development'
+  if (nativeDevelopment && !args.requireBegin) {
+    gates.PMOS_RUNTIME_GATE = gate('NOT_APPLICABLE', 'Development source execution is independent of PMOS continuity readiness.')
+  } else if (!pmosLifecycleApplicable) {
     gates.PMOS_RUNTIME_GATE = gate('NOT_APPLICABLE', `PMOS continuity does not apply to target environment ${args.target_environment}.`)
   } else if (args.skipRuntime) {
     gates.PMOS_RUNTIME_GATE = gate('NOT_APPLICABLE', args.ci ? 'Live PMOS runtime verification is not available in CI.' : 'Explicitly skipped for this invocation.')
@@ -242,7 +249,9 @@ export function runGovernancePreflight(args) {
   }
 
   let sdkRegistration
-  if (!pmosLifecycleApplicable) {
+  if (nativeDevelopment && !args.requireBegin) {
+    gates.PMOS_BEGIN_GATE = gate('PASS', 'Continuity registration is optional for source execution; register or recover separately when available.')
+  } else if (!pmosLifecycleApplicable) {
     gates.PMOS_BEGIN_GATE = gate('NOT_APPLICABLE', `PMOS registration is forbidden for target environment ${args.target_environment}.`)
   } else if (args.requireBegin) {
     const checkArgs = ['run', ...(args.includeSdkRegistration ? ['--silent'] : []), 'pmos:begin', '--', '--check-task-id', args.task_id]
