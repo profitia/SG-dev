@@ -4,7 +4,7 @@ import { BenchmarkAppError } from '@/lib/benchmark/errors'
 import { createForecastCadence, normalizeForecastSourceFrequency } from './cadence'
 import { resolveForecastCapabilities } from './capability-resolver'
 import { buildLiveForecastBridgePayloadFromHistory } from './live-market-input'
-import { buildForecastHistoryFingerprint, createForecastLibraryService, readVerificationRunFromPrisma, readLatestVerificationRunFromPrisma } from './service'
+import { buildForecastHistoryFingerprint, createForecastLibraryService, readVerificationRunFromPrisma } from './service'
 import { resolvePreparedForecastVerification } from './route-handlers'
 import { createPreparedRollingDailyForecastVerificationReader, createPreparedRollingDailyFastForecastVerificationReader, createPreparedRollingDailyRecentForecastVerificationReader, type StoredRollingDailyVerificationSource } from './rolling-daily-verification'
 import { createStoredForecastSourceReader, type StoredForecastBinding } from './stored-current-read'
@@ -57,7 +57,11 @@ async function readPrepared(
   const refuse=async():Promise<never>=>{throw new Error('Stored Verification cannot use an execution or source-mutation port')}
   const service=createForecastLibraryService({repository:{readCurrentRun:refuse,writeCurrentRun:refuse,writeVerificationRun:refuse,
     readVerificationRun:key=>readVerificationRunFromPrisma(key,{prisma:transaction,projection:'STORED_SHARED'}),
-    readLatestVerificationRun:key=>readLatestVerificationRunFromPrisma(key,{prisma:transaction,projection:'STORED_SHARED'})},
+    // The closed read already derives the exact canonical source and history fingerprint.
+    // Resolve the service's prepared fast-path lookup by that immutable key, not by
+    // a scan/sort of unrelated stored histories. All original scientific, policy,
+    // source-receipt, completeness and public DTO checks still run.
+    readLatestVerificationRun:key=>readVerificationRunFromPrisma({...key,inputSource:payload.source.kind,historyFingerprint:expectedHistoryFingerprint},{prisma:transaction,projection:'STORED_SHARED'})},
     bridge:{exportHistory:refuse,exportCurrent:refuse,exportVerification:refuse},resolveExactPreparedCapability:refuse,executePreparedCurrent:refuse,
     executionLedger:{recordEvent:refuse,readExecution:refuse},
   })
