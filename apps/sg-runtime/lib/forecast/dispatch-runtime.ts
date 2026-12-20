@@ -48,7 +48,8 @@ export function readSg2ForecastDispatchConfiguration(env:Input=process.env){
     service:{profileId:'PLATFORM_INTERNAL',deploymentId,configurationVersion:t.configurationVersion,schemaDigest:t.private.serviceSchemaDigest}}
   const sourceApplication:Application={...application,appId:'spendguru-forecast-source',operations:['knowledge.ingest'],features:['knowledge_ingestion']}
   const sourceBinding:PlatformIngestionBinding={applicationId:sourceApplication.appId,environment:'development',deploymentId,configurationVersion:t.configurationVersion,
-    projectId:t.source.projectId,branchId:t.source.branchId,databaseName:t.source.databaseName,role:t.source.runtimeRole,schemaDigest:t.source.sourceSchemaDigest}
+    projectId:t.source.projectId,branchId:t.source.branchId,databaseName:t.source.databaseName,role:t.source.runtimeRole,schemaDigest:t.source.sourceSchemaDigest,
+    unmeteredSchemaDigest:t.source.unmeteredSourceSchemaDigest}
   return Object.freeze({provider:'native' as const,application,binding,privateDatabaseUrl,sourceApplication,sourceBinding,sourceDatabaseUrl,
     publishableKey:identity.publishableKey,identityIssuer:identity.application.issuer,jobSchemaDigest:t.jobSchemaDigest,
     commandProjectionDigest:t.commandProjectionDigest,discoveryDigest:t.discoveryDigest,sourceBoundaryDigest:t.source.boundaryDigest})
