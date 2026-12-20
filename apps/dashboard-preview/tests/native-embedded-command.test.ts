@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createHash} from 'node:crypto'
-import {readNativeEmbeddedConfiguration,connectNativeEmbeddedRead} from '../lib/platform/native-embedded-read'
+import {canSelectNativeVerificationScope,readNativeEmbeddedConfiguration,connectNativeEmbeddedRead} from '../lib/platform/native-embedded-read'
+import {readPreparedVerificationThroughDashboard} from '../lib/benchmark-forecast/interactive-current-client'
 import {connectNativeEmbeddedCommand,type NativeForecastSubmitter} from '../lib/platform/native-embedded-command'
 import {selectNativeEmbedPage} from '../lib/platform/native-chart-publication'
 import {attachNativeDashboardEmbed} from '../../sg-runtime/lib/platform/native-dashboard-embed'
@@ -67,6 +68,10 @@ test('private 3671 completes the native read handshake without a command channel
   const brentUrl = url.replace('seriesId=shared_series','seriesId=b_c1_cl')
   const brentContext = selectNativeEmbedPage(brentUrl)!
   const privateConfiguration = readNativeEmbeddedConfiguration({...env,PROFITIA_CODESPACE_FORECAST_FINDER_ENABLED:'true'})!
+  assert.equal(canSelectNativeVerificationScope(privateConfiguration, brentContext.seriesId, parentOrigin), true)
+  assert.equal(canSelectNativeVerificationScope(configuration, brentContext.seriesId, parentOrigin), false)
+  assert.equal(canSelectNativeVerificationScope(privateConfiguration, context.seriesId, parentOrigin), false)
+  assert.equal(canSelectNativeVerificationScope(privateConfiguration, brentContext.seriesId, binding.parentOrigins[0]), false)
   const parentListeners = new Set<EventListener>(), childListeners = new Set<EventListener>()
   const posted: Array<{ type: string; target: string }> = []
   const calls: Array<{ method?: string; url: string }> = []
@@ -121,13 +126,14 @@ test('private 3671 completes the native read handshake without a command channel
   t.after(() => { host.close(); read.close(); commandChannel.close(); forged.port1.close(); forged.port2.close() })
   const readFetch = await connected
   const verification = '/api/benchmark-forecast/verification?seriesId=b_c1_cl&model=naive&targetBasis=MONTHLY_AVERAGE&sourceFrequency=DAILY&targetCadence=MONTHLY'
-  const full = await readFetch(`${verification}&verificationScope=FULL`)
-  assert.equal(full.status, 200, JSON.stringify(calls))
-  assert.equal((await full.json()).verification['3M'].origins, 50)
-  for (const suffix of ['', '&verificationScope=FAST']) {
-    const fast = await readFetch(`${verification}${suffix}`)
-    assert.equal(fast.status, 200)
-    assert.equal((await fast.json()).verification['3M'].origins, 2)
+  const selection = {
+    seriesId: 'b_c1_cl', modelId: 'naive', targetBasis: 'MONTHLY_AVERAGE', sourceFrequency: 'DAILY', targetCadence: 'MONTHLY',
+  } as const
+  for (const [verificationScope, origins] of [['FULL', 50], [undefined, 2], ['FAST', 2]] as const) {
+    const result = await readPreparedVerificationThroughDashboard(readFetch, { ...selection, verificationScope })
+    assert.equal(result.status, 'AVAILABLE')
+    assert.ok('verification' in result)
+    assert.equal(result.verification['3M']?.origins, origins)
   }
   for (const invalid of [
     `${verification}&verificationScope=RECENT`,

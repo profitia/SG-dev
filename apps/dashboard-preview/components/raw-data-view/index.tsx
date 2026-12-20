@@ -40,6 +40,7 @@ import {
   explicitlyPrepareForecastCurrent,
   readProgressiveForecastPreparationThroughDashboard,
   readPreparedVerificationThroughDashboard,
+  type PreparedVerificationScope,
   resolveProgressivePollingRetryDelayMs,
   resolveForecastCurrentObservedProgressState,
   readPreparedCurrentForecastThroughDashboard,
@@ -2838,7 +2839,7 @@ export function RawDataView({
   variant = 'finder-embedded-v2',
   forcedBenchmarkSubject = null,
 }: RawDataViewProps) {
-  const { fetch, readOnly: nativeReadOnly, parentOrigin: nativeParentOrigin,commands:nativeCommands } = useEmbeddedReadPresentation()
+  const { fetch, readOnly: nativeReadOnly, canSelectVerificationScope, parentOrigin: nativeParentOrigin, commands: nativeCommands } = useEmbeddedReadPresentation()
   const locale = useLocale() as Locale
   const t = useTranslations('RawDataView')
   const pathname = usePathname()
@@ -2872,6 +2873,8 @@ export function RawDataView({
   const [showForecastVerification, setShowForecastVerification] = useState(initialForecastVerificationVisibility)
   const [forecastModel, setForecastModel] = useState<ForecastPortfolioModelId>('arima')
   const [selectedForecastTargetBasis, setSelectedForecastTargetBasis] = useState<ForecastTargetBasis>(defaultForecastTargetBasis)
+  const [verificationScope, setVerificationScope] = useState<PreparedVerificationScope>('FAST')
+  const requestedVerificationScope = canSelectVerificationScope ? verificationScope : undefined
   const [forecastAccuracyHorizon, setForecastAccuracyHorizon] = useState<ForecastAccuracyHorizonMonths>(1)
   const [forecastAccuracyState, setForecastAccuracyState] = useState<LoadState>('idle')
   const [forecastAccuracyResponse, setForecastAccuracyResponse] = useState<ForecastAccuracyResponse | null>(null)
@@ -4342,6 +4345,7 @@ export function RawDataView({
           targetBasis: selectedForecastTargetBasis,
         }))
         const payload = await readPreparedVerificationThroughDashboard(fetch, {
+          verificationScope: requestedVerificationScope,
           seriesId: activeSeriesId,
           modelId: forecastModel,
           targetBasis: selectedForecastTargetBasis,
@@ -4454,7 +4458,7 @@ export function RawDataView({
       }
       controller.abort()
     }
-  }, [benchmarkSeriesId, forecastModel, forecastVerificationReloadNonce, isForecastPortfolioVariant, legacyVerificationReadDependency, locale, nativeReadOnly, preparedReadsOnly, selectedCapabilityVariant?.sourceFrequency, selectedCapabilityVariant?.targetCadence, selectedForecastTargetBasis, selectedVerificationPrepared, showForecast, showForecastVerification, t, verificationWaitingForProgress])
+  }, [benchmarkSeriesId, forecastModel, forecastVerificationReloadNonce, isForecastPortfolioVariant, legacyVerificationReadDependency, locale, nativeReadOnly, preparedReadsOnly, requestedVerificationScope, selectedCapabilityVariant?.sourceFrequency, selectedCapabilityVariant?.targetCadence, selectedForecastTargetBasis, selectedVerificationPrepared, showForecast, showForecastVerification, t, verificationWaitingForProgress])
 
   const forecastPortfolioPayload = isForecastPortfolioVariant
     ? buildForecastPortfolioPayload({
@@ -4865,6 +4869,28 @@ export function RawDataView({
                         </button>
                       ))}
                     </div>
+                    {canSelectVerificationScope && showForecast && showForecastVerification ? (
+                      <div className="chart-range-buttons control-mode-buttons" role="group" aria-label={t('verificationScope')}>
+                        {(['FAST', 'FULL'] as const).map((scope) => (
+                          <button
+                            key={scope}
+                            type="button"
+                            className={`chart-range-button${verificationScope === scope ? ' is-active' : ''}`}
+                            aria-pressed={verificationScope === scope}
+                            onClick={() => {
+                              if (scope === verificationScope) return
+                              forecastVerificationAbortRef.current?.abort()
+                              setForecastVerificationResult(null)
+                              setForecastVerificationErrorState(null)
+                              setForecastVerificationState('loading')
+                              setVerificationScope(scope)
+                            }}
+                          >
+                            {scope === 'FAST' ? t('verificationScopeFast') : t('verificationScopeFull')}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
                     {selectedVerificationQuality ? (
                       <section
                         className="verification-quality-panel"
