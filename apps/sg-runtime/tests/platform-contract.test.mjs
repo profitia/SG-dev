@@ -30,3 +30,14 @@ test('consumer rejects another project or environment before integration', () =>
   assert.throws(() => assertDevelopmentContext({ ...integration, projectKey: 'ARCHITECTURE' }, expected), /identity mismatch/)
   assert.throws(() => assertDevelopmentContext({ ...integration, targetEnvironment: 'production' }, expected), /Only Development/)
 })
+
+test('consumer rejects another dedicated workspace and an unsupported contract version', () => {
+  const expected = { projectKey: expectedProjectKey, workspaceName: integration.workspaceName, targetEnvironment: 'development' }
+  const anotherWorkspace = workspaces.workspaces.find(w => w.projectKey === 'SRM')
+  assert(anotherWorkspace, 'actual SRM workspace must exist independently')
+  assert.notEqual(anotherWorkspace.workspaceName, integration.workspaceName)
+  assert.throws(() => assertDevelopmentContext({ ...integration, workspaceName: anotherWorkspace.workspaceName }, expected), /identity mismatch/)
+  assert.throws(() => assertAcceptedContractVersion(undefined), /explicitly accept/)
+  assert.throws(() => assertAcceptedContractVersion('0.0.0'), /explicitly accept/)
+  assert(Object.isFrozen(assertDevelopmentContext(integration, expected)), 'consumer context must remain immutable')
+})
