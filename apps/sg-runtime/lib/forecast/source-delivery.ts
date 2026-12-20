@@ -1,10 +1,12 @@
+import { createHash } from 'node:crypto'
 import { createPlatformDeliveryPort, createPlatformIngestionHost, type PlatformIngestionBinding } from '@profitia/platform-contracts/platform-ingestion'
 import { OperationDenied, operationPayloadDigest, type Application } from '@profitia/platform-contracts/operation-context'
 import type { AccessQuery } from '@profitia/platform-contracts/access-store'
 import type { Prisma, PrismaClient } from '@/generated/market-data-client'
 import { readStoredMarketHistory } from '@/lib/market-data/stored-read'
+import { storedMarketObservationDigest } from '@/lib/market-data/history-contract'
 import { readForecastRequest } from './request-operation'
-import { createForecastPreparationQueueService } from './preparation-queue'
+import { createForecastPreparationQueueService, type ForecastPreparationCommand } from './preparation-queue'
 import { createStoredForecastReadinessPolicy } from './stored-readiness-read'
 
 export const FORECAST_QUEUE_SOURCE = Object.freeze({ id:'sg2.forecast.queue',payloadSchema:'sg2-forecast-command-v1',
@@ -28,10 +30,44 @@ export type Sg2ForecastSourceOptions={
    * business/audit pools. A readonly projection role is not a writer role. */
   prisma:PrismaClient;auditPrisma:PrismaClient;now?:()=>number
 }
+type BrentSourceSlot = Readonly<{
+  scheduledAt: Date
+  fence: string
+  historyRunId: string
+  historyDigest: string
+  organisationId: string
+}>
+
+/** Entry for the dedicated scheduled Brent caller. It uses the same native
+ * receiver as the regular queue and derives the original coordinator's key. */
+export async function deliverScheduledBrentForecast(
+  options: Sg2ForecastSourceOptions, slot: BrentSourceSlot, input: ForecastPreparationCommand,
+) {
+  const command = await readForecastRequest(input)
+  if (command.seriesId !== 'b_c1_cl' || options.binding.environment !== 'development'
+    || !/^[1-9][0-9]{0,18}$/.test(slot.fence) || !/^[A-Za-z0-9_.:-]{1,128}$/.test(slot.historyRunId)
+    || !/^[a-f0-9]{64}$/.test(slot.historyDigest)
+    || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(slot.organisationId)
+    || !Number.isFinite(slot.scheduledAt.getTime())) return refuse()
+  const scheduledAt = slot.scheduledAt.toISOString()
+  const frozen = { ...slot, scheduledAt }
+  const key = 'scheduled_brent_' + createHash('sha256').update(JSON.stringify([
+    scheduledAt, frozen.historyDigest, `${command.modelId}:${command.targetSemantics}`, command.kind,
+  ])).digest('hex')
+  return createNativeForecastDelivery(options, frozen).deliver({
+    sourceId: FORECAST_QUEUE_SOURCE.id, payload: command, deliveryKey: key,
+  })
+}
 
 /** Fixed native receiver of the shared source contract. No new queue, model,
  * forecast algorithm, HTTP provider, file, identity or background runtime. */
 export function createSg2ForecastSourceDelivery(options:Sg2ForecastSourceOptions){
+  return createNativeForecastDelivery(options)
+}
+
+function createNativeForecastDelivery(
+  options: Sg2ForecastSourceOptions, brent?: Omit<BrentSourceSlot,'scheduledAt'> & { scheduledAt: string },
+) {
   const {prisma,auditPrisma,now=Date.now}=options
   const application=structuredClone(options.application),binding=structuredClone(options.binding),boundaryDigest=options.boundaryDigest
   if(!prisma||!auditPrisma||prisma===auditPrisma||!/^[a-f0-9]{64}$/.test(boundaryDigest)
@@ -61,6 +97,15 @@ export function createSg2ForecastSourceDelivery(options:Sg2ForecastSourceOptions
       // Existing query/formatter, one exact stored source. Missing or
       // unclassified history cannot hydrate a provider or select another DB.
       const {history}=await readStoredMarketHistory(transaction,command.seriesId)
+      if (brent) {
+        if (command.seriesId !== 'b_c1_cl' || storedMarketObservationDigest(history) !== brent.historyDigest) return false
+        // Runs after the native Source lock and before reservation, including
+        // when an existing COMMITTED receipt will be returned as a replay.
+        const proof = await transaction.$queryRawUnsafe<Array<{ allowed: boolean }>>(
+          'SELECT profitia_forecast_admission.bind_effect($1::timestamptz,$2::bigint,$3,$4,$5::uuid) AS allowed',
+          brent.scheduledAt,brent.fence,brent.historyRunId,brent.historyDigest,brent.organisationId)
+        if (proof.length !== 1 || proof[0].allowed !== true) return false
+      }
       return history.providerSeries.providerSeriesId===command.seriesId
     },
   })
@@ -74,8 +119,14 @@ export function createSg2ForecastSourceDelivery(options:Sg2ForecastSourceOptions
     const policy=createStoredForecastReadinessPolicy(transaction,history,command.seriesId)
     const reservation=context.platformReservation
     if(!reservation||reservation.replay||context.resourceId!==command.seriesId||context.sourceId!==FORECAST_QUEUE_SOURCE.id)return refuse()
-    const scope=await transaction.$queryRawUnsafe<Array<{bound:boolean}>>(
-      'SELECT profitia_forecast_admission.bind_effect($1::uuid,$2::uuid,$3) AS bound',reservation.effectId,context.decisionId,context.payloadDigest)
+    const commandText=JSON.stringify(Object.fromEntries(Object.keys(command).sort().map(key=>[key,command[key as keyof typeof command]])))
+    const scope=brent
+      ? await transaction.$queryRawUnsafe<Array<{bound:boolean}>>(
+          'SELECT profitia_forecast_admission.bind_effect($1::uuid,$2::uuid,$3,$4::timestamptz,$5::bigint,$6,$7,$8::uuid) AS bound',
+          reservation.effectId,context.decisionId,commandText,brent.scheduledAt,brent.fence,
+          brent.historyRunId,brent.historyDigest,brent.organisationId)
+      : await transaction.$queryRawUnsafe<Array<{bound:boolean}>>(
+          'SELECT profitia_forecast_admission.bind_effect($1::uuid,$2::uuid,$3) AS bound',reservation.effectId,context.decisionId,context.payloadDigest)
     if(scope.length!==1||scope[0].bound!==true)return refuse()
     const assertSeries=(seriesId:string)=>{if(seriesId!==command.seriesId)return refuse()}
     const queue=createForecastPreparationQueueService({source:{transaction,authority:{
@@ -87,7 +138,6 @@ export function createSg2ForecastSourceDelivery(options:Sg2ForecastSourceOptions
     const result=await queue.enqueue(command,{correlationId:context.correlationId})
     if(result.state==='UNSUPPORTED')throw new OperationDenied('APPLICATION_FEATURE_UNAVAILABLE')
     if(result.state==='FAILED')return refuse()
-    const commandText=JSON.stringify(Object.fromEntries(Object.keys(command).sort().map(key=>[key,command[key as keyof typeof command]])))
     if(operationPayloadDigest(command)!==operationPayloadDigest(value))return refuse()
     const recorded=await transaction.$queryRawUnsafe<Array<{recorded:boolean}>>(
       'SELECT profitia_forecast_admission.record_delivery($1::uuid,$2::uuid,$3,$4,$5) AS recorded',
