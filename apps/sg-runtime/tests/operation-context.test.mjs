@@ -205,16 +205,23 @@ test('Benchmark presentation renews the current receiver closure without rewriti
         assert.equal(execFileSync('git',['ls-tree',current.previousReceiptSourceSha,'--',file],{encoding:'utf8',cwd:repository}).trim(),'','Finder addition absent from frozen predecessor')
       }
     }
-    // The isolated Brent coordinator is a reviewed task SDK application input,
-    // not part of the frozen AppShell presentation receipt. Admit precisely its
-    // authenticated byte identity; arbitrary/unlisted Forecast files still fail.
+    // Keep the historical inventory closed and verify the Brent additions in
+    // the independently materialized current SDK source view.
     const brentBoundary='apps/sg-runtime/lib/forecast/brent-scheduled-cycle.ts'
-    const brentDigest=organisationSourceView?.currentSdkContext?.currentSourceDigests[brentBoundary]
-    const brentPaths=(brentDigest===undefined?[]:[brentBoundary]).filter(file=>file.startsWith(path+'/'))
+    const durableBrentPaths=['apps/sg-runtime/lib/forecast/brent-durable-cycle.ts','apps/sg-runtime/lib/forecast/brent-durable-runtime.ts']
+    const currentBrentDigests=organisationSourceView?.currentSdkContext?.currentSourceDigests??{}
+    const brentPaths=[brentBoundary,...durableBrentPaths].filter(file=>file.startsWith(path+'/')&&Object.hasOwn(currentBrentDigests,file))
     for (const file of brentPaths) {
-      assert.equal(brentDigest,'1ba8c2b6fad7f41bf2754cb848fe2d2e604e70ecec874269b65c9284a82a8bbf','exact reviewed Brent coordinator input')
+      const brentDigest=currentBrentDigests[file]
+      if(file===brentBoundary)assert.equal(brentDigest,'1ba8c2b6fad7f41bf2754cb848fe2d2e604e70ecec874269b65c9284a82a8bbf','exact reviewed Brent coordinator input')
       assert.equal(execFileSync('git',['ls-tree',current.previousReceiptSourceSha,'--',file],{encoding:'utf8',cwd:repository}).trim(),'','Brent addition absent from frozen predecessor')
       assert.equal(createHash('sha256').update(readCurrent(file)).digest('hex'),brentDigest,'authenticated current Brent boundary '+file)
+    }
+    const brentDelivery='apps/sg-runtime/lib/forecast/source-delivery.ts'
+    const reviewedBrentDelivery=durableBrentPaths.every(file=>brentPaths.includes(file))
+    if(reviewedBrentDelivery){
+      assert.match(currentBrentDigests[brentDelivery]??'',/^[a-f0-9]{64}$/,'authenticated delivery input required')
+      assert.equal(createHash('sha256').update(readCurrent(brentDelivery)).digest('hex'),currentBrentDigests[brentDelivery],'authenticated current Brent delivery')
     }
     assert.deepEqual(currentPaths, [...historicalExpectedPaths,...reviewedCurrentPaths,...finderPaths,...brentPaths].sort(), 'Boundary inventory with explicit AppShell release record: ' + path)
     for(const file of additions)assert.equal(createHash('sha256').update(readAcceptedSource(new URL(file,repository))).digest('hex'),receipt.assistantM1ChartContextCorrective?.sourceDigests[file]??receipt.assistantM1RuntimeSourceCompatibility?.consumerSourceDigests[file]??receipt.d1AuditReaderPreparation?.sourceDigests[file]??receipt.appShellFourCardCascade?.sourceDigests[file]??receipt.xrayAppShellPresentation?.sourceDigests[file]??receipt.productAnalyticsMainCompatibility?.sourceDigests[file]??receipt.marketHistoryIngestionCompatibility?.sourceDigests[file]??receipt.bqlLiveAcceptanceCompatibility?.sourceDigests[file]??receipt.bqlPciFirstSourceCompatibility?.sourceDigests[file]??receipt.appshellXraySourceCompatibility.applicationSourceDigests[file.replace('apps/sg-runtime/','')]??receipt.integratedBuyerJourneySourceCompatibility.applicationSourceDigests[file.replace('apps/sg-runtime/','')]??receipt.appShellSourceCompatibility.applicationSourceDigests[file.replace('apps/sg-runtime/','')],file)
@@ -236,7 +243,10 @@ test('Benchmark presentation renews the current receiver closure without rewriti
       const dictionary=receipt.finderMetadataDictionaryLookups
       const dictionaryBytes=pacing?.sourceDigests[file]?execFileSync('git',['show',pacing.previousReceiptSourceSha+':'+file]):currentBytes
       if(dictionary?.sourceDigests[file])assert.equal(createHash('sha256').update(dictionaryBytes).digest('hex'),dictionary.sourceDigests[file],'exact accepted dictionary corrective '+file)
-      const observed=dictionary?.sourceDigests[file]
+      const observed=reviewedBrentDelivery&&file===brentDelivery
+        // The pre-Brent delivery must still match the original presentation receipt.
+        ?historical('bc60f981dd761f7fed7234c1317d670a7166c665',file)
+        :dictionary?.sourceDigests[file]
         ?execFileSync('git',['show',dictionary.previousReceiptSourceSha+':'+file])
         :['apps/sg-runtime/package.json','apps/sg-runtime/package-lock.json','apps/dashboard-preview/package-lock.json'].includes(file)
         ?execFileSync('git',['show',receipt.nativeSqlRoundtripAdoption.previousReceiptSourceSha+':'+file])
