@@ -69,8 +69,13 @@ test('regenerated tracked Prisma outputs allow only nondeterministic path and tr
   f.git('add','.');f.git('commit','-qm','generated fixtures')
   writeFileSync(declaration,'export type Contract = 1 \n');writeFileSync(runtime,generated('/runner','debian-openssl-3.0.x'))
   assert.doesNotThrow(()=>assertExecutionSourceAfter(f.root))
-  writeFileSync(runtime,generated('/runner','debian-openssl-3.0.x').replace('contract = 1','contract = 2'))
-  assert.throws(()=>assertExecutionSourceAfter(f.root),/does not reproduce/)
+  const syntheticPrivateMarker='PRIVATE_CANDIDATE_FIXTURE_DO_NOT_LOG'
+  writeFileSync(runtime,generated('/runner','debian-openssl-3.0.x').replace('contract = 1','contract = '+syntheticPrivateMarker))
+  assert.throws(()=>assertExecutionSourceAfter(f.root),error=>{
+    assert.match(error.message,/does not reproduce/)
+    assert.doesNotMatch(error.message,new RegExp(syntheticPrivateMarker))
+    return true
+  })
   writeFileSync(runtime,generated('/runner','debian-openssl-3.0.x').replace('libquery_engine-debian-openssl-3.0.x.so.node','libquery_engine-darwin-arm64.dylib.node'))
   assert.throws(()=>assertExecutionSourceAfter(f.root),/engine references disagree/)
   writeFileSync(runtime,generated('/runner','debian-openssl-3.0.x'))
