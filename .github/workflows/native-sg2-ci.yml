@@ -1,4 +1,4 @@
-name: Native SG2 one-off later-stage exact-main diagnostics
+name: Native SG2 one-off generated-output diagnosis
 # Task-owned diagnostic branch only. Never merge this workflow revision.
 # No required status publication, deployment, Source Admission or new permissions.
 on:
@@ -240,8 +240,8 @@ jobs:
           # DIAGNOSTIC ONLY: actual operation-context regression runs independently
           # at e3c68160. This branch-only job checks the still-unobserved later
           # stages in parallel. Its success is never a qualification or required status.
-          run_isolated 'typecheck' 'npm run typecheck'
-          run_isolated 'application build' 'npm run build'
+          # Diagnostic-only generator reproduction; typecheck/build actually PASS in 50558250948.
+          run_isolated 'generated client reproduction' './node_modules/.bin/prisma generate && ./node_modules/.bin/prisma generate --schema prisma-market-data/schema.prisma'
       - name: Recheck the independent exact source and snapshot
         env:
           NATIVE_TEST_MERGE_SHA: ${{ steps.integration.outputs.sha }}
