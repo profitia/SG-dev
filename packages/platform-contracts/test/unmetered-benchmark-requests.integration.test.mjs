@@ -96,7 +96,7 @@ test('SQL034 keeps actual request history and current E1 authority with explicit
    const target=requestOperationPolicy(operation)
    const forecast=operation==='forecast.request'
    const appId=forecast?'spendguru':'consumer',role=forecast?FORECAST_ROLE:ROLE
-   const application={appId,profileId:'SPENDGURU_SAAS',deploymentId:'isolated-quota',configurationVersion:'1',environment:'development',identityIssuer:ISSUER,organisationId:null,operations:[operation],features:[target.feature]}
+   const application={appId,profileId:'SPENDGURU_SAAS',deploymentId:opts.deploymentId??'isolated-quota',configurationVersion:opts.configurationVersion??'1',environment:'development',identityIssuer:ISSUER,organisationId:null,operations:[operation],features:[target.feature]}
    const host=createPrivateOperationHost({application,binding:{applicationId:appId,environment:'development',projectId:'isolated-quota-project',branchId:'isolated-quota-branch',databaseName:DB,role,schemaDigest:hash(source(files[0]))},module:{id:'benchmark',schemaDigest:hash(source(files[1])),auditSchemaDigest:hash(source(files[2]))},requestLedger:{schemaDigest:hash(source('006-request-reservation.sql')),...(target.external?{externalSchemaDigest:hash(source('010-external-request-admission.sql'))}:{}),...(target.additional?{operationSchemaDigest:hash(source('017-additional-request-operations.sql'))}:{}),...(opts.legacy?{}:forecast?{forecastQuotaSchemaDigest:opts.digest??FQ}:{benchmarkQuotaSchemaDigest:opts.digest??Q})},independentQuery:forecast?forecastAudit.query.bind(forecastAudit):audit.query.bind(audit),transact:async fn=>{const c=await connect(role);try{await c.query('BEGIN');const r=await fn({query:c.query.bind(c),transaction:c});await c.query('COMMIT');return r}catch(e){await c.query('ROLLBACK');throw e}finally{await c.end()}},
     createAuthenticator:({resolveBinding})=>async()=>{const b=await resolveBinding({environment:'development',issuer:ISSUER,subject:opts.subject??'fixture-user'});return b?{kind:'HUMAN',actorId:b.userId,userId:b.userId,proofRef:'VERIFIED_SYNTHETIC',issuer:ISSUER,audience:appId,environment:'development',expiresAt:b.expiresAt}:null},readResources:async({actor,request})=>({resource:{id:request.resourceId,type:target.resourceType,dataClass:'OPERATION_AUDIT',environment:'development',ownerOrganisationId:request.organisationId,ownerUserId:actor.userId,version:'creation-intent-1',projectionVersion:'request-accepted-v1'}}),projectOutput:v=>v})
    const execute=(key='quota_request_'+randomUUID(),org=A,payload={mode:'fixture'})=>host.execute({contractId:OPERATION_CONTRACT.id,contractVersion:OPERATION_CONTRACT.version,operation,organisationId:org,resourceId:'quota-fixture-request',idempotencyKey:key,payload,request:{}},async context=>{actions++;if(opts.fail)throw Error('Interrupted business action');return{requestId:context.requestReservation.requestId,status:'ACCEPTED'}})
@@ -227,6 +227,30 @@ test('SQL034 keeps actual request history and current E1 authority with explicit
       await assert.rejects(fixture(op,{fail:true}).execute())
       assert.deepEqual(await count(policyA),{n:'2',quota_mode:'UNMETERED',version:'2'})
     })
+    await st.test('a compatible replacement recovers a lost response after exceeding the Forecast quota', async () => {
+      const readReceipts = async () => (await owner.query(
+        'SELECT request_id, receipt FROM profitia_requests.intents WHERE policy_id=$1 ORDER BY request_id', [policyA],
+      )).rows
+      const previous = await readReceipts()
+      const key = 'recovery_forecast_' + randomUUID()
+      await assert.rejects(current.execute(key).then(() => { throw Error('Synthetic committed response lost') }),
+        /Synthetic committed response lost/)
+      const committed = await readReceipts()
+      const retained = committed.find(row => !previous.some(old => old.request_id === row.request_id))
+      assert.equal(committed.length, previous.length + 1)
+      assert.deepEqual(await count(policyA), { n: '3', quota_mode: 'UNMETERED', version: '2' })
+      assert(retained?.receipt)
+
+      const replacement = fixture(op, { deploymentId: 'isolated-quota-recovered', configurationVersion: '2' })
+      assert.deepEqual((await replacement.execute(key)).value, retained.receipt)
+      assert.equal(replacement.actions, 0)
+      assert.deepEqual(await readReceipts(), committed)
+      assert.deepEqual(await count(policyA), { n: '3', quota_mode: 'UNMETERED', version: '2' })
+      await assert.rejects(replacement.execute(key, A, { different: true }), denied('IDEMPOTENCY_CONFLICT'))
+      assert.notEqual((await replacement.execute()).value.requestId, retained.request_id)
+      assert.equal(replacement.actions, 1)
+      assert.deepEqual(await count(policyA), { n: '4', quota_mode: 'UNMETERED', version: '2' })
+    })
     await st.test('legacy callers, other organisations, and revoked permissions stay isolated',async()=>{
       await assert.rejects(legacy.execute(),denied('LIMIT_POLICY_UNAVAILABLE'))
       await current.execute(undefined,B)
@@ -234,7 +258,7 @@ test('SQL034 keeps actual request history and current E1 authority with explicit
       await assert.rejects(fixture(op,{subject:'fixture-user-v'}).execute(undefined,A),isOperationDenied)
       await controlled(()=>owner.query("INSERT INTO profitia_access.permission_grants(grant_id,application_id,organisation_id,user_id,effect,operation,feature) VALUES($1,'spendguru',$2,$3,'DENY','forecast.request','forecast')",[randomUUID(),A,U]))
       await assert.rejects(current.execute(),isOperationDenied)
-      assert.deepEqual(await count(policyA),{n:'2',quota_mode:'UNMETERED',version:'2'})
+      assert.deepEqual(await count(policyA),{n:'4',quota_mode:'UNMETERED',version:'2'})
       assert.deepEqual(await count(policyB),{n:'1',quota_mode:'FIXED',version:'1'})
     })
   })

@@ -68,6 +68,17 @@ Connection strings remain secrets and must not be committed. Long-lived environm
 
 PPF-1 queues are database-backed. Runtime and both workers in one environment must use the same registered environment database branch. No worker may use a queue database belonging to another environment. A Development-to-Staging isolation test is mandatory after provisioning or connection changes.
 
+### Recover Forecasts after activating UNMETERED in Development
+
+Use this procedure for the SG2 Development Forecasts request, queue, and worker operations. Before activation, retain a deployable recovery artifact for each affected service and prove that the artifacts can use the installed schema and read both the existing finite policies and the target UNMETERED policies. Record the service and artifact references, the Development branch, effective configuration and binding versions, and the operator authorized to restore them. A pre-activation artifact may serve as a recovery target only after this compatibility has been verified.
+
+1. Pause new Forecasts submissions and the Brent schedule through their approved controls. Verify the current writer is drained or fenced before allowing the replacement to obtain the writer lease. Keep prepared reads available where their contracts still pass.
+2. Keep the existing database branch, installed schema, UNMETERED policies, counters, audit, queue, and receipts. Restore or redeploy the qualified compatible artifacts. Reconcile only the required runtime bindings to the exact replacement revision and preserve the logical actors, scopes, organisation and grant validity. Verify that neither the previous deployment nor a second writer can act.
+3. Use the original idempotency key and payload for a committed request or Source effect whose response was lost. Verify that the persisted receipt returns with no additional work or counter increment. Verify one authorized new operation increments its counter once and that an altered replay or an out-of-scope actor is rejected. Compare the retained receipts, counters and audit trail with the incident checkpoint before resuming the schedule and intake.
+4. If compatibility, fencing or binding verification fails, keep writes paused and qualify a compatible correction before resuming. After usage exceeds the former finite capacity, changing the same policy back to FIXED or METERED violates its stored constraint. Do not lower counters, reset the queue or replace policy records to force that transition.
+
+Record authorization, exact release and binding readbacks, replay and canary receipts, writer identity, and the operator's recovery result in the existing E1 records. Use the separately approved Development release and migration procedures for any shared-environment mutation.
+
 ## 7. Required closeout evidence
 
 - GitHub source SHA, PR, merge, and environment identity;

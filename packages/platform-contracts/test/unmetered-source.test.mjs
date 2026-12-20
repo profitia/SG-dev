@@ -128,6 +128,68 @@ test('explicit unmetered Source keeps current E1, audit, history and independent
    const row=(await owner.query('SELECT quota_mode,capacity,window_start,window_end,expires_at FROM profitia_ingestion.budgets')).rows[0]
    assert.deepEqual(row,{quota_mode:'UNMETERED',capacity:null,window_start:null,window_end:null,expires_at:null})
   })
+  await t.test('a rebound compatible Source host replays a committed effect after exceeding the old cap', async () => {
+   const before = await counts()
+   assert(before.source > 3, 'the original capped Source was exhausted after three units')
+   const options = {
+    ...sourceHostOptions,
+    binding: { ...sourceHostOptions.binding, unmeteredSchemaDigest: extensionDigest, requiredQuotaMode: 'UNMETERED' },
+   }
+   const interrupted = createPlatformIngestionHost({
+    ...options,
+    transact: async action => {
+     await options.transact(action)
+     throw Error('Synthetic Source commit response lost')
+    },
+   })
+   const delivery = {
+    resourceId: RESOURCE,
+    idempotencyKey: key(),
+    payload: {
+     action: 'PLAN', callId: randomUUID(), configurationVersion: 'external-v1', httpStatus: 0,
+     intentDigest: key(), requestDigest: key(), responseDigest: key(), status: 'SYNTHETIC_ONLY',
+    },
+   }
+   let writes = 0
+   const write = () => { writes++ }
+   const previous = await owner.query('SELECT effect_id, receipt FROM profitia_ingestion.effects ORDER BY effect_id')
+   await assert.rejects(interrupted.ingest(delivery, write))
+   const committed = await owner.query('SELECT effect_id, receipt FROM profitia_ingestion.effects ORDER BY effect_id')
+   const retained = committed.rows.find(row => !previous.rows.some(old => old.effect_id === row.effect_id))
+   assert.equal(committed.rowCount, previous.rowCount + 1)
+   assert(retained?.receipt)
+   assert.equal(writes, 1)
+   assert.deepEqual(await counts(), { ...before, source: before.source + 1 })
+
+   const deploymentId = 'synthetic-source-recovered'
+   const configurationVersion = 'source-v2'
+   const replacement = createPlatformIngestionHost({
+    ...options,
+    application: { ...options.application, deploymentId, configurationVersion },
+    binding: { ...options.binding, deploymentId, configurationVersion },
+   })
+   const updateBinding = (status, deployment, configuration) => controlled(() => owner.query(
+    'UPDATE profitia_ingestion.runtime_bindings SET status=$1,deployment_id=$2,configuration_version=$3 WHERE login_role=$4',
+    [status, deployment, configuration, ROLE],
+   ))
+   try {
+    await updateBinding('REVOKED', options.binding.deploymentId, options.binding.configurationVersion)
+    await assert.rejects(replacement.ingest(delivery, write))
+    await updateBinding('ACTIVE', deploymentId, configurationVersion)
+    await assert.rejects(acceptedHost.ingest(delivery, write))
+    assert.deepEqual((await replacement.ingest(delivery, write)).value, retained.receipt)
+    assert.equal(writes, 1)
+    assert.deepEqual((await owner.query('SELECT effect_id, receipt FROM profitia_ingestion.effects ORDER BY effect_id')).rows, committed.rows)
+    assert.deepEqual(await counts(), { ...before, source: before.source + 1 })
+
+    const next = await replacement.ingest({ ...delivery, idempotencyKey: key() }, write)
+    assert.notEqual(next.value.effectId, retained.effect_id)
+    assert.equal(writes, 2)
+    assert.deepEqual(await counts(), { ...before, source: before.source + 2 })
+   } finally {
+    await updateBinding('ACTIVE', options.binding.deploymentId, options.binding.configurationVersion)
+   }
+  })
   await t.test('history and counter decrease stay forbidden; mode is explicit',async()=>{
    await assert.rejects(controlled(()=>owner.query('UPDATE profitia_ingestion.budgets SET consumed_count=0')),e=>e.code==='42501')
    await assert.rejects(controlled(()=>owner.query('UPDATE profitia_external_call.policies SET admitted_count=0')),e=>e.code==='42501')
