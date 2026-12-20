@@ -2,12 +2,12 @@
 
 import React, { createContext, Fragment, useContext, useEffect, useState,useCallback,useRef, type ReactNode } from 'react'
 import type {ChartReference} from '../../../packages/assistant-context-contracts/src/index.mjs'
-import { connectNativeEmbeddedRead, type NativeEmbeddedConfiguration, type NativeEmbeddedSelection } from '../lib/platform/native-embedded-read'
+import { canSelectNativeVerificationScope, connectNativeEmbeddedRead, type NativeEmbeddedConfiguration, type NativeEmbeddedSelection } from '../lib/platform/native-embedded-read'
 import {connectNativeEmbeddedCommand,type NativeForecastSubmitter} from '../lib/platform/native-embedded-command'
 
 const legacyFetch:typeof fetch=(input,init)=>globalThis.fetch(input,init)
-const legacy=Object.freeze({fetch:legacyFetch,readOnly:false,parentOrigin:null as string|null,commands:null as NativeForecastSubmitter|null,publishChartReference:(_value:ChartReference|null)=>{}})
-const Presentation=createContext<{fetch:typeof fetch;readOnly:boolean;parentOrigin:string|null;commands:NativeForecastSubmitter|null;publishChartReference:(value:ChartReference|null)=>void}>(legacy)
+const legacy=Object.freeze({fetch:legacyFetch,readOnly:false,canSelectVerificationScope:false,parentOrigin:null as string|null,commands:null as NativeForecastSubmitter|null,publishChartReference:(_value:ChartReference|null)=>{}})
+const Presentation=createContext<{fetch:typeof fetch;readOnly:boolean;canSelectVerificationScope:boolean;parentOrigin:string|null;commands:NativeForecastSubmitter|null;publishChartReference:(value:ChartReference|null)=>void}>(legacy)
 export function useEmbeddedReadPresentation(){return useContext(Presentation)}
 
 export function NativeEmbeddedReadProvider({configuration,context,children}:{configuration:NativeEmbeddedConfiguration;context:NativeEmbeddedSelection;children:ReactNode}){
@@ -42,7 +42,7 @@ export function NativeEmbeddedReadProvider({configuration,context,children}:{con
   if(!ready||ready.scopeTag!==scopeTag)return <p role="status">{context.locale==='pl'
     ?failed?'Podgląd jest chwilowo niedostępny.':'Łączenie z aplikacją…'
     :failed?'Preview is temporarily unavailable.':'Connecting to the application…'}</p>
-  return <Presentation.Provider value={{fetch:ready.fetch,readOnly:true,parentOrigin:ready.parentOrigin,commands:commands?.scopeTag===scopeTag?commands.value:null,publishChartReference}}>
+  return <Presentation.Provider value={{fetch:ready.fetch,readOnly:true,canSelectVerificationScope:canSelectNativeVerificationScope(configuration,context.seriesId,ready.parentOrigin),parentOrigin:ready.parentOrigin,commands:commands?.scopeTag===scopeTag?commands.value:null,publishChartReference}}>
     <Fragment key={ready.instanceId}>{children}</Fragment>
   </Presentation.Provider>
 }
