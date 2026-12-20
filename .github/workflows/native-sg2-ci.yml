@@ -1,4 +1,4 @@
-name: Native SG2 one-off exact-main diagnostics
+name: Native SG2 one-off later-stage exact-main diagnostics
 # Task-owned diagnostic branch only. Never merge this workflow revision.
 # No required status publication, deployment, Source Admission or new permissions.
 on:
@@ -125,7 +125,7 @@ jobs:
           done
           jq -j '[.packages[]|.resolved? // empty|select(startswith("https://registry.npmjs.org/"))]|unique[]|., "\u0000"' "$EXECUTION_ROOT/apps/sg-runtime/package-lock.json" > urls
           xargs -0 -P 8 -n 1 sh -c 'npm cache add --ignore-scripts --no-audit --no-fund -- "$1" >/dev/null 2>&1' _ < urls
-      - name: Execute actual operation tests and build with no credentials or external network
+      - name: Diagnose actual later-stage typecheck and build without credentials or network
         env:
           EXECUTION_ROOT: ${{ steps.execution.outputs.execution_root }}
           TASK_SDK_RUNTIME_INPUT_DIGEST: ${{ steps.snapshot.outputs.digest }}
@@ -237,7 +237,9 @@ jobs:
           }
           run_isolated 'offline locked installation' 'npm ci --offline --install-links --ignore-scripts --no-audit --no-fund'
           run_isolated 'dependency lifecycle' 'npm rebuild --foreground-scripts && npm run postinstall --if-present'
-          run_isolated 'operation-context regression' 'export NODE_OPTIONS="--import=$AUTHORITY_ROOT/scripts/governance/task-sdk-product-runtime.mjs --test-reporter=tap"; npm run test:operation-context'
+          # DIAGNOSTIC ONLY: actual operation-context regression runs independently
+          # at e3c68160. This branch-only job checks the still-unobserved later
+          # stages in parallel. Its success is never a qualification or required status.
           run_isolated 'typecheck' 'npm run typecheck'
           run_isolated 'application build' 'npm run build'
       - name: Recheck the independent exact source and snapshot
