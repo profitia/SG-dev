@@ -2,7 +2,15 @@
 
 This is the stable, tool-neutral loader for governed work in this repository.
 
-Before any mutation:
+## SG-dev Development
+
+For source work in `profitia/SG-dev` targeting Development, GitHub is the sole formal development governance system. Follow the actual Owner-authorized scope, use a dedicated Codespace or isolated worktree, refresh `main`, preserve parallel work, run relevant engineering/security tests and integrate via normal protected GitHub PRs. Do not demand a Governance Source Layer executor, a developer Source Admission record, a formal authorization routing receipt, an intermediate approval, or a handoff between agents. A GitHub-required review or status check remains mandatory; never bypass it.
+
+Read applicable architecture, product, module boundaries and security contracts. The manifest and repository routing are navigation/inventory, not permission to write or merge. Native Snapshot SDK records exact Git physical inputs and reproducible test evidence independently of PMOS or Source Admission. PMOS/PHR capture task continuity and recovery when available; reuse existing registrations, evidence and workspaces without making availability or publication a prerequisite for source work. Never fabricate evidence or overwrite history.
+
+This scope does not authorize deployments, changes of access, secrets, customer data, destructive migrations, or product runtime authorization. Preserve Identity, E1, tenancy, RLS, service/data permissions, environment and CI credential controls. Actual release constraints and explicit Owner business scope still apply. The previous procedures below remain for historical recovery or work outside SG-dev Development; they cannot add another developer authorization gate here.
+
+Before any mutation outside this Development scope:
 
 1. Identify the project through `Canon/registries/profitia-projects-v1.json`; unknown projects fail closed.
 2. Load `Canon/v3.0-profitia-agent-execution-canon.md` and every active document whose `appliesTo` contains `CORE` or the selected project key, in declared order.
@@ -15,6 +23,6 @@ Before any mutation:
 5. Declare `TARGET_ENVIRONMENT` (`development`, `staging`, or `production`) and run `node scripts/governance/governance-preflight.mjs` with the project, target environment, task ID, every exact target path, and the actual chat/thread ID as `--host-conversation-id`. If the host does not expose an ID, use `--host-conversation-unavailable`; never invent one.
 6. When the selected profile's continuity control plane applies to `TARGET_ENVIRONMENT`, register the task with `npm run pmos:begin -- --input <file>` from `apps/pmos`. New inputs use `schemaVersion: "2.0"`, `taskId`, the target environment, and `hostConversationId` set to the actual chat/thread ID or explicitly `null` when unavailable; omit `conversationId` because PMOS derives its unique task-scoped value. Rerun preflight with `--require-begin` and the same host-identity option. SG2 and SRM currently bind PMOS to Development only. Staging and Production never create PMOS or PHR continuity records for those profiles.
 
-All gates fail closed. No source, configuration, schema, data, deployment, or infrastructure mutation is allowed before the applicable gates pass. Read-only audits use PMOS registration only when the selected project's continuity control plane applies; they do not create closeout evidence until factual findings exist.
+Outside the SG-dev Development source scope, all applicable gates fail closed. No protected mutation is allowed before its applicable gates pass. Read-only audits use PMOS registration only when the selected project's continuity control plane applies; they do not create closeout evidence until factual findings exist.
 
 Tool adapters and short project wrappers only select a project profile. They never replace or weaken the active Canon, routing registry, executable preflight, or PMOS lifecycle.

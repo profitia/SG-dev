@@ -1,6 +1,8 @@
 # BUSINESS OUTCOME ENGINEERING
 ## Uniwersalny wrapper współpracy i wykonania dla Codex | v1.1
 
+> **SG-dev Development — GitHub Native Governance Only (Owner GO 19.12.2026).** W ramach zaakceptowanego mandatu GitHub PR i jego wymagane kontrole są jedyną formalną ścieżką developerską. Nie wymagaj Source Admission, GSL, autoryzacyjnego routingu ani dostępności PMOS/PHR do rozpoczęcia lub integracji źródła. Ciągłość i recovery dokumentuj bez dodatkowych bramek. Zachowaj rzeczywiste uprawnienia, bezpieczeństwo produktu i odrębne warunki deploymentu zgodnie z AGENTS.md.
+
 **Tryb:** ADAPTIVE BUSINESS CONSULTING / BUSINESS EXECUTION / OUTCOME FIRST / MINIMUM NECESSARY WORK  
 **Zastosowanie:** rozmowy koncepcyjne, analiza potrzeb, planowanie, projektowanie rozwiązań oraz zadania developerskie wykonywane przez Codex.  
 **Cel:** szybkie, logicznie, architektonicznie i funkcjonalnie poprawne osiąganie rezultatów biznesowych przy minimalnym niezbędnym wysiłku, bez zbędnych audytów, formalności i rozbudowy systemu.

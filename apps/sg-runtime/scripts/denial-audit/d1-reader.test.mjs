@@ -29,8 +29,12 @@ function fixture(producerCheckout,{badRole=false,sourceFails=false,auditFails=fa
 test('SG2 D1 exact producer, read-only transactions, separate roles and mandatory audit; no runtime import',async t=>{
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'sg2-d1-consumer-fixture-'))
  try{
-  // A synthetic local checkout of the exact producer, never a mutable branch or network fetch.
-  execFileSync('git',['worktree','add','--detach',dir,receipt.producerSourceSha],{cwd:root,stdio:'ignore'})
+  // A local shared clone reads the exact immutable producer objects without
+  // writing worktree metadata into the read-only integration checkout.
+  // Its own Git metadata and fixture bytes are writable; no network or
+  // credentials enter the fixture, and the reader verifies HEAD and every pin.
+  execFileSync('git',['-c','core.hooksPath=/dev/null','clone','--shared','--no-checkout','--',root,dir],{cwd:root,stdio:'ignore'})
+  execFileSync('git',['-c','core.hooksPath=/dev/null','checkout','--detach',receipt.producerSourceSha],{cwd:dir,stdio:'ignore'})
   await t.test('allfivecases and both stores under read-only transaction deadlines',async()=>{
    const f=fixture(dir);const read=await prepareD1Consumer(f.config);const result=await read.read();assert.equal(result.rows.length,10)
    assert.equal(f.commands.filter(([,q])=>q==='BEGIN READ ONLY').length,10);assert.equal(f.commands.filter(([,q])=>q==='COMMIT').length,10)
@@ -44,5 +48,5 @@ test('SG2 D1 exact producer, read-only transactions, separate roles and mandator
   await t.test('tampered producer bytes rejected before any connection/SQL',async()=>{
    await fs.appendFile(path.join(dir,receipt.modulePath),'\n// synthetic tamper\n');const f=fixture(dir);await assert.rejects(prepareD1Consumer(f.config),/SG2_D1_UNAVAILABLE/);assert.equal(f.commands.length,0)
   })
- }finally{execFileSync('git',['worktree','remove','--force',dir],{cwd:root,stdio:'ignore'})}
+ }finally{await fs.rm(dir,{recursive:true,force:true})}
 })

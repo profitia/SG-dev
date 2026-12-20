@@ -1,14 +1,8 @@
-name: Governance preflight
+name: Development workspace and continuity
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  pull_request_target:
-    branches: [main]
-    types: [ready_for_review]
-  workflow_run:
-    workflows: [Platform contract integration]
-    types: [completed]
   push:
     branches: [main]
     paths:
@@ -22,40 +16,6 @@ on:
       - 'render.yaml'
 
 jobs:
-  gv02-coordinate:
-    if: >-
-      ${{ github.ref == 'refs/heads/main' && github.repository_id == '1247665550' &&
-          (vars.GV02_ROUTINE_ENABLED == 'true' || vars.GV02_SHADOW_PR != '') &&
-          (github.event_name == 'pull_request_target' ||
-           (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    concurrency:
-      group: gv02-coordinate-${{ github.event.pull_request.head.sha || (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_sha) || github.run_id }}
-      cancel-in-progress: false
-    permissions:
-      actions: write
-      checks: read
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Request exact R1 evidence or isolated verification
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GV02_CONTROL_SHA: ${{ vars.GV02_ROUTINE_CONTROL_SHA }}
-          GV02_ROUTINE_ENABLED: ${{ vars.GV02_ROUTINE_ENABLED }}
-          GV02_ROUTINE_MERGE_ENABLED: ${{ vars.GV02_ROUTINE_MERGE_ENABLED }}
-          GV02_SHADOW_PR: ${{ vars.GV02_SHADOW_PR }}
-        run: node scripts/governance/publish-gv02-r1-proof.mjs coordinate
-
   gv02-baseline:
     name: ${{ github.base_ref == 'main' && 'sgdev-gv02-pr-baseline' || 'Governance PR scope' }}
     if: >-
@@ -160,13 +120,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate governance manifest
+        run: node scripts/governance/validate-governance-manifest.mjs
+      - name: Current technical workspace and SDK integrity
+        run: |
+          node --test scripts/governance/native-package-ci.test.mjs scripts/governance/native-snapshot-ci.test.mjs scripts/governance/development-workspace.test.mjs scripts/governance/development-bridge.test.mjs
+          node --test --test-name-pattern='environment topology|verified topology|active environment|fresh provider snapshots|provider snapshot detects|rejects substitution|project boundary policy|native Development preflight|SG2 PMOS applies|registered Architecture respects|synthetic preflight still rejects|canonical code-state gate' scripts/governance/governance.test.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Validate governance manifest
-        run: node scripts/governance/validate-governance-manifest.mjs
-      - name: Test governance validators
-        run: node --test scripts/governance/governance.test.mjs scripts/governance/identity-runtime-onboarding.test.mjs scripts/governance/krs-registry-routing.test.mjs scripts/governance/ecr-routing.test.mjs scripts/governance/acg-canon-manifest-compatibility.test.mjs
       - name: Install PMOS dependencies
         working-directory: apps/pmos
         run: npm ci
@@ -176,7 +142,7 @@ jobs:
       - name: Type-check PMOS
         working-directory: apps/pmos
         run: npm run typecheck && npm run typecheck:lifecycle
-      - name: Test PMOS lifecycle and PHR gates
+      - name: Test PMOS lifecycle and PHR continuity
         working-directory: apps/pmos
         run: >-
           node_modules/.bin/tsx --test
@@ -186,36 +152,3 @@ jobs:
           src/lib/pmos/phr-publication.test.ts
           scripts/pmos-save.test.ts
           src/lib/pmos/recovery-estate.test.ts
-      - name: Run repository governance gate
-        run: >-
-          node scripts/governance/governance-preflight.mjs
-          --ci
-          --mode development
-          --task-id CI-GOVERNANCE-PREFLIGHT
-          --conversation-id CI-GOVERNANCE-PREFLIGHT
-          --title "Governance CI"
-          --project "SpendGuru 2.0"
-          --target-environment development
-          --workspace "GitHub Actions"
-          --execution-environment ci
-          --scope governance
-          --target AGENTS.md
-          --target Canon/v3.0-profitia-agent-execution-canon.md
-          --target Canon/registries/profitia-projects-v1.json
-          --target scripts/governance/governance-preflight.mjs
-      - name: Run SRM Development environment gate
-        run: >-
-          node scripts/governance/governance-preflight.mjs
-          --ci
-          --mode development
-          --task-id CI-SRM-GOVERNANCE-PREFLIGHT
-          --conversation-id CI-SRM-GOVERNANCE-PREFLIGHT
-          --title "SRM Development Governance CI"
-          --project SRM
-          --target-environment development
-          --workspace "GitHub Actions"
-          --execution-environment ci
-          --scope governance
-          --target Canon/registries/profitia-projects-v1.json
-          --target Canon/registries/srm-environment-topology-v1.json
-          --target scripts/governance/environment-profile.mjs

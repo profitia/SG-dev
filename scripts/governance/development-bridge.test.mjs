@@ -66,3 +66,13 @@ test('canonical Card filenames reserve independently during definition and prese
   fs.appendFileSync(path.join(root, first), '| initiativeId | FIRST |\n')
   assert.throws(() => planSdkProvisioning(plan, options, root), /ambiguous initiative identity/)
 })
+
+
+test('Development bridge can prepare physical work without PMOS configuration', t => {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'native-bridge-test-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const result=buildBridgePreflight(resolveDevelopmentBridge('ARCHITECTURE'),{taskId:'NATIVE',title:'ordinary development',scope:'architecture',targets:['AGENTS.md'],hostConversationUnavailable:true},root)
+  assert.equal(result.requireBegin,false)
+  assert.equal(result.hostConversationUnavailable,true)
+  assert(result.execution_environment)
+})

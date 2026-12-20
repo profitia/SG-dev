@@ -145,6 +145,26 @@ test('native stored Verification uses the genuine generated source ORM and ordin
       assert.equal(inputs.forecast_verification_points,expectedPoints,'Refusal proof must project only selected-run points')
       assert.equal(inputs.forecast_verification_metrics,expectedMetrics,'Refusal proof must project only selected-run metrics')
     })
+    await t.test('exact authoritative Verification is read even when a later available run has a different history fingerprint',async()=>{
+      const selection={seriesId,modelId:'naive',targetBasis:'MONTHLY_AVERAGE',verificationScope:'FULL'}
+      const expected=await read(selection);assert.equal(expected.status,'AVAILABLE')
+      const existing=await writer.forecastVerificationRun.findUniqueOrThrow({where:{id:'MONTHLY_AVERAGE_naive_FULL'},include:{points:true,metrics:true}})
+      const {id,createdAt,updatedAt,points:oldPoints,metrics:oldMetrics,...data}=existing
+      const wrong='a'.repeat(64);assert.notEqual(wrong,data.historyFingerprint)
+      const copyChild=({id,runId,createdAt,updatedAt,...fields})=>Object.fromEntries(Object.entries(fields).filter(([k,v])=>v!==null||!['metadataJson','failureSummaryJson'].includes(k)))
+      const newerId='newer_different_history'
+      await writer.forecastVerificationRun.create({data:{...data,id:newerId,historyFingerprint:wrong,updatedAt:new Date('2099-01-01T00:00:00Z'),points:{create:oldPoints.map(copyChild)},metrics:{create:oldMetrics.map(copyChild)}}})
+      try{
+        const latest=await reader.$queryRawUnsafe(`SELECT id,"historyFingerprint" FROM profitia_forecast_read.forecast_verification_runs WHERE "seriesId"=$1 AND "modelId"='naive' AND "targetBasis"::text='MONTHLY_AVERAGE' AND "trainingWindowPolicyId"=$2 AND "effectiveTrainingPolicyId"=$3 AND status='AVAILABLE' ORDER BY "updatedAt" DESC LIMIT 1`,seriesId,data.trainingWindowPolicyId,data.effectiveTrainingPolicyId)
+        assert.equal(latest[0]?.id,newerId);assert.equal(latest[0]?.historyFingerprint,wrong)
+        assert.deepEqual(await read(selection),expected)
+        // A genuine change to history must NOT serve either old artifact.
+        const changed=points[400];const observedAt=new Date(changed.date)
+        await writer.marketObservation.updateMany({where:{seriesId:'daily',observedAt},data:{value:1}})
+        try{assert.equal((await read(selection)).status,'NOT_AVAILABLE')}finally{await writer.marketObservation.updateMany({where:{seriesId:'daily',observedAt},data:{value:changed.value}})}
+      }finally{await writer.forecastVerificationRun.delete({where:{id:newerId}})}
+      assert.deepEqual(await read(selection),expected)
+    })
     await t.test('an older receipt version cannot borrow the current SQL digest or reuse a prior read',async()=>{
       const selection={seriesId,modelId:'naive',targetBasis:'MONTHLY_AVERAGE',verificationScope:'FULL'}
       assert.equal((await read(selection)).status,'AVAILABLE')

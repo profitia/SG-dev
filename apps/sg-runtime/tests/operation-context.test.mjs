@@ -205,7 +205,18 @@ test('Benchmark presentation renews the current receiver closure without rewriti
         assert.equal(execFileSync('git',['ls-tree',current.previousReceiptSourceSha,'--',file],{encoding:'utf8',cwd:repository}).trim(),'','Finder addition absent from frozen predecessor')
       }
     }
-    assert.deepEqual(currentPaths, [...historicalExpectedPaths,...reviewedCurrentPaths,...finderPaths].sort(), 'Boundary inventory with explicit AppShell release record: ' + path)
+    // The isolated Brent coordinator is a reviewed task SDK application input,
+    // not part of the frozen AppShell presentation receipt. Admit precisely its
+    // authenticated byte identity; arbitrary/unlisted Forecast files still fail.
+    const brentBoundary='apps/sg-runtime/lib/forecast/brent-scheduled-cycle.ts'
+    const brentDigest=organisationSourceView?.currentSdkContext?.currentSourceDigests[brentBoundary]
+    const brentPaths=(brentDigest===undefined?[]:[brentBoundary]).filter(file=>file.startsWith(path+'/'))
+    for (const file of brentPaths) {
+      assert.equal(brentDigest,'1ba8c2b6fad7f41bf2754cb848fe2d2e604e70ecec874269b65c9284a82a8bbf','exact reviewed Brent coordinator input')
+      assert.equal(execFileSync('git',['ls-tree',current.previousReceiptSourceSha,'--',file],{encoding:'utf8',cwd:repository}).trim(),'','Brent addition absent from frozen predecessor')
+      assert.equal(createHash('sha256').update(readCurrent(file)).digest('hex'),brentDigest,'authenticated current Brent boundary '+file)
+    }
+    assert.deepEqual(currentPaths, [...historicalExpectedPaths,...reviewedCurrentPaths,...finderPaths,...brentPaths].sort(), 'Boundary inventory with explicit AppShell release record: ' + path)
     for(const file of additions)assert.equal(createHash('sha256').update(readAcceptedSource(new URL(file,repository))).digest('hex'),receipt.assistantM1ChartContextCorrective?.sourceDigests[file]??receipt.assistantM1RuntimeSourceCompatibility?.consumerSourceDigests[file]??receipt.d1AuditReaderPreparation?.sourceDigests[file]??receipt.appShellFourCardCascade?.sourceDigests[file]??receipt.xrayAppShellPresentation?.sourceDigests[file]??receipt.productAnalyticsMainCompatibility?.sourceDigests[file]??receipt.marketHistoryIngestionCompatibility?.sourceDigests[file]??receipt.bqlLiveAcceptanceCompatibility?.sourceDigests[file]??receipt.bqlPciFirstSourceCompatibility?.sourceDigests[file]??receipt.appshellXraySourceCompatibility.applicationSourceDigests[file.replace('apps/sg-runtime/','')]??receipt.integratedBuyerJourneySourceCompatibility.applicationSourceDigests[file.replace('apps/sg-runtime/','')]??receipt.appShellSourceCompatibility.applicationSourceDigests[file.replace('apps/sg-runtime/','')],file)
     for (const file of paths) {
       // The later source-compatibility task adds only its CI test command.
@@ -258,3 +269,14 @@ test('Oil autonomous report source adoption preserves the entire previous receip
  for(const flag of ['runtimeGrantsActivated','sourceTemplatesInstalled','privateArchiveInstalled','deploymentPerformed','paidCallsPerformed'])assert.equal(a[flag],false,flag);
  assert.equal(a.humanReviewRequired,true);assert.equal(a.recurringScheduleEnabled,false);
 });
+
+test('installed SG2 operation payload digest binds organisation and nested request fields', async () => {
+  const { operationPayloadDigest } = await import('@profitia/platform-contracts/operation-context')
+  const organisation = '11111111-1111-4111-8111-111111111111'
+  const otherOrganisation = '22222222-2222-4222-8222-222222222222'
+  const payload = { organisationId: organisation, request: { kind: 'read', revision: 1 } }
+  assert.equal(operationPayloadDigest(payload), operationPayloadDigest({ request: { revision: 1, kind: 'read' }, organisationId: organisation }))
+  assert.notEqual(operationPayloadDigest(payload), operationPayloadDigest({ ...payload, organisationId: otherOrganisation }))
+  assert.notEqual(operationPayloadDigest(payload), operationPayloadDigest({ ...payload, request: { kind: 'read', revision: 2 } }))
+  assert.throws(() => operationPayloadDigest({ ...payload, request: { kind: 'read', revision: NaN } }), /finite JSON payloads/)
+})

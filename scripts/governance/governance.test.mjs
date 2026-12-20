@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import './platform-source-hub-foundation.test.mjs'
+// Historical Source Hub admission tests run against their immutable accepted Git tree.
 
 import { validateGovernanceManifest } from './validate-governance-manifest.mjs'
 import { compareProviderSnapshot, loadEnvironmentTopology, resolveEnvironmentProfile, validateEnvironmentTopology } from './environment-profile.mjs'
@@ -40,7 +40,7 @@ function isolatedGovernanceRepository(t) {
 // SYNTHETIC_ONLY: applicability tests own their finite Git baseline. A new
 // accepted-main commit during CI must not change these unrelated scenarios.
 function registeredPreflightFixture(t) {
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'governance-preflight-fixture-'))
+  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'governance-preflight-fixture-')))
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
   fs.cpSync(path.join(repositoryRoot,'Canon'),path.join(root,'Canon'),{recursive:true})
   const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()
@@ -504,6 +504,9 @@ test('SG2 PMOS applies only to Development and creates no Staging or Production 
 
   const development = runGovernancePreflight({ ...input, target_environment: 'development' })
   assert.equal(development.gates.PMOS_CONTROL_PLANE_GATE.status, 'PASS')
+  assert.equal(development.gates.PMOS_RUNTIME_GATE.status, 'NOT_APPLICABLE')
+  assert.equal(development.gates.PMOS_BEGIN_GATE.status, 'PASS')
+  assert.equal(development.gates.ROUTING_GATE.status, 'NOT_APPLICABLE')
   assert.equal(development.verdict, 'PASS')
 
   const sameHostNewTask = runGovernancePreflight({
@@ -700,25 +703,32 @@ test('registered Architecture respects Development and owned surface boundaries'
     ci: true, offline: true, allowDirty: true, requireBegin: false, skipRuntime: true, checkEstate: false,
   })
   assert.equal(preflight.gates.PROJECT_PROFILE_GATE.status, 'PASS')
-  // CI validates registered source routing only; it is not a live PMOS proof.
+  // CI validates technical repository and environment identity only; it is not a live PMOS proof.
+  assert.equal(preflight.gates.ROUTING_GATE.status, 'NOT_APPLICABLE')
   assert.equal(preflight.verdict, 'PASS')
   assert.equal(preflight.gates.PMOS_RUNTIME_GATE.status, 'NOT_APPLICABLE')
 })
 
-test('full preflight blocks cross-product targets and preserves legacy exception gates', () => {
+test('native Development preflight does not authorize routes or require legacy exceptions', () => {
   const input = {
     mode: 'development', project: 'SG2', target_environment: 'development', task_id: 'synthetic-boundary-test',
     hostConversationUnavailable: true, title: 'Synthetic project boundary rejection', workspace: 'SG-dev', execution_environment: 'ci', scope: 'governance',
     targets: ['apps/srm/src/server/db.ts'], legacyExceptions: [], repository_root: repositoryRoot,
     ci: true, offline: true, allowDirty: true, requireBegin: false, skipRuntime: true, checkEstate: false,
   }
-  assert.equal(runGovernancePreflight(input).gates.ROUTING_GATE.status, 'BLOCKED')
+  const native = runGovernancePreflight(input)
+  assert.equal(native.gates.ROUTING_GATE.status, 'NOT_APPLICABLE')
+  assert.equal(native.gates.PMOS_RUNTIME_GATE.status, 'NOT_APPLICABLE')
+  assert.equal(native.verdict, 'PASS')
+  // The historical ownership classification is still independently queryable.
+  assert.equal(resolveProjectRouting({profile:resolveProjectProfile('SG2', repositoryRoot), targets:input.targets, repositoryRoot}).ok, false)
   const legacyPath = 'apps/dashboard-preview/prisma-market-data/schema.prisma'
   const legacy = runGovernancePreflight({ ...input, targets: [legacyPath] })
-  assert.equal(legacy.gates.ROUTING_GATE.status, 'BLOCKED')
-  assert.match(legacy.gates.ROUTING_GATE.details.join(' '), /Legacy target requires explicit exception/)
+  assert.equal(legacy.gates.ROUTING_GATE.status, 'NOT_APPLICABLE')
+  assert.equal(legacy.verdict, 'PASS')
   const exception = runGovernancePreflight({ ...input, targets: [legacyPath], legacyExceptions: [legacyPath] })
-  assert.equal(exception.gates.ROUTING_GATE.status, 'PASS')
+  assert.equal(exception.gates.ROUTING_GATE.status, 'NOT_APPLICABLE')
+  assert.equal(exception.verdict, 'PASS')
 })
 
 test('Architecture rejects substitution of laboratory database, role and continuity project', (t) => {
