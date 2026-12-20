@@ -23,7 +23,7 @@ function initFixture(){
  const args={...src,fixture_db:db,decision:randomUUID(),source_digest:dig(src.source008),external_digest:dig(src.source009),unmetered_digest:dig(src.source024),queue_digest:dig(src.forecast001),market_digest:dig(src.marketRead),forecast_digest:dig(src.forecastRead)}
  // The exact fixture SQL is checked in; all migration paths point to the
  // candidate's physical files, not a local Homebrew checkout or network.
- execSql('architecture_test_owner',db,readFileSync(resolve('./fixtures/brent-durable-slot.sql'),'utf8'),Object.entries(args).flatMap(([k,v])=>['-v',`${k}=${v}`]))
+ execSql('architecture_test_owner','sg2_operation_test',readFileSync(resolve('./fixtures/brent-durable-slot.sql'),'utf8'),Object.entries(args).flatMap(([k,v])=>['-v',`${k}=${v}`]))
 }
 const org='00000000-0000-4000-8000-000000000201'
 const slot=new Date('2026-01-14T06:00:00.000Z')

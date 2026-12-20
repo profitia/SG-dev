@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+-- Use the same database-local lock as other fixtures that create cluster-wide roles.
 BEGIN;
 SELECT pg_advisory_xact_lock(170001,20261017);
 DO $$ DECLARE role_name text; BEGIN
@@ -7,6 +8,7 @@ DO $$ DECLARE role_name text; BEGIN
  END LOOP;
 END $$;
 COMMIT;
+\connect :fixture_db
 CREATE ROLE brent_slot_queue_fixture LOGIN PASSWORD 'isolated_ci_only' NOINHERIT CONNECTION LIMIT 2;
 CREATE ROLE brent_slot_scheduler_fixture LOGIN PASSWORD 'isolated_ci_only' NOINHERIT CONNECTION LIMIT 2;
 CREATE ROLE brent_slot_history_fixture LOGIN PASSWORD 'isolated_ci_only' NOINHERIT CONNECTION LIMIT 2;
