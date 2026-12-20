@@ -82,7 +82,7 @@ window.addEventListener('load', async () => {
     return
   }
   try {
-    await window.Clerk.load({ telemetry: { disabled: true } })
+    await window.Clerk.load({ telemetry: { disabled: true }, ui: { ClerkUI: window.__internal_ClerkUICtor } })
     if (!window.Clerk.session) {
       status.textContent = 'Zaloguj się do SpendGuru Development.'
       window.Clerk.mountSignIn(login, { routing: 'hash', withSignUp: false, forceRedirectUrl: location.origin })
@@ -150,7 +150,7 @@ button{font:inherit;padding:.5rem .85rem}pre{overflow:auto;white-space:pre-wrap}
 export function createCodespaceMarketHandler(config, revision, readPublication = readNativeStoredPublication) {
   const baseHeaders = { 'Cache-Control': 'private, no-store', Vary: 'Authorization', 'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
-    'Content-Security-Policy': `default-src 'none'; script-src 'self' ${config.issuer}; connect-src 'self' ${config.issuer}; frame-src ${config.issuer} https://challenges.cloudflare.com; style-src 'unsafe-inline'; img-src 'self' ${config.issuer} https://img.clerk.com data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'` }
+    'Content-Security-Policy': `default-src 'none'; script-src 'self' ${config.issuer} https://cdn.protect.clerk.com; connect-src 'self' ${config.issuer} https://*.client.protect.clerk.com:*; frame-src ${config.issuer} https://challenges.cloudflare.com; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' ${config.issuer} https://img.clerk.com data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'` }
   const configuration = { origin: target.environments.development.origin, applicationId: 'spendguru', environment: 'development' }
   const defaults = { configuration, operationContract: target.operationContract, maximumBytes: 4 * 1024 * 1024 }
   const forecastSelection = { model: 'naive', targetBasis: 'POINT_IN_TIME', sourceFrequency: 'DAILY', targetCadence: 'DAILY' }

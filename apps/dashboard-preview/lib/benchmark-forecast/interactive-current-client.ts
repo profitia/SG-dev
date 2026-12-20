@@ -254,9 +254,11 @@ export async function readProgressiveForecastPreparationThroughDashboard(
   return payload as ProgressiveForecastPreparationSnapshot
 }
 
+export type PreparedVerificationScope = 'FAST' | 'FULL'
+
 export async function readPreparedVerificationThroughDashboard(
   fetchLike: FetchLike,
-  input: BenchmarkForecastCurrentPreparationRequest,
+  input: BenchmarkForecastCurrentPreparationRequest & { verificationScope?: PreparedVerificationScope },
   signal?: AbortSignal,
   correlationId?: string,
 ) {
@@ -268,6 +270,9 @@ export async function readPreparedVerificationThroughDashboard(
   if (input.sourceFrequency && input.targetCadence) {
     params.set('sourceFrequency', input.sourceFrequency)
     params.set('targetCadence', input.targetCadence)
+  }
+  if (input.verificationScope) {
+    params.set('verificationScope', input.verificationScope)
   }
   const headers = correlationId
     ? buildForecastCorrelationHeaders(createForecastCorrelationId(correlationId))

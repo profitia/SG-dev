@@ -35,11 +35,14 @@ function validateConfiguration(value:NativeEmbeddedConfiguration) {
     ||value.commands.configurationVersion!==binding.commands.configurationVersion))throw new EmbeddedReadUnavailable()
 }
 
+export function canSelectNativeVerificationScope(configuration: NativeEmbeddedConfiguration, seriesId: string, parentOrigin?: string) {
+  return seriesId === 'b_c1_cl' && parentOrigin !== undefined && configuration.readOnlyParentOrigins.includes(parentOrigin)
+}
+
 export function createEmbeddedChartFetch(client:Pick<ReturnType<typeof openEmbeddedReadClient>,'read'>,
   configuration:NativeEmbeddedConfiguration, context:NativeEmbeddedSelection, onUnavailable:()=>void=()=>{}, parentOrigin?:string):typeof fetch {
   validateConfiguration(configuration)
-  const canSelectVerificationScope=context.seriesId==='b_c1_cl'&&parentOrigin!==undefined
-    &&configuration.readOnlyParentOrigins.includes(parentOrigin)
+  const canSelectVerificationScope=canSelectNativeVerificationScope(configuration,context.seriesId,parentOrigin)
   configuration=Object.freeze({...configuration,parentOrigins:Object.freeze([...configuration.parentOrigins])})
   context=Object.freeze({...context})
   return async(input,init)=>{
