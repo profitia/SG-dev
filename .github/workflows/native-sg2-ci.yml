@@ -183,10 +183,19 @@ jobs:
                 # Allowlisted public file paths and fixed error categories only.
                 # Even trusted-main logs can contain proprietary dependency output.
                 python3 - "$AUTHORITY_ROOT" "$diagnostic" <<'PYTHON'
-          import re, subprocess, sys, os
+          import re, subprocess, sys, os, hashlib
           root, report = sys.argv[1:]
-          allowed = set(subprocess.check_output(["git", "-C", root, "ls-files", "apps/sg-runtime/tests"], text=True).splitlines())
-          failed, categories, counts = set(), set(), []
+          tracked = subprocess.check_output(["git", "-C", root, "ls-files"], text=True).splitlines()
+          allowed = {p for p in tracked if re.search(r"(?:\.test\.|/test/|/tests/)[a-zA-Z0-9._/-]*\.(?:mjs|js|ts|tsx|cjs)$", p) or re.search(r"\.test\.(?:mjs|js|ts|tsx|cjs)$", p)}
+          # Public static test titles only: never emit an arbitrary failing title.
+          titles = set()
+          for path in sorted(allowed):
+              try:
+                  with open(os.path.join(root,path),encoding="utf-8",errors="replace") as source:
+                      titles.update(m.group(2) for m in re.finditer(r"(?:\btest|\bit)\s*\(\s*([\"'])([^\"'\r\n]{1,250})\1",source.read()))
+              except (OSError,ValueError): pass
+          failed, categories, counts, public_titles, unknown_title_hashes = set(), set(), [], set(), set()
+          failure_window = 0
           stages = ("test:operation-context", "forecast:python:bootstrap", "test:observability", "test:market-history", "test:assistant", "test:insights-host", "test:procurement-insights", "test:runtime-build-contract")
           started, last_stage, line_count = [], "none", 0
           markers = ("ERR_ASSERTION", "ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND", "ENOENT", "EACCES", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN", "ENETUNREACH", "SIGKILL", "SIGTERM", "SIGABRT", "ERR_TEST_FAILURE", "BSDC_V13_DOCUMENT_BYTES_REJECTED", "TASK_SDK_RUNTIME_INPUT_REQUIRED", "TASK_SDK_RUNTIME_TREE_MISMATCH", "TASK_SDK_RUNTIME_HEAD_MISMATCH", "TASK_SDK_RUNTIME_INPUT_DIGEST_MISMATCH", "ENOSPC", "ERR_PNPM_NO_OFFLINE_META", "ENOTCACHED", "No matching distribution found", "AssertionError", "permission denied", "read-only file system", "out of memory", "FATAL ERROR", "ELIFECYCLE", "npm ERR!", "npm error", "[cross-host local SDK]", "ERR_CHILD_PROCESS_STDIO_MAXBUFFER", "spawnSync", "SyntaxError", "TypeError", "ReferenceError", "psql: error", "could not connect", "Test failed", "test failed", "Error:", "not ok", "failing tests", "killed", "Killed", "exited with code", "Test process could not start")
@@ -200,15 +209,25 @@ jobs:
                   # Allow only fixed labels, bounded integers, and tracked public paths.
                   count = re.match(r"^\s*(?:ℹ|#)\s+(tests|pass|fail|skipped|cancelled)\s+(\d{1,6})\s*$", line)
                   if count: counts.append((last_stage, count.group(1), int(count.group(2))))
-                  if any(marker in line for marker in ("test at ", "not ok", "✖", "Error:", "at ")):
-                      for match in re.findall(r"(?:apps/sg-runtime/)?(tests/[a-zA-Z0-9._/-]+\.test\.(?:mjs|js|ts|tsx))", line):
-                          file = "apps/sg-runtime/" + match
-                          if file in allowed: failed.add(file)
+                  tap_failure = re.match(r"^\s*not ok\s+\d+\s*-\s*(.+?)\s*$",line)
+                  if tap_failure:
+                      title = tap_failure.group(1).strip()
+                      failure_window = 36
+                      if title in titles: public_titles.add(title)
+                      else: unknown_title_hashes.add(hashlib.sha256(title.encode()).hexdigest())
+                  if failure_window or any(marker in line for marker in ("test at ", "not ok", "✖", "Error:")):
+                      # Never emit an arbitrary path or private package location.
+                      for path in allowed:
+                          if ("/"+path in line or path in line or (path.startswith("apps/sg-runtime/") and path.removeprefix("apps/sg-runtime/") in line)):
+                              failed.add(path)
+                  if failure_window: failure_window-=1
                   categories.update(marker for marker in markers if marker in line)
           print("Main diagnostic captured bytes:", os.stat(report).st_size, "lines:", line_count)
           print("Main diagnostic fixed stages:", ", ".join(started[:24]) or "unavailable")
           print("Main diagnostic fixed result counters:", counts[-40:])
           print("Main diagnostic public failing files:", ", ".join(sorted(failed)) or "unavailable")
+          print("Main diagnostic public failing titles:", sorted(public_titles)[:30])
+          print("Main diagnostic unknown failure title SHA256:", sorted(unknown_title_hashes)[:30])
           print("Main diagnostic fixed categories:", ", ".join(sorted(categories)) or "unavailable")
           PYTHON
               fi
@@ -218,7 +237,7 @@ jobs:
           }
           run_isolated 'offline locked installation' 'npm ci --offline --install-links --ignore-scripts --no-audit --no-fund'
           run_isolated 'dependency lifecycle' 'npm rebuild --foreground-scripts && npm run postinstall --if-present'
-          run_isolated 'operation-context regression' 'export NODE_OPTIONS="--import=$AUTHORITY_ROOT/scripts/governance/task-sdk-product-runtime.mjs"; npm run test:operation-context'
+          run_isolated 'operation-context regression' 'export NODE_OPTIONS="--import=$AUTHORITY_ROOT/scripts/governance/task-sdk-product-runtime.mjs --test-reporter=tap"; npm run test:operation-context'
           run_isolated 'typecheck' 'npm run typecheck'
           run_isolated 'application build' 'npm run build'
       - name: Recheck the independent exact source and snapshot
