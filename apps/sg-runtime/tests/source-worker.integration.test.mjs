@@ -13,6 +13,10 @@ import {createRequire} from 'node:module'
 import {PrismaClient} from '../generated/market-data-client/index.js'
 import {assertIsolatedTestConnection} from '../../architecture-lab/src/operation-postgres-fixture.mjs'
 import {createSg2ForecastSourceWorker,FORECAST_WORKER_SOURCE} from '../lib/forecast/source-worker.ts'
+import {createStoredDurableBrentScheduledCycle} from '../lib/forecast/brent-durable-runtime.ts'
+import {readStoredMarketHistory} from '../lib/market-data/stored-read.ts'
+import {storedMarketObservationDigest} from '../lib/market-data/history-contract.ts'
+import {installBrentCycleFixture} from './fixtures/brent-durable-native-history.mjs'
 import {createSg2ForecastSourceDelivery,FORECAST_QUEUE_SOURCE} from '../lib/forecast/source-delivery.ts'
 const require=createRequire(import.meta.url),{Client}=createRequire(new URL('../../architecture-lab/package.json',import.meta.url))('pg')
 // The native app is CommonJS under tsx. Use its actual SDK loader for opaque
@@ -21,7 +25,7 @@ const {platformReceiptEvidence,createPlatformIngestionHost}=require('@profitia/p
 const {isOperationDenied,operationPayloadDigest}=require('@profitia/platform-contracts/operation-context')
 const DATABASE='sg2_native_worker_'+randomUUID().replaceAll('-',''),ROLE='sg2_worker_admission_fixture',READ_ROLE='sg2_worker_projection_fixture'
 const SOURCE_OWNER='profitia_ingestion_owner',MARKET_OWNER='profitia_market_read_owner',FORECAST_OWNER='profitia_forecast_read_owner'
-const SERIES='native_delegated_forecast_daily',hash=v=>createHash('sha256').update(v).digest('hex')
+const SERIES='b_c1_cl',hash=v=>createHash('sha256').update(v).digest('hex')
 const read=relative=>fs.readFileSync(new URL(relative,import.meta.url),'utf8')
 const sourceSql=read('../../../packages/platform-contracts/migrations/access/008-platform-ingestion.sql')
 const marketSql=read('../prisma-market-data/private-read/001-stored-history-read.sql'),forecastSql=read('../prisma-market-data/private-read/002-stored-rolling-current.sql')
@@ -89,12 +93,13 @@ test('original scientific worker uses genuine funded SQL, ordinary source role a
     await owner.query("INSERT INTO public.market_observations(id,\"seriesId\",\"observedAt\",value,\"updatedAt\") SELECT 'native-point-'||n,'native-series',date '2020-01-01'+n,100+n*0.05,now() FROM generate_series(0,2190) n")
     const runtimeUrl=new URL(ownerUrl);runtimeUrl.username=ROLE;runtimeUrl.password='isolated_ci_only';runtimeUrl.searchParams.set('connection_limit','1')
     business=new PrismaClient({datasources:{db:{url:runtimeUrl.toString()}}});audit=new PrismaClient({datasources:{db:{url:runtimeUrl.toString()}}})
-    const port=createSg2ForecastSourceDelivery({prisma:business,auditPrisma:audit,boundaryDigest:hash(nativeSql),
+    const queueOptions={prisma:business,auditPrisma:audit,boundaryDigest:hash(nativeSql),
       application:{appId:'spendguru-forecast-source',profileId:'PLATFORM_INTERNAL',deploymentId:'native-source-fixture',configurationVersion:'native-source-v1',
         environment:'development',identityIssuer:'urn:profitia:database-service-runtime:v1',organisationId:null,features:['knowledge_ingestion'],operations:['knowledge.ingest']},
       binding:{applicationId:'spendguru-forecast-source',environment:'development',deploymentId:'native-source-fixture',configurationVersion:'native-source-v1',projectId:'isolated-native-source-project',
         branchId:'isolated-native-source-branch',databaseName:DATABASE,role:ROLE,schemaDigest:hash(sourceSql)},
-    })
+    }
+    const port=createSg2ForecastSourceDelivery(queueOptions)
     const command={seriesId:SERIES,modelId:'naive',targetSemantics:'MONTHLY_AVERAGE',kind:'CURRENT'}
     const input={sourceId:FORECAST_QUEUE_SOURCE.id,deliveryKey:'native_source_current_delivery_000001',payload:command}
     const WORKER_ROLE='sg2_native_forecast_worker_fixture',VERIFY_ROLE='sg2_native_verification_worker_fixture'
@@ -436,6 +441,83 @@ test('original scientific worker uses genuine funded SQL, ordinary source role a
         finally{await owner.query(`REVOKE SELECT ON public.market_series FROM ${WORKER_ROLE},${VERIFY_ROLE}`)}
         await asOwner(SOURCE_OWNER,()=>owner.query("UPDATE profitia_ingestion.runtime_bindings SET status='REVOKED' WHERE login_role=$1",[WORKER_ROLE]))
         assert.equal((await workerBusiness.$queryRawUnsafe('SELECT profitia_forecast_worker.runtime_descriptor() AS d'))[0].d,null)
+      })
+      await t.test('DEC-09: actual durable Brent client, existing native writer, committed recovery and prepared artifacts',async()=>{
+        // Reuse the already computed Brent Current and Verification from this
+        // same real scientific worker; never fabricate the prepared artifacts.
+        const beforeCurrent=await publicCurrent({seriesId:SERIES,modelId:'naive',targetBasis:'MONTHLY_AVERAGE'})
+        const beforeVerification=await publicVerification({seriesId:SERIES,modelId:'naive',targetBasis:'MONTHLY_AVERAGE',verificationScope:'FULL'})
+        assert.equal(beforeCurrent.status,'AVAILABLE');assert.equal(beforeVerification.status,'AVAILABLE')
+        const oldMature=(await owner.query(`SELECT count(*)::int AS n,max(p."targetDate") AS max FROM public.forecast_verification_points p JOIN public.forecast_verification_runs r ON r.id=p."runId" WHERE r."seriesId"=$1 AND r."modelId"='naive' AND p."targetDate"<= (SELECT max("observedAt") FROM public.market_observations)`,[SERIES])).rows[0]
+        assert(oldMature.n>0,'Expected actually matured stored verification targets')
+        // Synthetic new observation batch in the disposable DB. The prior
+        // real History producer proof is separate; no external provider here.
+        await owner.query(`INSERT INTO public.market_observations(id,"seriesId","observedAt",value,"updatedAt") SELECT 'brent-next-'||n,'native-series',date '2025-12-30'+n,210+n*0.05,now() FROM generate_series(1,32) n`)
+        const {history}=await readStoredMarketHistory(readClient,SERIES)
+        const publicationDigest=storedMarketObservationDigest(history),latest=history.historical.at(-1).date
+        const fixture=await installBrentCycleFixture({owner,root,DATABASE,sourceOwner:SOURCE_OWNER,asOwner,queueRole:ROLE,workerRole:WORKER_ROLE,verificationRole:VERIFY_ROLE,historyDigest:publicationDigest,latestObservationDate:latest})
+        const schedulerUrl=new URL(ownerUrl);schedulerUrl.username=fixture.schedulerRole;schedulerUrl.password='isolated_ci_only';schedulerUrl.searchParams.set('connection_limit','1')
+        const scheduler=new PrismaClient({datasources:{db:{url:schedulerUrl.toString()}}})
+        try{
+          const slot=new Date(Date.now()-1000),missingSlot=new Date(slot.getTime()-1000)
+          const options={organisationId:fixture.organisationId,scheduler,source:queueOptions,forecastReadClient:readClient,forecastReadBinding:readBinding}
+          const cycle=createStoredDurableBrentScheduledCycle(options)
+          assert.deepEqual(await cycle(missingSlot,'unpublished-native-history'),{status:'AWAITING_HISTORY'})
+          const count=async()=>(await owner.query("SELECT count(*)::int AS n FROM profitia_forecast_admission.deliveries")).rows[0].n
+          const start=await count()
+          // Drop only the scheduler's first observation after the real queue
+          // COMMIT. The existing native host and writer are not mocked.
+          let dropped=false
+          const fault={ $queryRawUnsafe:async(sql,...values)=>{
+            if(!dropped&&sql.includes('profitia_forecast_cycle.transition')&&values[0]==='observe'){dropped=true;throw Error('synthetic lost scheduler observation after native commit')}
+            return scheduler.$queryRawUnsafe(sql,...values)
+          }}
+          await assert.rejects(createStoredDurableBrentScheduledCycle({...options,scheduler:fault})(slot,fixture.runId),/lost scheduler observation after native commit/)
+          assert(dropped);assert.equal(await count(),start+1)
+          assert.deepEqual(await cycle(slot,fixture.runId),{status:'IN_PROGRESS'})
+          await asOwner(SOURCE_OWNER,()=>owner.query("UPDATE profitia_forecast_cycle.slots SET lease_until=clock_timestamp()-interval '1 second' WHERE scheduled_at=$1",[slot]))
+          const next=await cycle(slot,fixture.runId)
+          assert.equal(next.status,'DISPATCHED','Incomplete/stale persisted matrix must never NO_OP')
+          assert.equal(next.publication.canonicalObservationDigest,publicationDigest)
+          assert.equal(next.publication.latestObservationDate,latest)
+          assert(next.observations.length>0&&next.observations.length<=12)
+          assert.equal(next.observations.filter(r=>r.observedBeforeAttempt).length,1)
+          assert.equal(new Set(next.observations.map(r=>r.effectId)).size,next.observations.length)
+          assert.equal(await count(),start+next.observations.length)
+          assert.deepEqual(await cycle(slot,fixture.runId),{status:'REPLAY',outcome:next})
+          assert.equal(await count(),start+next.observations.length)
+          const durable=(await owner.query('SELECT completed,fence::text,outcome FROM profitia_forecast_cycle.slots WHERE scheduled_at=$1',[slot])).rows[0]
+          assert.equal(durable.completed,true);assert.equal(durable.fence,'2');assert.deepEqual(durable.outcome,next)
+          // All expected new work is native. The existing genuine scientific
+          // worker tests above prove stored Current/FULL and mature targets;
+          // do not claim readiness of the entire 12-variant matrix before it is prepared.
+          assert((await owner.query(`SELECT count(*)::int AS n FROM profitia_forecast_admission.deliveries d JOIN profitia_ingestion.effects e ON e.effect_id=d.effect_id WHERE e.effect_id=ANY($1::uuid[]) AND e.status='COMMITTED' AND e.resource_id=$2`,[next.observations.map(o=>o.effectId),SERIES])).rows[0].n===next.observations.length)
+          // Exercise the new slot's actual naive monthly Verification job and
+          // its Current dependency through the original separated workers.
+          // Other variants remain a material product readiness obligation.
+          const scheduled=(await owner.query(`SELECT j."jobKey",j."dependencyJobKey",j.status FROM public.forecast_preparation_job j JOIN profitia_forecast_admission.deliveries d ON d.job_key=j."jobKey" WHERE d.effect_id=ANY($1::uuid[]) AND j."modelId"='naive' AND j."targetSemantics"='MONTHLY_AVERAGE' AND j."jobKind"='VERIFICATION'`,[next.observations.map(o=>o.effectId)])).rows
+          assert.equal(scheduled.length,1,'New Brent observation must commission actual Verification')
+          const keys=[scheduled[0].jobKey,scheduled[0].dependencyJobKey].filter(Boolean)
+          // This is a disposable fixture, not production scheduling. Prioritize
+          // only this representative pair; keep normal worker selection/fences.
+          await owner.query(`UPDATE public.forecast_preparation_job SET priority=CASE WHEN "jobKey"=ANY($1::text[]) THEN 0 ELSE 1000 END WHERE status IN('QUEUED','RETRY_WAIT')`,[keys])
+          const refreshedWorker=createSg2ForecastSourceWorker(workerOptions)
+          const refreshedVerification=createSg2ForecastSourceWorker({...workerOptions,prisma:verificationBusiness,auditPrisma:verificationAudit,mode:'VERIFICATION_ONLY',workerId:'brent-native-verification-worker',binding:{...workerOptions.binding,role:VERIFY_ROLE}})
+          let state
+          for(let n=0;n<12;n++){
+            state=(await owner.query('SELECT status,"failureReason" FROM public.forecast_preparation_job WHERE "jobKey"=$1',[scheduled[0].jobKey])).rows[0]
+            assert.notEqual(state.status,'FAILED',state.failureReason??JSON.stringify(state));if(state.status==='SUCCEEDED')break
+            await refreshedWorker.runOne();await refreshedVerification.runOne()
+          }
+          state=(await owner.query('SELECT status,"failureReason" FROM public.forecast_preparation_job WHERE "jobKey"=$1',[scheduled[0].jobKey])).rows[0]
+          assert.equal(state.status,'SUCCEEDED',state.failureReason??JSON.stringify(state))
+          const refreshedCurrent=await publicCurrent({seriesId:SERIES,modelId:'naive',targetBasis:'MONTHLY_AVERAGE'})
+          const refreshedFull=await publicVerification({seriesId:SERIES,modelId:'naive',targetBasis:'MONTHLY_AVERAGE',verificationScope:'FULL'})
+          assert.equal(refreshedCurrent.status,'AVAILABLE');assert.equal(refreshedFull.status,'AVAILABLE')
+          const matured=(await owner.query(`SELECT count(*)::int AS n,max(p."targetDate") AS max FROM public.forecast_verification_points p JOIN public.forecast_verification_runs r ON r.id=p."runId" WHERE r."seriesId"=$1 AND r."modelId"='naive' AND p."targetDate"<= $2::timestamptz`,[SERIES,latest])).rows[0]
+          assert(matured.n>oldMature.n&&matured.max>oldMature.max,'Additional matured Verification targets must be persisted')
+          assert.equal(networkCalls,0);assert.equal(globalResolutions,0)
+        }finally{await scheduler.$disconnect()}
       })
     }finally{delete globalThis.__sgRuntimeMarketDataPrisma__;if(originalMarketUrl===undefined)delete process.env.MARKET_DATA_DATABASE_URL;else process.env.MARKET_DATA_DATABASE_URL=originalMarketUrl}
   }finally{globalThis.fetch=previousFetch;await workerBusiness?.$disconnect();await workerAudit?.$disconnect();await verificationBusiness?.$disconnect();await verificationAudit?.$disconnect();await readClient?.$disconnect();await business?.$disconnect();await audit?.$disconnect();await owner?.end();await root.end()}
