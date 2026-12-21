@@ -16,7 +16,7 @@ import { RESULT_PREVIEW_LIMIT, RESULT_BATCH_SIZE, SEARCH_RESULTS_FETCH_LIMIT, ne
 
 import {createDiscoveryRequester} from './discovery-request'
 import { NativeAnalyticsEmbed } from './native-analytics-embed'
-import { isPreparedForecastPilotVisible } from '@/lib/benchmark/forecast-pilot-presentation'
+import { isPreparedForecastPilotVisible } from '@/components/benchmark-finder/forecast-pilot-presentation'
 import type {ChartReference} from '../../../../packages/assistant-context-contracts/src/index.mjs'
 
 import { memo, useDeferredValue, useEffect, useRef, useState, useTransition } from 'react'

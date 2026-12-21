@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isPreparedForecastPilotVisible as visible } from '../lib/benchmark/forecast-pilot-presentation.ts'
+import { isPreparedForecastPilotVisible as visible } from '../components/benchmark-finder/forecast-pilot-presentation.ts'
 const development='https://dev-sg2.spendguru.app'
 const exact='https://improved-zebra-r4jj9q55w56jcx9wx-3671.app.github.dev'
 test('existing Development and precisely enabled private Brent shelf only',()=>{
