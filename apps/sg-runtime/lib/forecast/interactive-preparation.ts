@@ -751,6 +751,41 @@ export function createInteractiveForecastPreparationService(
       }
     },
 
+    /** The scheduler consumes Current's exact prepared state and independently
+     * validated FULL Verification only. Reading FAST, RECENT and band DTOs for
+     * all twelve identities wastes the same bounded Source transaction. This is
+     * not the metadata-only shelf and never labels uninspected FULL as ready. */
+    async scheduledReadinessSnapshotBySeriesId(seriesId: string) {
+      const resolution = await resolvedDependencies.resolveCapabilitiesBySeriesId(seriesId)
+      const variants = await Promise.all(buildAllInteractiveForecastIdentities(seriesId).map(async (identity) => {
+        const capability = findExactCapability(resolution, identity)
+        const projected = await projectInteractiveForecastCapability(
+          resolvedDependencies, identity, resolution, capability, { inspectPreparedArtifacts: false },
+        )
+        let fullVerificationReadiness: InteractiveForecastCapabilityResult['fullVerificationReadiness'] = 'NOT_PREPARED'
+        if (capability?.currentPreparedState === 'READY' && capability.capabilityState !== 'NOT_LAWFUL' && capability.capabilityState !== 'NOT_IMPLEMENTED') {
+          const request = buildPreparedReadRequest(identity, resolution.sourceMetadata.sourceFrequency, capability.targetCadence)
+          const fullRequest: ForecastRequestInput = {
+            seriesId: request.seriesId, modelId: identity.modelId, targetBasis: request.targetBasis,
+            ...(request.sourceFrequency ? { sourceFrequency: request.sourceFrequency, targetCadence: request.targetCadence } : {}),
+          }
+          const reader = identity.targetSemantics === 'ROLLING_DAILY_POINT_IN_TIME'
+            ? resolvedDependencies.readPreparedRollingDailyFullVerification : resolvedDependencies.readPreparedFullVerification
+          fullVerificationReadiness = normalizeVerificationReadiness({ result: await reader(fullRequest),
+            missing: 'FULL_HISTORICAL_MISSING', partial: 'FULL_HISTORICAL_PARTIAL', stale: 'FULL_HISTORICAL_STALE',
+          }).readiness
+        }
+        return {
+          seriesId: projected.seriesId, modelId: projected.modelId, targetSemantics: projected.targetSemantics,
+          sourceAvailability: projected.sourceAvailability, status: projected.status,
+          preparedReadAuthority: projected.preparedReadAuthority, currentReadiness: projected.currentReadiness,
+          fullVerificationReadiness,
+        }
+      }))
+      return { seriesId, sourceFrequency: resolution.sourceMetadata.sourceFrequency,
+        sourceAvailability: resolveInteractiveSourceAvailability(resolution), variants }
+    },
+
     async readinessSnapshotBySeriesId(seriesId: string): Promise<InteractiveForecastCapabilitySeriesSnapshot> {
       const startedAt = resolvedDependencies.now()
       const resolution = await resolvedDependencies.resolveCapabilitiesBySeriesId(seriesId)
