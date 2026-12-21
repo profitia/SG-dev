@@ -59,6 +59,8 @@ jobs:
           models="${MODELS:-naive,damped_holt,ets,arima}"
           max_origins_per_run="${MAX_ORIGINS_PER_RUN:-}"
           [[ -n "$series_ids" ]] || { echo "Set workflow input seriesIds or repository variable FORECAST_ENABLED_SERIES_IDS"; exit 1; }
+          # Brent ICE is exclusively handled by the native DEC-09 pilot.
+          [[ ! "$series_ids" =~ (^|,)[[:space:]]*b_c1_cl[[:space:]]*(,|$) ]] || { echo "Brent ICE is not admitted on the legacy Forecast workflow"; exit 1; }
           [[ -n "$targets" ]] || { echo "Targets must not be empty"; exit 1; }
           [[ -n "$models" ]] || { echo "Models must not be empty"; exit 1; }
           if [[ -n "$max_origins_per_run" && ! "$max_origins_per_run" =~ ^[1-9][0-9]*$ ]]; then

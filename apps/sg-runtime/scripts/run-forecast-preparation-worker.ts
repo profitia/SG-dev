@@ -43,6 +43,11 @@ async function main() {
       catch{console.error('[forecast-preparation-worker] private dispatch unavailable; next iteration will recheck authority.')}
     }
     if(stopping)break
+    if(dispatch.provider==='native'&&dispatch.brent){
+      const scheduled=await dispatch.brent.runOne()
+      dispatched=dispatched||scheduled
+    }
+    if(stopping)break
     try {
       const processed = await worker.runOne()
       if (!processed && !dispatched && !stopping) await wait(IDLE_POLL_MS)

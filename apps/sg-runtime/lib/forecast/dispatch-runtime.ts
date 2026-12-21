@@ -9,6 +9,8 @@ import targets from '@/deployment/private-runtime-targets.json'
 import {createSg2ForecastDelegatedDelivery,createSg2ForecastDispatchPoller} from './delegated-delivery'
 import {createSg2ForecastSourceDelivery} from './source-delivery'
 import {readSg2ForecastWorkerConfiguration} from './source-worker-runtime'
+import {createStoredDurableBrentScheduledCycle} from './brent-durable-runtime'
+import {BRENT_SCHEDULER_ROLE,createBrentPilotPoller,readBrentPilotPlan} from './brent-pilot-poller'
 
 type Input=Readonly<Record<string,string|undefined>>
 const unavailable=():never=>{throw Error('Private Forecast dispatch configuration unavailable')}
@@ -56,16 +58,32 @@ export function readSg2ForecastDispatchConfiguration(env:Input=process.env){
 }
 
 export function createSg2ConfiguredForecastDispatch(env:Input=process.env){
+  const pilot=readBrentPilotPlan(env)
   const c=readSg2ForecastDispatchConfiguration(env)
-  if(c.provider==='disabled')return c
+  if(c.provider==='disabled'){if(pilot)return unavailable();return c}
+  const t=targets.environments.development
+  const schedulerUrl=pilot?connection(env.PROFITIA_BRENT_PILOT_DATABASE_URL,{...t.forecastDispatch.source,runtimeRole:BRENT_SCHEDULER_ROLE}):null
+  const readUrl=pilot?connection(env.PROFITIA_FORECAST_READ_DATABASE_URL,t.forecastRead):null
   const prisma=new PrismaClient({datasources:{db:{url:c.privateDatabaseUrl}}}),auditPrisma=new PrismaClient({datasources:{db:{url:c.privateDatabaseUrl}}})
   const source=new MarketClient({datasources:{db:{url:c.sourceDatabaseUrl}}}),sourceAudit=new MarketClient({datasources:{db:{url:c.sourceDatabaseUrl}}})
-  const disconnect=async()=>{await Promise.allSettled([prisma.$disconnect(),auditPrisma.$disconnect(),source.$disconnect(),sourceAudit.$disconnect()])}
+  const scheduler=schedulerUrl?new MarketClient({datasources:{db:{url:schedulerUrl}}}):null
+  const forecastRead=readUrl?new MarketClient({datasources:{db:{url:readUrl}}}):null
+  const disconnect=async()=>{await Promise.allSettled([prisma.$disconnect(),auditPrisma.$disconnect(),source.$disconnect(),sourceAudit.$disconnect(),...(scheduler?[scheduler.$disconnect()]:[]),...(forecastRead?[forecastRead.$disconnect()]:[])])}
   try{
     const clerk=createClerkClient({publishableKey:c.publishableKey,secretKey:env.PROFITIA_CLERK_SECRET_KEY,telemetry:{disabled:true}})
-    const sourceDelivery=createSg2ForecastSourceDelivery({application:c.sourceApplication,binding:c.sourceBinding,boundaryDigest:c.sourceBoundaryDigest,prisma:source,auditPrisma:sourceAudit})
+    const sourceOptions={application:c.sourceApplication,binding:c.sourceBinding,boundaryDigest:c.sourceBoundaryDigest,prisma:source,auditPrisma:sourceAudit}
+    const sourceDelivery=createSg2ForecastSourceDelivery(sourceOptions)
     const delivery=createSg2ForecastDelegatedDelivery({...c,prisma,auditPrisma,clerk,sourceDelivery})
     const poller=createSg2ForecastDispatchPoller({...c,prisma,delivery})
-    return Object.freeze({provider:'native' as const,poller,disconnect})
+    const cycle=pilot&&scheduler&&forecastRead?createStoredDurableBrentScheduledCycle({
+      organisationId:pilot.organisationId,scheduler,source:sourceOptions,forecastReadClient:forecastRead,forecastReadBinding:{
+        projectId:t.forecastRead.projectId,branchId:t.forecastRead.branchId,databaseName:t.forecastRead.databaseName,role:t.forecastRead.runtimeRole,
+        schemaDigest:t.forecastRead.schemaDigest,marketSchemaDigest:t.forecastRead.marketSchemaDigest,
+      }}):null
+    const brent=pilot&&cycle&&forecastRead?createBrentPilotPoller(pilot,async(slot,runId)=>{
+      // Do not retain the single stored-reader connection while waiting for the next slot.
+      try{return await cycle(slot,runId)}finally{await forecastRead.$disconnect()}
+    },event=>console.info(JSON.stringify({event:'forecast_brent_e1_pilot',...event}))):null
+    return Object.freeze({provider:'native' as const,poller,brent,disconnect})
   }catch(error){void disconnect();throw error}
 }

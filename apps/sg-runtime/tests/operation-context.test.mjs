@@ -210,12 +210,20 @@ test('Benchmark presentation renews the current receiver closure without rewriti
     const brentBoundary='apps/sg-runtime/lib/forecast/brent-scheduled-cycle.ts'
     const durableBrentPaths=['apps/sg-runtime/lib/forecast/brent-durable-cycle.ts','apps/sg-runtime/lib/forecast/brent-durable-runtime.ts']
     const currentBrentDigests=organisationSourceView?.currentSdkContext?.currentSourceDigests??{}
-    const brentPaths=[brentBoundary,...durableBrentPaths].filter(file=>file.startsWith(path+'/')&&Object.hasOwn(currentBrentDigests,file))
+    const pilotBoundary='apps/sg-runtime/lib/forecast/brent-pilot-poller.ts'
+    const brentPaths=[brentBoundary,...durableBrentPaths,pilotBoundary].filter(file=>file.startsWith(path+'/')&&Object.hasOwn(currentBrentDigests,file))
     for (const file of brentPaths) {
       const brentDigest=currentBrentDigests[file]
       if(file===brentBoundary)assert.equal(brentDigest,'1ba8c2b6fad7f41bf2754cb848fe2d2e604e70ecec874269b65c9284a82a8bbf','exact reviewed Brent coordinator input')
       assert.equal(execFileSync('git',['ls-tree',current.previousReceiptSourceSha,'--',file],{encoding:'utf8',cwd:repository}).trim(),'','Brent addition absent from frozen predecessor')
       assert.equal(createHash('sha256').update(readCurrent(file)).digest('hex'),brentDigest,'authenticated current Brent boundary '+file)
+    }
+    if(brentPaths.includes(pilotBoundary)){
+      // Verify current pilot consumers separately; historical receipts remain unchanged.
+      for(const file of ['apps/sg-runtime/lib/forecast/dispatch-runtime.ts','apps/sg-runtime/scripts/run-forecast-preparation-worker.ts']){
+        assert.match(currentBrentDigests[file]??'',/^[a-f0-9]{64}$/,'authenticated current pilot consumer required')
+        assert.equal(createHash('sha256').update(readCurrent(file)).digest('hex'),currentBrentDigests[file],'authenticated current pilot consumer '+file)
+      }
     }
     const brentDelivery='apps/sg-runtime/lib/forecast/source-delivery.ts'
     const reviewedBrentDelivery=durableBrentPaths.every(file=>brentPaths.includes(file))
