@@ -878,6 +878,18 @@ C03 zawiera już candidate freeze, detekcję driftu, selekcję grup, konfliktów
 - QUAL-D08: **Selective Failure Recovery.** Rozróżniać błędy produktu, governance, infrastruktury i fixture. Odzyskiwać najmniejszy dopuszczalny zakres, zachować pierwotny FAIL i ważne dowody. Zero nieuzasadnionych pełnych ponowień.
 - QUAL-D09: **Dependency-aware Triggering.** Dobierać kwalifikacje według rzeczywistych zależności. Zachować obowiązkowe bramki i unikać prostego wyłączania triggerów. Stosować fail-closed przy nieznanym lub materialnym wpływie.
 
+**Przypadek QUAL-D08 · 05.12.2026 · błędna odmowa chronionego merge [#1497](https://github.com/profitia/SG-dev/pull/1497).** Dwie odmowy automatycznego przeglądu powołały się na tymczasowy freeze integracyjny, mimo jego odwołania w §15.9 i aktualnego exact GSL. Selektywny HOLD C03/P1 nadal obowiązywał. Zwykłe scalenie dokładnego HEAD `0a97dd5a` do `6af23272` nastąpiło po jednym dodatkowym jawnym potwierdzeniu Ownera. Exact HEAD, drzewo, obowiązkowe bramki, strict App 15368 i pusta lista bypassów pozostały zgodne.
+
+| Pomiar zegarowy | Wynik |
+| --- | ---: |
+| Ostatni obowiązkowy PASS → chroniony merge | 12 min 53 s |
+| Pierwsza odmowa automatycznego przeglądu → merge | 12 min 15 s |
+| Druga odmowa → dodatkowe potwierdzenie Ownera | 10 min 48 s |
+| Dodatkowe potwierdzenie Ownera → merge | 39 s |
+| Błędne odmowy / dodatkowe interwencje Ownera / powtórzone przebiegi CI | 2 / 1 / 0 |
+
+Pomiary obejmują odczyt reguł i oczekiwanie. Nie są runner-minutami ani pomiarem czasu możliwego do całkowitego odzyskania. Zachowano pierwotny FAIL SG2 i rozliczono go w sekwencji §11.4. Przypadek pozostaje w istniejącym backlogu QUAL-D08, bez rozpoczęcia implementacji. [Bramki #1497](https://github.com/profitia/SG-dev/pull/1497/checks) · [Checkpoint odmów](https://github.com/profitia/project-history-repository/commit/c125e9c68298ddb32d9186214c495a58827eb7c7).
+
 ### 15.6. Pomiary i reguły aktywacji
 
 Mierzyć READY → FREEZE → QUALIFICATION → MERGE → LIVE → BUSINESS ACCEPTANCE. Utrzymywać znacznik pierwszej gotowości, czas oczekiwania na współdzielony zasób, zmiany HEAD bez zmiany produktu, materialne/niematerialne odświeżenia, liczbę pełnych przebiegów i verification-only, przyczyny ponowień, runner-min, koszt jeśli dostępny, formalnie wymagane i zbędne interwencje Ownera oraz rzeczywiście zakończone funkcjonalności. Rozróżniać czas kalendarzowy od sumy runnerów. Mierzyć też nieplanowane przerwy w istniejących ścieżkach developmentu i release spowodowane optymalizacją. Wymaganie docelowe: zero planowych globalnych freeze; lokalne okna rejestrowane i ograniczane do koniecznego zakresu. Nie nakładać nowych formalnych bramek dokumentacyjnych dla każdego taska.
