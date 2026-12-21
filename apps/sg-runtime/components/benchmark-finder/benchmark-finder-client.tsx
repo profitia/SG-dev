@@ -16,6 +16,7 @@ import { RESULT_PREVIEW_LIMIT, RESULT_BATCH_SIZE, SEARCH_RESULTS_FETCH_LIMIT, ne
 
 import {createDiscoveryRequester} from './discovery-request'
 import { NativeAnalyticsEmbed } from './native-analytics-embed'
+import { isPreparedForecastPilotVisible } from '@/lib/benchmark/forecast-pilot-presentation'
 import type {ChartReference} from '../../../../packages/assistant-context-contracts/src/index.mjs'
 
 import { memo, useDeferredValue, useEffect, useRef, useState, useTransition } from 'react'
@@ -78,6 +79,7 @@ type BenchmarkFinderClientProps = {
   initialSearchQuery?: string
   initialAiPrompt?: string
   showPorrDemoPortfolio?: boolean
+  privateForecastPilotEnabled?: boolean
 }
 
 type BenchmarkUiAction = 'search' | 'ai' | 'preview' | 'selection' | 'saved' | 'metadata'
@@ -921,6 +923,7 @@ export function BenchmarkFinderClient({
   initialSearchQuery = '',
   initialAiPrompt = '',
   showPorrDemoPortfolio = false,
+  privateForecastPilotEnabled = false,
   active = true,
   assistantOwner = 'module',
   headerOwner = 'module',
@@ -969,10 +972,10 @@ export function BenchmarkFinderClient({
   const [showPreparedForecastPilot, setShowPreparedForecastPilot] = useState(false)
   const [preparedForecastOpen, setPreparedForecastOpen] = useState(false)
   useEffect(() => {
-    // Match the named SG2 Development entry point. This is presentation only.
-    setShowPreparedForecastPilot(identityMode === 'clerk' && !isPickerMode &&
-      window.location.origin === 'https://dev-sg2.spendguru.app')
-  }, [identityMode, isPickerMode])
+    // Presentation only; private enablement comes from the exact server transport guard.
+    setShowPreparedForecastPilot(isPreparedForecastPilotVisible(identityMode, isPickerMode,
+      window.location.origin, privateForecastPilotEnabled))
+  }, [identityMode, isPickerMode, privateForecastPilotEnabled])
   const initialLocaleSwitchSnapshotRef = useRef<LocaleSwitchSnapshot | null>(readLocaleSwitchSnapshot(locale, persistence))
   const localeSnapshotHandledRef = useRef(!initialLocaleSwitchSnapshotRef.current)
   const initialLocaleSwitchSnapshot = initialLocaleSwitchSnapshotRef.current

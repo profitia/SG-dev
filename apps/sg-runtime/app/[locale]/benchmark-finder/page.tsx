@@ -12,6 +12,7 @@ import {
 import { verifyPorrDemoSessionToken } from '@/lib/porr-demo-session'
 import { readSg2IdentityRuntime } from '@/lib/platform/identity-runtime'
 import { Sg2AuthenticatedView } from '@/components/auth/session-boundary'
+import { isForecastFinderPreviewEnabled } from '@/lib/platform/forecast-finder-preview-transport'
 
 type BenchmarkFinderPageProps = {
   params: {
@@ -30,7 +31,8 @@ export default async function BenchmarkFinderPage({ params }: BenchmarkFinderPag
         {process.env.PROFITIA_SUPPLIER_SUMMARY_ENABLED === 'true' && <nav aria-label="Supplier Intelligence" className="mb-5">
           <a href={`/${locale}/supplier-intelligence`} className="text-sm font-medium text-sky-700 underline">Supplier Intelligence</a>
         </nav>}
-        <BenchmarkFinderClient locale={locale} showPorrDemoPortfolio={isPorrDemoProfile} />
+        <BenchmarkFinderClient locale={locale} showPorrDemoPortfolio={isPorrDemoProfile}
+          privateForecastPilotEnabled={isForecastFinderPreviewEnabled()} />
       </PorrDemoShell>
     </Sg2AuthenticatedView>
   }
