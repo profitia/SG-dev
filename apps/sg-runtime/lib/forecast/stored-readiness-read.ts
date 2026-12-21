@@ -166,5 +166,5 @@ export function createStoredForecastReadinessPolicy(transaction:Prisma.Transacti
     readPreparedRecentVerification: verification('RECENT'), now: () => performance.now(),
   })
   return Object.freeze({capability:service.capability,capabilitySnapshotBySeriesId:service.capabilitySnapshotBySeriesId,
-    readinessSnapshotBySeriesId:service.readinessSnapshotBySeriesId,resolveExact:capabilities.resolveExact})
+    readinessSnapshotBySeriesId:service.readinessSnapshotBySeriesId,scheduledReadinessSnapshotBySeriesId:service.scheduledReadinessSnapshotBySeriesId,resolveExact:capabilities.resolveExact})
 }

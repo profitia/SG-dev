@@ -491,6 +491,39 @@ test('interactive capability snapshot service resolves a full series through one
   assert.ok(snapshot.variants.every((variant) => variant.status === 'READY'))
 })
 
+test('scheduler readiness verifies only FULL, preserves stale decisions, and refuses metadata-only readiness', async () => {
+  const candidates = buildSeriesCapabilityCandidates()
+  let fullReads = 0
+  let forbiddenReads = 0
+  const forbidden = async () => { forbiddenReads++; throw new Error('Unneeded scheduler artifact read') }
+  const full = async (input: ForecastRequestInput) => {
+    fullReads++
+    return input.modelId === 'naive' ? { status: 'FAILED' } as BenchmarkForecastVerificationResult
+      : { status: 'AVAILABLE', verification: {} } as BenchmarkForecastVerificationResult
+  }
+  const service = createInteractiveForecastPreparationService({
+    resolveCapabilitiesBySeriesId: async () => buildCapabilityResolution({ capabilities: candidates }),
+    readPreparedCurrent: forbidden, readRollingCurrentSnapshot: forbidden,
+    readPreparedRecentVerification: forbidden, readPreparedFastVerification: forbidden,
+    readPreparedRollingDailyFastVerification: forbidden,
+    readPreparedFullVerification: full, readPreparedRollingDailyFullVerification: full,
+  })
+  const snapshot = await service.scheduledReadinessSnapshotBySeriesId('wocaes0074')
+  assert.equal(snapshot.variants.length, 12)
+  assert.equal(fullReads, 12)
+  assert.equal(forbiddenReads, 0)
+  for (const variant of snapshot.variants) {
+    assert.equal(variant.currentReadiness, 'READY')
+    assert.equal(variant.fullVerificationReadiness, variant.modelId === 'naive' ? 'STALE' : 'READY')
+  }
+  const refused = createInteractiveForecastPreparationService({
+    resolveCapabilitiesBySeriesId: async () => buildCapabilityResolution({ capabilities: candidates }),
+    readPreparedFullVerification: async () => { throw Error('Source unavailable') },
+    readPreparedRollingDailyFullVerification: full,
+  })
+  await assert.rejects(refused.scheduledReadinessSnapshotBySeriesId('wocaes0074'), /Source unavailable/)
+})
+
 test('interactive readiness snapshot reuses prepared-state metadata without rereading artifact payloads', async () => {
   let resolveCapabilitiesBySeriesIdCalls = 0
   let preparedArtifactReads = 0

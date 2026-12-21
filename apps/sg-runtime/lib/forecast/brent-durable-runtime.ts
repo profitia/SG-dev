@@ -24,7 +24,7 @@ export function createStoredDurableBrentScheduledCycle(options:{
   query:(sql,values)=>scheduler.$queryRawUnsafe<Array<{value:unknown}>>(sql,...values),
   readReadiness:publication=>readSource('b_c1_cl',async(transaction,history)=>{
    if(!history||storedMarketObservationDigest(history)!==publication.canonicalObservationDigest) throw Error('Stored Brent History digest mismatch')
-   const snapshot=await createStoredForecastReadinessPolicy(transaction,history,'b_c1_cl').capabilitySnapshotBySeriesId('b_c1_cl')
+   const snapshot=await createStoredForecastReadinessPolicy(transaction,history,'b_c1_cl').scheduledReadinessSnapshotBySeriesId('b_c1_cl')
    if(snapshot.sourceFrequency!=='DAILY') throw Error('Brent daily readiness required')
    return {...snapshot,sourceFrequency:snapshot.sourceFrequency}
   }),
