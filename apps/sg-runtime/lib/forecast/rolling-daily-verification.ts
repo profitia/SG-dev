@@ -51,8 +51,13 @@ type StoredRollingMaintenance = {
   lastProcessedOriginAt: Date | null
   lastMaintenanceStatus: string | null
 }
+// Only the approved metadataJson projection is consumed by the scientific
+// reader. Selecting its three redundant derived aliases would evaluate the
+// expensive view sanitizer again for every record, without adding any proof.
+type StoredRollingVerificationRecord = Omit<Prisma.RollingDailyVerificationRecordGetPayload<{}>,
+  'selectedVariant' | 'selectionMetric' | 'selectionScore'>
 export type StoredRollingDailyVerificationSource = Readonly<{
-  readRecords: (input: StoredRollingSelection) => Promise<Prisma.RollingDailyVerificationRecordGetPayload<{}>[]>
+  readRecords: (input: StoredRollingSelection) => Promise<StoredRollingVerificationRecord[]>
   readMaintenance: (input: StoredRollingSelection) => Promise<StoredRollingMaintenance | null>
 }>
 const sourceTransactions = new WeakMap<StoredRollingDailyVerificationSource, Prisma.TransactionClient>()
@@ -63,7 +68,7 @@ const sourceTransactions = new WeakMap<StoredRollingDailyVerificationSource, Pri
 export function createStoredRollingDailyVerificationSource(transaction: Prisma.TransactionClient): StoredRollingDailyVerificationSource {
   if (!transaction || '$transaction' in transaction || typeof transaction.$queryRawUnsafe !== 'function'
     || typeof transaction.$executeRawUnsafe !== 'function') throw new TypeError('A live Rolling projection transaction is required')
-  const records = new Map<string, Promise<Prisma.RollingDailyVerificationRecordGetPayload<{}>[]>>()
+  const records = new Map<string, Promise<StoredRollingVerificationRecord[]>>()
   const maintenance = new Map<string, Promise<StoredRollingMaintenance | null>>()
   const key = (input: StoredRollingSelection) => {
     if (!/^[a-z0-9_./-]{1,256}$/i.test(input.seriesId) || !['naive','damped_holt','ets','arima'].includes(input.modelId))
@@ -77,12 +82,12 @@ export function createStoredRollingDailyVerificationSource(transaction: Prisma.T
       const selected = key(input)
       let result = records.get(selected)
       if (!result) {
-        result = transaction.$queryRawUnsafe<Prisma.RollingDailyVerificationRecordGetPayload<{}>[]>(`SELECT
+        result = transaction.$queryRawUnsafe<StoredRollingVerificationRecord[]>(`SELECT
           id,"seriesId","inputSource","inputRunId","targetBasis"::text AS "targetBasis","methodId","methodVersion","modelId","forecastOriginAt",
           "horizonLabel","horizonMonths","horizonSteps","targetCalendarDate","verificationObservedAt","maturityStatus"::text AS "maturityStatus",
           "originValue","forecastValue","actualValue","errorValue","absoluteErrorValue","deltaValue","deltaPct","residualValue","maseScale",
-          "trainingHistoryStartAt","trainingHistoryEndAt","trainingObservationCount","sourceHistoryFingerprint","selectedVariant","selectionMetric",
-          "selectionScore","metadataJson","createdAt","updatedAt"
+          "trainingHistoryStartAt","trainingHistoryEndAt","trainingObservationCount","sourceHistoryFingerprint",
+          "metadataJson","createdAt","updatedAt"
           FROM profitia_forecast_read.rolling_daily_verification_records WHERE "seriesId"=$1 AND "inputSource"=$2 AND "targetBasis"::text=$3
             AND "methodId"=$4 AND "methodVersion"=$5 AND "modelId"=$6 ORDER BY "horizonMonths","targetCalendarDate","forecastOriginAt"`, ...values(input)).then(rows => rows)
         records.set(selected, result)
