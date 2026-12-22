@@ -150,3 +150,35 @@ test('denies an invented model or mismatched cadence before forwarding', async (
     assert.equal(response.status,400)
   }
 })
+
+const tunnelHeaders = { host: 'localhost:3671', 'x-forwarded-host': new URL(preview).host,
+  'x-forwarded-proto': 'https', 'x-forwarded-port': '3671' }
+function tunnelRequest(headers = tunnelHeaders, origin = 'https://localhost:3671', token = 'Bearer fixture.payload.signature') {
+  const url = new URL(eligibility, origin)
+  url.search = new URLSearchParams({ seriesId: 'b_c1_cl', locale: 'en' })
+  return new Request(url, { headers: {...headers, ...(token ? {authorization:token} : {})} })
+}
+test('admits only the actual private Codespaces Next loopback HTTPS forwarding tuple', async () => {
+  const response = await readForecastFinderPreview(tunnelRequest(), enabled, async (url, init) => {
+    assert.equal(url.origin, runtime)
+    assert.equal(url.searchParams.get('organisationId'),organisation)
+    assert.deepEqual([...new Headers(init.headers).keys()], ['authorization'])
+    return Response.json(chartPayload())
+  })
+  assert.equal(response.status,200)
+  const denied = await readForecastFinderPreview(tunnelRequest(tunnelHeaders, 'https://localhost:3671', ''),enabled,
+    async () => assert.fail('No upstream call without bearer'))
+  assert.equal(denied.status,401)
+  for (const [header, value] of Object.entries(tunnelHeaders)) {
+    for (const replacement of ['', `${value}, other`, 'other']) {
+      const denied = await readForecastFinderPreview(tunnelRequest({...tunnelHeaders,[header]:replacement}),enabled,
+        async () => assert.fail('No upstream call from mismatched tunnel'))
+      assert.equal(denied.status,404,header)
+    }
+  }
+  for (const origin of ['http://localhost:3671','https://localhost:3672','https://other.example']) {
+    const denied = await readForecastFinderPreview(tunnelRequest(tunnelHeaders,origin),enabled,
+      async () => assert.fail('No upstream call from mismatched loopback origin'))
+    assert.equal(denied.status,404,origin)
+  }
+})

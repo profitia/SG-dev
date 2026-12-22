@@ -50,6 +50,16 @@ function select(value: EmbeddedSelection, allowVerificationScope: boolean): Sele
   }
   if (Object.hasOwn(parameters, 'verificationScope')
     && parameters.verificationScope !== 'FAST' && parameters.verificationScope !== 'FULL') return null
+  // The Dashboard's existing Current request omits both cadence fields. Only
+  // the exact private Brent scope has a single known DAILY source for all
+  // three target bases; translate that unambiguous selection before building
+  // both the upstream URL and expected receipt. Never fill a partial pair.
+  if (allowVerificationScope && (kind === 'current' || kind === 'verification')
+    && parameters.sourceFrequency === undefined && parameters.targetCadence === undefined) {
+    if (!['naive','damped_holt','ets','arima'].includes(String(parameters.model))) return null
+    return { kind, parameters: { ...parameters as Record<string,string>, sourceFrequency:'DAILY',
+      targetCadence: parameters.targetBasis === 'POINT_IN_TIME' ? 'DAILY' : 'MONTHLY' } }
+  }
   return { kind, parameters: parameters as Record<string,string> }
 }
 
@@ -86,7 +96,10 @@ export function openNativeDashboardReadHost(options: { port: EmbeddedReadPort; i
       if (!token || token.length > 32761 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) return unavailable(401)
       const expected = publication(context, selected)
       const response = await fetchRead(`${context.parentOrigin}${expected.path}?${expected.parameters}`, { method: 'GET',
-        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', credentials: 'omit', redirect: 'manual', referrerPolicy: 'no-referrer', signal })
+        // The exact private parent needs its same-origin GitHub tunnel session.
+        // Its server-side relay forwards only the Clerk bearer, never cookies.
+        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', credentials: allowVerificationScope ? 'same-origin' : 'omit',
+        redirect: 'manual', referrerPolicy: 'no-referrer', signal })
       if (response.status !== 200) {
         await response.body?.cancel()
         return unavailable([400,401,403,404,409,413,429,503].includes(response.status) ? response.status : 503)
