@@ -14,10 +14,25 @@ const rootSql=source('008-platform-ingestion.sql'),callSql=source('009-external-
 const credentials={macrobondClientId:'fixture-client',macrobondClientSecret:'fixture-secret-not-a-real-credential',openAiKey:'fixture-ai-value',openAiModel:'fixture-model'}
 const unavailable=e=>e instanceof Error&&e.name==='ExternalCallUnavailable'&&e.retryAllowed===false
 
+// Only the explicit fake PostgreSQL clock needs translation. pg returns a
+// Date; Date.parse(Date) stringifies it and drops its milliseconds. A normal
+// fixture must use the host's real clock, not a stale, truncated DB sample.
+const fakeClockFromSample=(value,started,received,now=Date.now)=>{
+ assert.ok(value instanceof Date&&Number.isFinite(value.getTime()));assert.ok(received>=started)
+ const clock=value.getTime(),anchor=started+Math.floor((received-started)/2)
+ return ()=>clock+now()-anchor
+}
+test('fake DB clock preserves milliseconds even near a second boundary with scheduling delay',()=>{
+ const sample=new Date('2026-11-19T00:00:00.973Z'),started=1000,received=1075,anchor=1037
+ const now=fakeClockFromSample(sample,started,received,()=>received)
+ assert.equal(now(),sample.getTime()+received-anchor)
+ assert.ok(Math.abs(now()-sample.getTime())<=received-started)
+})
+
 test('Finder UNMETERED uses actual E1 Source, local provider, audited counters, revocable leases and provider 429',async t=>{
  const rootUrl=assertIsolatedTestConnection(process.env.SG2_OPERATION_TEST_OWNER_URL,'sg2_operation_test','architecture_test_owner')
  const root=new Client({connectionString:rootUrl});await root.connect();const url=new URL(rootUrl);url.pathname='/'+DATABASE
- let owner,prisma,auditPrisma,server,created=false,mode='NORMAL',hits=0,hook=null,clock=Date.now(),clockAnchor=Date.now(),retryAfter='120'
+ let owner,prisma,auditPrisma,server,created=false,mode='NORMAL',hits=0,hook=null,retryAfter='120',fakeNow
  const observed=[]
  try{
   server=http.createServer(async(req,res)=>{
@@ -70,11 +85,16 @@ test('Finder UNMETERED uses actual E1 Source, local provider, audited counters, 
   prisma=new PrismaClient({datasources:{db:{url:runtimeUrl.toString()}}});auditPrisma=new PrismaClient({datasources:{db:{url:runtimeUrl.toString()}}})
   const base={prisma,auditPrisma,application:{appId:'spendguru-benchmark-source',profileId:'PLATFORM_INTERNAL',environment:'development',deploymentId:'synthetic-finder',configurationVersion:'source-v1',identityIssuer:'urn:profitia:database-service-runtime:v1',organisationId:null,features:['knowledge_ingestion'],operations:['knowledge.ingest']},
    binding:{applicationId:'spendguru-benchmark-source',environment:'development',projectId:'isolated-finder-source',branchId:'isolated-finder-branch',databaseName:DATABASE,role:ROLE,schemaDigest:hash(rootSql),unmeteredSchemaDigest:hash(source('024-unmetered-public-sources.sql')),deploymentId:'synthetic-finder',configurationVersion:'source-v1'},external:{configurationVersion:'finder-http-v1',schemaDigest:hash(callSql),nativeSchemaDigest:hash(nativeSql)},credentials,syntheticOrigin:origin}
-  const create=(operationKey,legacy=false)=>createFinderSourceTransport({...base,binding:{...base.binding,...(legacy?{}:{requiredQuotaMode:'UNMETERED'})},now:()=>clock+Date.now()-clockAnchor,operationKey:operationKey??randomBytes(32).toString('hex')})
+  const syncFakeClock=async()=>{
+   const started=Date.now(),value=(await owner.query('SELECT clock_timestamp() value')).rows[0].value,received=Date.now()
+   fakeNow=fakeClockFromSample(value,started,received)
+   return value.getTime()
+  }
+  const create=(operationKey,legacy=false)=>createFinderSourceTransport({...base,binding:{...base.binding,...(legacy?{}:{requiredQuotaMode:'UNMETERED'})},...(fakeNow?{now:fakeNow}:{}),operationKey:operationKey??randomBytes(32).toString('hex')})
   const token=t=>t.macrobond('https://apiauth.macrobondfinancial.com/mbauth/connect/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials',client_id:credentials.macrobondClientId,client_secret:credentials.macrobondClientSecret})})
   const api=t=>t.macrobond('https://api.macrobondfinancial.com/v1/series/fetchentities',{method:'POST',headers:{authorization:'Bearer fixture-returned-access','content-type':'application/json'},body:JSON.stringify([{name:'PRIVATE_FIXTURE_QUERY'}])})
   const ai=t=>t.openai('https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+credentials.openAiKey,'content-type':'application/json','x-stainless-runtime':'node'},body:JSON.stringify({model:credentials.openAiModel,store:false,input:'PRIVATE_FIXTURE_AI_PROMPT'})})
-  clock=Date.parse((await owner.query('SELECT clock_timestamp() value')).rows[0].value);clockAnchor=Date.now()
+  if(process.env.FINDER_TEST_CLOCK_FILE)await syncFakeClock()
   await t.test('controlled owner activation preserves an exhausted 50-token policy and all earlier accounting',async()=>{
    const untouched=hits;await assert.rejects(token(create()),unavailable);assert.equal(hits,untouched);
    for(let i=0;i<50;i++)assert.equal((await token(create(undefined,true))).status,200);const beforeHits=hits;await assert.rejects(token(create(undefined,true)),unavailable);assert.equal(hits,beforeHits);
@@ -95,10 +115,9 @@ test('Finder UNMETERED uses actual E1 Source, local provider, audited counters, 
     // process-relative start date can reset when another connection is opened.
     const offset=(Date.parse('2026-11-19T00:00:01Z')-Date.now())/1000
     fs.writeFileSync(path+'.next',(offset>=0?'+':'')+offset.toFixed(3)+'s\n');fs.renameSync(path+'.next',path)
-    clock=Date.parse((await owner.query('SELECT clock_timestamp() value')).rows[0].value)
+    const clock=await syncFakeClock()
     assert.ok(clock>=Date.parse('2026-11-19T00:00:01Z'));assert.ok(clock<Date.parse('2026-11-19T00:10:00Z'))
    }
-   clock=Date.parse((await owner.query('SELECT clock_timestamp() value')).rows[0].value);clockAnchor=Date.now()
    const transport=create();assert.equal((await token(transport)).status,200);assert.equal((await api(transport)).status,200)
   })
   await t.test('real ordinary Source transactions cross 50 token attempts and 1000 API attempts against the local simulated provider',async()=>{
