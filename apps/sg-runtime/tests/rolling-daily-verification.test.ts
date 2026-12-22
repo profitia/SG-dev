@@ -31,6 +31,12 @@ test('one source transaction executes a lazy native query once across concurrent
   assert.deepEqual(results.slice(3), [null, null, null])
   assert(executed.every(({ sql, values }) => /^SELECT\s/.test(sql) && sql.includes('profitia_forecast_read.')
     && !sql.includes(input.seriesId) && values[0] === input.seriesId && values[5] === input.modelId))
+  const recordsQuery = executed.find(({ sql }) => sql.includes('rolling_daily_verification_records'))?.sql
+  assert(recordsQuery)
+  assert.match(recordsQuery, /"metadataJson"/, 'the complete approved metadata, including refusal and prefix proof, remains required')
+  for (const alias of ['selectedVariant', 'selectionMetric', 'selectionScore']) {
+    assert(!recordsQuery.includes(`"${alias}"`), `redundant sanitized metadata alias ${alias} must not be reprojected`)
+  }
   await source.readRecords({ ...input, modelId: 'ets' })
   await source.readRecords({ ...input, seriesId: 'other_series' })
   assert.equal(executed.length, 4)
