@@ -159,3 +159,44 @@ test('enables explicit FULL only for Brent at the registered read-only parent', 
     }
   }
 })
+
+
+test('private Brent read uses only same-origin tunnel credentials and preserves the bearer-only native contract', async t => {
+  const previewParent='https://improved-zebra-r4jj9q55w56jcx9wx-3671.app.github.dev'
+  const previewContext=nativeDashboardContext(analyticsUrl.replace('stored_series','b_c1_cl'),previewParent)
+  for (const [site, expected] of [[previewContext,'same-origin'],[context(),'omit']] as const) {
+    const channel=new MessageChannel(); let seen=0
+    const host=openNativeDashboardReadHost({port:channel.port1,instanceId:'fixture_tunnel_0001',context:site,getToken:async()=>token,
+      fetch:async(input,init)=>{
+        const url=new URL(String(input)); assert.equal(url.origin,site.parentOrigin)
+        assert.equal(init?.credentials,expected); assert.equal(init?.redirect,'manual')
+        assert.deepEqual([...new Headers(init?.headers).keys()],['authorization'])
+        seen++; return response(url)
+      }})
+    const client=openEmbeddedReadClient({port:channel.port2,instanceId:'fixture_tunnel_0001'}); t.after(()=>{host.close();client.close()})
+    assert.equal((await client.read(selection)).status,200)
+    assert.equal((await client.read({kind:'capabilities',parameters:{}})).status,200)
+    assert.equal(seen,2)
+  }
+})
+
+test('canonicalises only the exact private Brent implicit cadence and verifies the explicit receipt', async t => {
+  const previewParent='https://improved-zebra-r4jj9q55w56jcx9wx-3671.app.github.dev'
+  const site=nativeDashboardContext(analyticsUrl.replace('stored_series','b_c1_cl'),previewParent)
+  const channel=new MessageChannel(), requests:URL[]=[]
+  const host=openNativeDashboardReadHost({port:channel.port1,instanceId:'fixture_cadence_0001',context:site,getToken:async()=>token,
+    fetch:async(input)=>{const url=new URL(String(input));requests.push(url);return response(url)}})
+  const client=openEmbeddedReadClient({port:channel.port2,instanceId:'fixture_cadence_0001'});t.after(()=>{host.close();client.close()})
+  for(const model of ['naive','damped_holt','ets','arima']) for(const targetBasis of ['POINT_IN_TIME','END_OF_PERIOD','MONTHLY_AVERAGE']) {
+    for(const kind of ['current','verification']) {
+      const parameters={model,targetBasis,...(kind==='verification'?{verificationScope:'FULL'}:{})}
+      assert.equal((await client.read({kind,parameters})).status,200)
+      const url=requests.at(-1)!; assert.equal(url.searchParams.get('sourceFrequency'),'DAILY')
+      assert.equal(url.searchParams.get('targetCadence'),targetBasis==='POINT_IN_TIME'?'DAILY':'MONTHLY')
+    }
+  }
+  const count=requests.length
+  assert.equal((await client.read({kind:'current',parameters:{model:'arima',targetBasis:'POINT_IN_TIME',sourceFrequency:'DAILY'}})).status,400)
+  assert.equal((await client.read({kind:'current',parameters:{model:'invented',targetBasis:'POINT_IN_TIME'}})).status,400)
+  assert.equal(requests.length,count)
+})

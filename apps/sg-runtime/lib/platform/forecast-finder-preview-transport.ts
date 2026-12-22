@@ -46,9 +46,22 @@ export function readForecastFinderPreview(
   return relay(request, env.C04_ORGANISATION_ID, fetchUpstream)
 }
 
+// Next constructs the request URL from its loopback listener behind the private
+// Codespaces HTTPS tunnel. Admit only the exact observed tunnel tuple, never an
+// arbitrary forwarded origin; the surrounding exact Codespace guard and native
+// upstream authentication/organisation/receipt checks still apply.
+function isExactPreviewOrigin(request: Request, url: URL): boolean {
+  if (url.origin === FORECAST_FINDER_PREVIEW_ORIGIN) return true
+  return url.origin === 'https://localhost:3671'
+    && request.headers.get('host') === 'localhost:3671'
+    && request.headers.get('x-forwarded-host') === new URL(FORECAST_FINDER_PREVIEW_ORIGIN).host
+    && request.headers.get('x-forwarded-proto') === 'https'
+    && request.headers.get('x-forwarded-port') === '3671'
+}
+
 async function relay(request: Request, organisationId: string | undefined, fetchUpstream: typeof fetch) {
   const url = new URL(request.url)
-  if (url.origin !== FORECAST_FINDER_PREVIEW_ORIGIN || !knownPaths.has(url.pathname) || url.hash) return deny(404)
+  if (!isExactPreviewOrigin(request, url) || !knownPaths.has(url.pathname) || url.hash) return deny(404)
   if (request.method !== 'GET') return deny(405)
   if (!organisationId || !uuid.test(organisationId)) return deny(503)
   const authorization = request.headers.get('authorization') ?? ''
